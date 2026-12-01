@@ -13,6 +13,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import http.client
 import base64
+import gzip
 import hashlib
 import hmac
 import struct
@@ -38,12 +39,12 @@ project = work / "test.pro"
 resources = work / "resources.qrc"
 (work / "index.html").write_text("<!doctype html><title>Isolated DeskPort</title><span>v@DESKPORT_VERSION@</span>")
 (work / "app.js").write_text("'use strict';")
-for name in ("i18n.js", "i18n-data.js"):
+for name in ("i18n.js", "i18n-data.js", "manifest.webmanifest"):
     (work / name).write_bytes((ROOT / "app/browser" / name).read_bytes())
 (work / "style.css").write_text("body { color: black; }")
 (work / "icon.svg").write_bytes((ROOT / "app/res/deskport.svg").read_bytes())
 resources.write_text('<RCC><qresource prefix="/browser">' + ''.join(
-    f'<file alias="{name}">{work / name}</file>' for name in ("index.html", "app.js", "i18n.js", "i18n-data.js", "style.css", "icon.svg")) + '</qresource></RCC>')
+    f'<file alias="{name}">{work / name}</file>' for name in ("index.html", "app.js", "i18n.js", "i18n-data.js", "style.css", "manifest.webmanifest", "icon.svg")) + '</qresource></RCC>')
 project.write_text(f'''QT = core network
 CONFIG += console c++17 link_pkgconfig
 CONFIG -= app_bundle
@@ -209,6 +210,31 @@ try:
     status, icon, headers = request(info, directory, "GET", "/icon.svg", raw=True)
     check(status == 200 and icon.startswith(b"<svg") and headers.get("Content-Type") == "image/svg+xml",
         "DeskPort icon is served for the page logo and browser tab")
+    status, manifest, manifest_headers = request(info, directory, "GET", "/manifest.webmanifest", raw=True)
+    check(status == 200 and "application/manifest+json" in manifest_headers.get("Content-Type", "") and
+        json.loads(manifest)["display"] == "standalone", "PWA manifest is served with standalone display")
+    status, fav, _ = request(info, directory, "GET", "/favicon.ico", raw=True)
+    check(status == 204 and fav == b"", "favicon probe completes cleanly without 404")
+    gz_status, gz_bytes, gz_headers = request(info, directory, "GET", "/i18n-data.js", headers={"Accept-Encoding": "gzip, deflate"}, raw=True)
+    raw_i18n = (ROOT / "app/browser/i18n-data.js").read_bytes()
+    check(gz_status == 200 and gz_headers.get("Content-Encoding") == "gzip" and
+        "Accept-Encoding" in gz_headers.get("Vary", "") and len(gz_bytes) < len(raw_i18n) // 2 and
+        gzip.decompress(gz_bytes) == raw_i18n, "static resources support RFC 1952 gzip compression")
+    # Plain HTTP on the same port redirects permitted hosts to HTTPS and refuses unknown hosts/POST.
+    plain = http.client.HTTPConnection("127.0.0.1", info["port"], timeout=5)
+    plain.request("GET", "/", headers={"Host": f'127.0.0.1:{info["port"]}'})
+    plain_resp = plain.getresponse()
+    plain_resp.read()
+    check(plain_resp.status == 308 and plain_resp.getheader("Location") == f'https://127.0.0.1:{info["port"]}/',
+        "plain HTTP GET on permitted host redirects to HTTPS")
+    plain.close()
+    plain_bad = http.client.HTTPConnection("127.0.0.1", info["port"], timeout=5)
+    plain_bad.request("GET", "/", headers={"Host": f'evil.invalid:{info["port"]}'})
+    bad_resp = plain_bad.getresponse()
+    bad_resp.read()
+    check(bad_resp.status == 400 and bad_resp.getheader("Location") is None,
+        "plain HTTP redirect refuses unknown Host")
+    plain_bad.close()
     check(info["code"].encode() not in page, "anonymous page does not expose access code")
     check("frame-ancestors 'none'" in headers["Content-Security-Policy"], "static page has restrictive CSP")
     check(request(info, directory, "GET", "/api/status")[0] == 401, "status requires authentication")
@@ -235,6 +261,13 @@ try:
     check(request(info, directory, "POST", "/api/session/resize", {"viewport": {"width": 1600, "height": 900, "ratio": 1}}, auth=auth)[0] == 200,
           "live viewport resize reaches media adapter")
     check(request(info, directory, "GET", "/api/session/resize", auth=auth)[0] == 404, "resize requires POST")
+    check(request(info, directory, "POST", "/api/session/quality", {"bitrateKbps": 12000, "fps": 60}, auth=auth)[0] == 200 and
+          command(process, "snapshot")["last"]["action"] == "quality", "live quality reaches media adapter")
+    check(request(info, directory, "GET", "/api/session/quality", auth=auth)[0] == 404, "quality requires POST")
+    check(request(info, directory, "GET", "/api/session/clipboard", auth=auth)[0] == 200 and
+          command(process, "snapshot")["last"]["action"] == "clipboard-read", "explicit clipboard read reaches host adapter")
+    check(request(info, directory, "POST", "/api/session/clipboard", {"text": "hello"}, auth=auth)[0] == 200 and
+          command(process, "snapshot")["last"]["action"] == "clipboard-write", "explicit clipboard write reaches host adapter")
     check(request(info, directory, "POST", "/api/logout", {}, auth=auth)[0] == 200, "logout succeeds")
     check(command(process, "snapshot")["stops"] == 1, "logout releases media")
     check(request(info, directory, "GET", "/api/status", auth=auth)[0] == 401, "logged-out session cannot replay")

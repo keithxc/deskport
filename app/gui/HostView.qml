@@ -8,6 +8,11 @@ UiPage {
     property string browserPairingError: ""
     property real clockNow: Date.now()
     property string authenticatorQr: ""
+    property string selectedBrowserUrl: ""
+    property string copiedBrowserUrl: ""
+    readonly property string activeBrowserUrl: page.webHost && page.webHost.urls.length > 0
+        ? (page.webHost.urls.indexOf(page.selectedBrowserUrl) >= 0 ? page.selectedBrowserUrl : page.webHost.urls[0]) : ""
+    Timer { id: copiedReset; interval: 2000; onTriggered: page.copiedBrowserUrl = "" }
     Timer { interval: 1000; repeat: true; running: page.visible && page.webHost !== null; onTriggered: page.clockNow = Date.now() }
     Component.onCompleted: hostManager.refreshPermissions()
     Timer { interval: 3000; repeat: true; running: page.visible; onTriggered: hostManager.refreshPermissions() }
@@ -60,7 +65,10 @@ UiPage {
                     color: ui.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true
                 }
                 Image {
-                    source: page.webHost ? page.webHost.qrSource : ""
+                    objectName: "browserAccessQr"
+                    source: page.webHost && page.activeBrowserUrl.length > 0 && typeof page.webHost.qrForUrl === "function"
+                        ? page.webHost.qrForUrl(page.activeBrowserUrl)
+                        : (page.webHost ? page.webHost.qrSource : "")
                     visible: source.toString().length > 0
                     sourceSize: Qt.size(192, 192)
                     Layout.preferredWidth: 192; Layout.preferredHeight: 192
@@ -132,10 +140,29 @@ UiPage {
                 }
                 Repeater {
                     model: page.webHost ? page.webHost.urls : []
-                    TextField {
-                        text: modelData; readOnly: true; selectByMouse: true
-                        Layout.fillWidth: true
-                        Accessible.name: qsTr("Browser URL")
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        TextField {
+                            text: modelData; readOnly: true; selectByMouse: true
+                            Layout.fillWidth: true
+                            Accessible.name: qsTr("Browser URL")
+                        }
+                        UiButton {
+                            objectName: "copyBrowserUrl-" + index
+                            visible: page.webHost !== null && typeof page.webHost.copyText === "function"
+                            text: page.copiedBrowserUrl === modelData ? qsTr("Copied") : qsTr("Copy URL")
+                            onClicked: if (page.webHost && typeof page.webHost.copyText === "function" && page.webHost.copyText(modelData)) {
+                                page.copiedBrowserUrl = modelData
+                                copiedReset.restart()
+                            }
+                        }
+                        UiButton {
+                            objectName: "qrBrowserUrl-" + index
+                            visible: page.webHost !== null && page.webHost.urls.length > 1 && typeof page.webHost.qrForUrl === "function"
+                            highlighted: page.activeBrowserUrl === modelData
+                            text: qsTr("Show QR")
+                            onClicked: page.selectedBrowserUrl = modelData
+                        }
                     }
                 }
                 Label {

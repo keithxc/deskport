@@ -173,6 +173,16 @@ void TerminalInputParser::flushPendingEscape() {
     emitKeyTap(kVkEscape, 0);
 }
 
+void TerminalInputParser::releaseMouseButtons() {
+    if (!m_Sink) {
+        m_ButtonsDown.clear();
+        return;
+    }
+    const QList<int> buttons = m_ButtonsDown.values();
+    m_ButtonsDown.clear();
+    for (int btn : buttons) m_Sink->sendMouseButton(btn, false);
+}
+
 void TerminalInputParser::releaseAll() {
     if (!m_Sink) {
         m_KeysDown.clear();
@@ -183,9 +193,7 @@ void TerminalInputParser::releaseAll() {
     m_KeysDown.clear();
     for (short vk : keys) m_Sink->sendKey(vk, false, 0, false);
 
-    const QList<int> buttons = m_ButtonsDown.values();
-    m_ButtonsDown.clear();
-    for (int btn : buttons) m_Sink->sendMouseButton(btn, false);
+    releaseMouseButtons();
 }
 
 TerminalInputParser::ParseStep TerminalInputParser::parseNext() {
@@ -286,8 +294,8 @@ TerminalInputParser::ParseStep TerminalInputParser::parseCsi(int endIdx) {
         if (!body.startsWith('?')) handleKittyKey(body);
         return Consumed;
     }
-    // Ignore device attribute / status replies.
-    if (body.startsWith('?') && (finalCh == 'c' || finalCh == 'R')) return Consumed;
+    // Ignore device attribute, status, and DECRPM mode-query replies.
+    if (body.startsWith('?') && (finalCh == 'c' || finalCh == 'R' || finalCh == 'y')) return Consumed;
 
     handleFunctionalCsi(body, finalCh);
     return Consumed;
@@ -325,31 +333,50 @@ void TerminalInputParser::handleSgrMouse(const QByteArray& body, char finalCh) {
     const int cy = parts[2].toInt(&ok2);
     if (!ok0 || !ok1 || !ok2 || cx <= 0 || cy <= 0) return;
 
+    // Self-heal if a terminal emits pixel coordinates when cell mode was assumed.
+    if (!m_SgrPixelMouse && (cx > m_Cols + 4 || cy > m_TotalRows + 4)) {
+        m_SgrPixelMouse = true;
+    }
+
+    const bool isMotion = (cb & 32) != 0;
+    const bool isWheel = (cb & 64) != 0;
+    const bool isSide = (cb & 128) != 0;
+    const int code = cb & 3;
+    const bool isRelease = (finalCh == 'm');
+
     const int videoPxW = m_PixelW;
     const int videoPxH = qMax(1, (m_PixelH * m_VideoRows) / m_TotalRows);
     int vx = 0, vy = 0;
+    bool onStatusBar = false;
     if (m_SgrPixelMouse) {
         vx = cx - 1;
         vy = cy - 1;
-        if (vy >= videoPxH) return; // Ignore clicks on bottom status bar.
+        onStatusBar = (vy >= videoPxH);
     } else {
-        if (cy > m_VideoRows) return;
+        onStatusBar = (cy > m_VideoRows);
         vx = ((cx - 1) * videoPxW + videoPxW / (2 * m_Cols)) / m_Cols;
         vy = ((cy - 1) * videoPxH + videoPxH / (2 * m_VideoRows)) / m_VideoRows;
     }
     vx = qBound(0, vx, videoPxW - 1);
     vy = qBound(0, vy, videoPxH - 1);
 
-    const bool isMotion = (cb & 32) != 0;
-    const bool isWheel = (cb & 64) != 0;
-    const bool isSide = (cb & 128) != 0;
-    const int code = cb & 3;
+    // Ignore new presses, wheel events, and unheld hovers on the bottom status bar,
+    // but never drop button releases or active-drag updates (otherwise drag sticks).
+    if (onStatusBar && !isRelease && m_ButtonsDown.isEmpty()) return;
 
     m_Sink->sendMouseMove(vx, vy, videoPxW, videoPxH);
-    if (isMotion) return;
+
+    if (isMotion) {
+        // In ?1003h any-event mode, code == 3 (e.g. cb == 35) explicitly reports
+        // pointer motion with no button held. Release any stale tracked buttons.
+        if (!isWheel && !isSide && code == 3 && !m_ButtonsDown.isEmpty()) {
+            releaseMouseButtons();
+        }
+        return;
+    }
 
     if (isWheel) {
-        if (finalCh != 'M') return;
+        if (isRelease || onStatusBar) return;
         if (code == 0) m_Sink->sendMouseScroll(120, 0);
         else if (code == 1) m_Sink->sendMouseScroll(-120, 0);
         else if (code == 2) m_Sink->sendMouseScroll(0, -120);
@@ -357,9 +384,17 @@ void TerminalInputParser::handleSgrMouse(const QByteArray& body, char finalCh) {
         return;
     }
 
+    if (isRelease && code == 3) {
+        // Some terminals (notably KDE Konsole in ?1016h SGR-pixel mode) OR cb with 3
+        // on release and emit `ESC [ < 3 ; x ; y m` instead of the released button id.
+        releaseMouseButtons();
+        return;
+    }
+
     int button = 0;
     if (isSide) {
-        button = (code == 0) ? BUTTON_X1 : BUTTON_X2;
+        if (code == 0) button = BUTTON_X1;
+        else if (code == 1) button = BUTTON_X2;
     } else if (code == 0) {
         button = BUTTON_LEFT;
     } else if (code == 1) {
@@ -367,7 +402,7 @@ void TerminalInputParser::handleSgrMouse(const QByteArray& body, char finalCh) {
     } else if (code == 2) {
         button = BUTTON_RIGHT;
     }
-    if (button) emitMouseButton(button, finalCh == 'M');
+    if (button) emitMouseButton(button, !isRelease);
 }
 
 void TerminalInputParser::handleKittyKey(const QByteArray& body) {
@@ -537,6 +572,8 @@ bool TerminalInputParser::handlePrefixKey(uint32_t cp, char mods, bool down) {
         m_Sink->onLocalAction(LocalAction::RefreshDisplay);
     } else if (cp == 'm' || cp == 'M') {
         m_Sink->onLocalAction(LocalAction::ToggleMute);
+    } else if (cp == 's' || cp == 'S') {
+        m_Sink->onLocalAction(LocalAction::ToggleDataSaver);
     } else if (cp == 'b' || cp == 'B') {
         m_Sink->onLocalAction(LocalAction::ToggleStatusBar);
     } else if (cp == ']' && mods == 0) {
@@ -560,9 +597,15 @@ void TerminalInputParser::emitKeyTap(short vkCode, char modifiers) {
 
 void TerminalInputParser::emitMouseButton(int button, bool down) {
     if (!m_Sink || button == 0) return;
-    if (down) m_ButtonsDown.insert(button);
-    else m_ButtonsDown.remove(button);
-    m_Sink->sendMouseButton(button, down);
+    if (down) {
+        if (m_ButtonsDown.contains(button)) {
+            m_Sink->sendMouseButton(button, false);
+        }
+        m_ButtonsDown.insert(button);
+        m_Sink->sendMouseButton(button, true);
+    } else if (m_ButtonsDown.remove(button)) {
+        m_Sink->sendMouseButton(button, false);
+    }
 }
 
 } // namespace DeskPortTerm

@@ -10,13 +10,23 @@
     'login-panel', 'login-form', 'access-code', 'connect', 'quality', 'request-audio',
     'host-name', 'connection-status', 'disconnect', 'session-panel', 'viewport',
     'desktop-video', 'video-placeholder', 'resume-audio', 'touch-mode', 'left-click',
-    'right-click', 'keyboard-toggle', 'shortcuts-toggle', 'shortcuts-panel', 'text-panel',
-    'remote-text', 'paste-text', 'sound-toggle', 'fullscreen-toggle', 'input-hint',
-    'stream-info', 'notice', 'login-intro', 'credential-fields', 'remember-browser', 'device-name',
-    'device-name-label', 'paired-ready', 'paired-name', 'forget-pairing', 'retry-pairing',
-    'display-mode', 'desktop-zoom', 'session-zoom', 'show-controls'
+    'right-click', 'keyboard-toggle', 'clipboard-toggle', 'clipboard-panel', 'clipboard-text',
+    'clipboard-pull', 'clipboard-push', 'shortcuts-toggle', 'shortcuts-panel', 'text-panel',
+    'remote-text', 'paste-text', 'sound-toggle', 'fullscreen-toggle', 'fullscreen-disconnect',
+    'input-hint', 'stream-info', 'notice', 'login-intro', 'credential-fields',
+    'remember-browser', 'device-name', 'device-name-label', 'paired-ready', 'paired-name',
+    'forget-pairing', 'retry-pairing', 'display-mode', 'desktop-zoom', 'session-zoom',
+    'session-quality', 'show-controls'
   ].map(id => [id, $(id)]));
   const video = ui['desktop-video'];
+  const normalizeCode = value => String(value || '').replace(/[\s-]+/g, '');
+  const qualityBitrate = value => value === 'smooth' ? 4500 : value === 'sharp' ? 12000 : 8000;
+  const modifierKeyFlags = { 16: 1, 17: 2, 18: 4, 91: 8, 92: 8 };
+  const auxPanels = [
+    ['keyboard-toggle', 'text-panel'],
+    ['clipboard-toggle', 'clipboard-panel'],
+    ['shortcuts-toggle', 'shortcuts-panel']
+  ];
   let token = '';
   let phase = 'idle';
   let generation = 0;
@@ -49,15 +59,26 @@
   let wheelX = 0;
   let wheelY = 0;
   let gesture = null;
+  let pendingPointer = null;
+  let pointerFrame = 0;
+  let lastSentMove = null;
   // Host-reported features; older hosts report none and keep a fixed desktop.
   let capabilities = {};
   let sizeTimer = 0;
   let sentSize = '';
   let resizing = null;
+  let appliedQuality = 'balanced';
+  let qualityUpdating = false;
+  let pendingQuality = '';
   let controlsTimer = 0;
+  let lastVideoBytes = 0;
+  let lastVideoStatsAt = 0;
+  let streamBitrateMbps = 0;
+  let streamRttMs = -1;
   const pointers = new Map();
   const pressedKeys = new Set();
   const pressedButtons = new Set();
+  const stickyModifiers = new Set();
   const errorMessages = {
     unauthorized: "Incorrect or expired code. Enter the current 6-digit code.",
     'code-locked': "Too many incorrect codes. Code sign-in is paused for 15 minutes. Try later or check the computer.",
@@ -74,7 +95,11 @@
     timeout: "Connection timed out. Check the computer and network.",
     network: "Cannot connect. Check the network and the computer’s HTTPS certificate.",
     'tailnet-denied': "This Tailscale device does not belong to the computer’s user. Enter an access code.",
-    'tailnet-unavailable': "Enter the code shown on the computer to connect from this network."
+    'tailnet-unavailable': "Enter the code shown on the computer to connect from this network.",
+    'clipboard-unavailable': "Clipboard is unavailable.",
+    'clipboard-empty': "Copy text on the computer first, then try again.",
+    'clipboard-not-text': "This computer copy is not text.",
+    'too-large': "Clipboard text is too large."
   };
 
   let currentNotice = '';
@@ -88,6 +113,12 @@
     ui.notice.dataset.error = String(error);
     ui.notice.hidden = !message;
     if (message && !persistent) noticeTimer = setTimeout(() => { ui.notice.hidden = true; }, 7000);
+  }
+
+  function setPointerHidden(hidden) {
+    if (!ui.viewport?.dataset) return;
+    if (hidden) ui.viewport.dataset.pointerHidden = 'true';
+    else delete ui.viewport.dataset.pointerHidden;
   }
 
   function setPhase(next) {
@@ -113,7 +144,9 @@
     ui['device-name'].disabled = next !== 'idle' || !ui['remember-browser'].checked;
     document.body.dataset.paired = String(Boolean(pairing));
     ui.disconnect.disabled = next === 'stopping';
+    if (ui['fullscreen-disconnect']) ui['fullscreen-disconnect'].disabled = next === 'stopping';
     ui['video-placeholder'].hidden = next === 'streaming';
+    if (next !== 'streaming') setPointerHidden(false);
     renderDynamicText();
   }
 
@@ -193,7 +226,7 @@
       let data;
       try { data = await response.json(); } catch (_) { data = {}; }
       if (!response.ok || data.ok === false || data.status === false) {
-        const code = data.code || (response.status === 401 ? 'unauthorized' : response.status === 429 ? 'rate-limited' : 'invalid-request');
+        const code = data.code || (response.status === 401 ? 'unauthorized' : response.status === 429 ? 'rate-limited' : response.status === 413 ? 'too-large' : 'invalid-request');
         const error = uiError((Object.prototype.hasOwnProperty.call(errorMessages, code) ? errorMessages[code] : null) || (data.message ? { literal: data.message } : "The computer could not complete this action."));
         error.code = code;
         throw error;
@@ -263,6 +296,32 @@
     } finally { resizing = null; }
   }
 
+  async function applyQuality(nextQuality) {
+    if (phase !== 'streaming' || !capabilities.liveQuality) return;
+    if (nextQuality === appliedQuality && !qualityUpdating) return;
+    if (qualityUpdating) { pendingQuality = nextQuality; return; }
+    qualityUpdating = true;
+    const currentGeneration = generation;
+    try {
+      await api('/api/session/quality', { bitrateKbps: qualityBitrate(nextQuality), fps: 60 }, { timeout: 15000 });
+      if (currentGeneration === generation) appliedQuality = nextQuality;
+    } catch (error) {
+      if (currentGeneration !== generation) return;
+      if (ui['session-quality']) ui['session-quality'].value = appliedQuality;
+      ui.quality.value = appliedQuality;
+      notice(error.code === 'busy' || error.code === 'invalid-state'
+        ? "The computer could not change picture quality. The current stream is kept."
+        : errorMessage(error), true);
+    } finally {
+      qualityUpdating = false;
+      const queued = pendingQuality;
+      pendingQuality = '';
+      if (queued && queued !== appliedQuality && currentGeneration === generation && phase === 'streaming') {
+        void applyQuality(queued);
+      }
+    }
+  }
+
   function streamOptions() {
     const quality = ui.quality.value;
     const maxWidth = 1280;
@@ -283,7 +342,7 @@
     }
     return {
       width: Math.floor(width / 4) * 4, height: Math.floor(height / 4) * 4,
-      fps: 60, bitrateKbps: quality === 'smooth' ? 4500 : quality === 'sharp' ? 12000 : 8000,
+      fps: 60, bitrateKbps: qualityBitrate(quality),
       audio: wantAudio, input: true, videoCapabilities,
       ...(capabilities.resize ? { ...layoutOptions(), displayPolicy: Number(ui['display-mode'].value) } : {})
     };
@@ -318,8 +377,8 @@
       notice("This browser does not support WebRTC. Use a recent Safari, Chrome or Edge.", true, true);
       return;
     }
-    const code = ui['access-code'].value.trim();
-    if (!pairing && !tailnet && !/^[0-9]{3} ?[0-9]{3}$/.test(code)) { notice("Enter the 6-digit code from the computer or your authenticator app.", true); return; }
+    const code = normalizeCode(ui['access-code'].value);
+    if (!pairing && !tailnet && !/^[0-9]{6}$/.test(code)) { notice("Enter the 6-digit code from the computer or your authenticator app.", true); return; }
     const currentGeneration = ++generation;
     wantAudio = ui['request-audio'].checked;
     // Prime playback inside the user gesture; a visible fallback handles Safari rejecting it.
@@ -349,6 +408,13 @@
       if (status.busy) throw uiError(errorMessages.busy);
       capabilities = status.capabilities || {};
       fillZoom(capabilities.zoomChoices);
+      appliedQuality = ui.quality.value;
+      if (ui['session-quality']) {
+        ui['session-quality'].value = appliedQuality;
+        if (ui['session-quality'].parentElement) ui['session-quality'].parentElement.hidden = !capabilities.liveQuality;
+      }
+      if (ui['clipboard-toggle']) ui['clipboard-toggle'].hidden = !capabilities.clipboard;
+      syncToolbarTabStops();
       if (ui['display-mode'].value !== '0' && !capabilities.extendDisplay) {
         ui['display-mode'].value = '0';
         notice("This computer does not support an extended screen. Its desktop will fit this window.");
@@ -358,8 +424,13 @@
       pc = peer;
       const stream = new MediaStream();
       video.srcObject = stream;
-      peer.ontrack = ({ track }) => {
+      peer.ontrack = ({ track, receiver }) => {
         if (currentGeneration !== generation) return;
+        // Minimize conferencing jitter-buffer lag for interactive desktop control.
+        if (receiver) {
+          try { if ('playoutDelayHint' in receiver) receiver.playoutDelayHint = 0; } catch (_) {}
+          try { if ('jitterBufferTarget' in receiver) receiver.jitterBufferTarget = 0; } catch (_) {}
+        }
         stream.addTrack(track);
         void playRemote();
         track.addEventListener('ended', () => {
@@ -439,10 +510,58 @@
     } finally { heartbeatBusy = false; }
   }
 
+  function unlockKeyboard() {
+    try { navigator.keyboard?.unlock?.(); } catch (_) { /* Optional. */ }
+  }
+
+  function syncStickyModifiers() {
+    if (!ui['shortcuts-panel']?.querySelectorAll) return;
+    for (const element of ui['shortcuts-panel'].querySelectorAll('[data-sticky="true"]')) {
+      element.setAttribute('aria-pressed', String(stickyModifiers.has(Number(element.dataset.keys))));
+    }
+  }
+
+  function stickyModifierBits() {
+    let flags = 0;
+    for (const key of stickyModifiers) flags |= modifierKeyFlags[key] || 0;
+    return flags;
+  }
+
+  function clearStickyModifiers(sendRelease = true) {
+    if (!stickyModifiers.size) return;
+    const held = [...stickyModifiers];
+    stickyModifiers.clear();
+    syncStickyModifiers();
+    if (!sendRelease) return;
+    let flags = 0;
+    for (const key of held) flags |= modifierKeyFlags[key] || 0;
+    for (const key of held.reverse()) {
+      flags &= ~(modifierKeyFlags[key] || 0);
+      sendInput({ type: 'key', key, down: false, modifiers: flags });
+    }
+  }
+
+  function cancelPendingPointer() {
+    if (pointerFrame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(pointerFrame);
+    pointerFrame = 0;
+    pendingPointer = null;
+    lastSentMove = null;
+  }
+
+  function closeAuxPanels() {
+    for (const [toggle, panel] of auxPanels) {
+      if (ui[panel]) ui[panel].hidden = true;
+      ui[toggle]?.setAttribute('aria-expanded', 'false');
+    }
+  }
+
   function clearLocalSession() {
     ++playbackAttempt;
     playbackBlocked = audioBlocked = false;
     composing = false;
+    unlockKeyboard();
+    setPointerHidden(false);
+    cancelPendingPointer();
     clearInterval(heartbeatTimer);
     clearInterval(statsTimer);
     clearTimeout(connectionTimer);
@@ -451,10 +570,14 @@
     clearTimeout(controlsTimer);
     heartbeatTimer = statsTimer = connectionTimer = lostTimer = sizeTimer = controlsTimer = 0;
     sentSize = '';
+    pendingQuality = '';
+    qualityUpdating = false;
     resetGesture();
     inputQueue = [];
     pressedKeys.clear();
     pressedButtons.clear();
+    stickyModifiers.clear();
+    syncStickyModifiers();
     channel = null;
     const peer = pc;
     pc = null;
@@ -463,11 +586,14 @@
     video.srcObject = null;
     ui['resume-audio'].hidden = true;
     streamFps = 0;
+    lastVideoBytes = 0;
+    lastVideoStatsAt = 0;
+    streamBitrateMbps = 0;
+    streamRttMs = -1;
     ui['stream-info'].textContent = '';
     ui['remote-text'].value = '';
-    ui['text-panel'].hidden = ui['shortcuts-panel'].hidden = true;
-    ui['keyboard-toggle'].setAttribute('aria-expanded', 'false');
-    ui['shortcuts-toggle'].setAttribute('aria-expanded', 'false');
+    if (ui['clipboard-text']) ui['clipboard-text'].value = '';
+    closeAuxPanels();
   }
 
   async function endSession(message = "Disconnected. Connect again when needed.", error = false, unloading = false) {
@@ -553,7 +679,7 @@
     if (pairing && generation === currentGeneration + 1 && phase === 'idle') await restorePairing();
   }
 
-  function sendInput(event, allowConnecting = false) {
+  function sendInputNow(event, allowConnecting = false) {
     if (!token || (phase !== 'streaming' && !(allowConnecting && phase === 'connecting'))) return false;
     if (channel?.readyState === 'open' && !inputDraining && !inputQueue.length) {
       if (channel.bufferedAmount >= 65536) {
@@ -583,6 +709,43 @@
     return true;
   }
 
+  function flushPointer() {
+    if (pointerFrame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(pointerFrame);
+    pointerFrame = 0;
+    const next = pendingPointer;
+    pendingPointer = null;
+    if (!next) return;
+    if (next.type === 'move') lastSentMove = next;
+    sendInputNow(next);
+  }
+
+  function queuePointer(event) {
+    if (event.type === 'move') {
+      if (!pendingPointer && lastSentMove &&
+          lastSentMove.x === event.x && lastSentMove.y === event.y &&
+          lastSentMove.width === event.width && lastSentMove.height === event.height) return;
+      pendingPointer = event;
+    } else if (event.type === 'relative') {
+      if (pendingPointer?.type === 'relative') {
+        pendingPointer.dx = Math.max(-32767, Math.min(32767, pendingPointer.dx + event.dx));
+        pendingPointer.dy = Math.max(-32767, Math.min(32767, pendingPointer.dy + event.dy));
+      } else {
+        if (pendingPointer) flushPointer();
+        pendingPointer = { type: 'relative', dx: event.dx, dy: event.dy };
+      }
+    }
+    // Coalesce high-rate mouse/trackpad movement per frame so 500–1000 Hz mice
+    // do not trip the host's 500 pkt/s flood reset while keeping clicks exact.
+    if (typeof requestAnimationFrame !== 'function') { flushPointer(); return; }
+    if (!pointerFrame) pointerFrame = requestAnimationFrame(flushPointer);
+  }
+
+  function sendInput(event, allowConnecting = false) {
+    if (event.type === 'release') cancelPendingPointer();
+    else flushPointer();
+    return sendInputNow(event, allowConnecting);
+  }
+
   async function drainInput() {
     if (inputDraining) return;
     inputDraining = true;
@@ -604,6 +767,8 @@
     sendInput({ type: 'release' }, true);
     pressedKeys.clear();
     pressedButtons.clear();
+    stickyModifiers.clear();
+    syncStickyModifiers();
     resetGesture();
   }
 
@@ -612,19 +777,29 @@
     sendInput({ type: 'button', button: number, down });
   }
 
-  function click(number) { button(number, true); button(number, false); }
+  function click(number) { button(number, true); button(number, false); clearStickyModifiers(true); }
 
-  function videoPosition(clientX, clientY) {
+  function videoMetrics() {
     const rect = ui.viewport.getBoundingClientRect();
     const width = video.videoWidth || 1920;
     const height = video.videoHeight || 1080;
     const scale = Math.min(rect.width / width, rect.height / height);
     const left = rect.left + (rect.width - width * scale) / 2;
     const top = rect.top + (rect.height - height * scale) / 2;
+    return { width, height, scale, left, top, right: left + width * scale, bottom: top + height * scale };
+  }
+
+  function videoPosition(clientX, clientY) {
+    const { width, height, scale, left, top } = videoMetrics();
     return {
       type: 'move', x: Math.max(0, Math.min(width - 1, Math.round((clientX - left) / scale))),
       y: Math.max(0, Math.min(height - 1, Math.round((clientY - top) / scale))), width, height
     };
+  }
+
+  function pointInsideVideo(clientX, clientY) {
+    const { left, top, right, bottom } = videoMetrics();
+    return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
   }
 
   function resetGesture() {
@@ -648,21 +823,27 @@
   }
 
   ui.viewport.addEventListener('pointerdown', event => {
-    if (phase !== 'streaming' || event.target === ui['resume-audio']) return;
+    if (phase !== 'streaming' || event.target === ui['resume-audio'] || event.target === ui['show-controls']) return;
     event.preventDefault();
+    if (document.fullscreenElement && !auxPanelOpen()) hideControls();
     ui.viewport.focus({ preventScroll: true });
     ui.viewport.setPointerCapture(event.pointerId);
     if (event.pointerType !== 'touch') {
-      sendInput(videoPosition(event.clientX, event.clientY));
+      const pos = videoPosition(event.clientX, event.clientY);
+      lastSentMove = pos;
+      sendInput(pos);
       const number = [1, 2, 3, 4, 5][event.button];
       if (number) button(number, true);
       return;
     }
+    setPointerHidden(false);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (!gesture) {
       gesture = { x: event.clientX, y: event.clientY, started: performance.now(), moved: false, multi: false, dragging: false, holdTimer: 0 };
       if (ui['touch-mode'].value === 'direct') {
-        sendInput(videoPosition(event.clientX, event.clientY));
+        const pos = videoPosition(event.clientX, event.clientY);
+        lastSentMove = pos;
+        sendInput(pos);
         button(1, true);
         gesture.dragging = true;
       } else {
@@ -679,7 +860,11 @@
 
   ui.viewport.addEventListener('pointermove', event => {
     if (phase !== 'streaming') return;
-    if (event.pointerType !== 'touch') { sendInput(videoPosition(event.clientX, event.clientY)); return; }
+    if (event.pointerType !== 'touch') {
+      setPointerHidden(event.pointerType === 'mouse' && pointInsideVideo(event.clientX, event.clientY));
+      queuePointer(videoPosition(event.clientX, event.clientY));
+      return;
+    }
     const previous = pointers.get(event.pointerId);
     if (!previous || !gesture) return;
     event.preventDefault();
@@ -687,27 +872,30 @@
     const dy = event.clientY - previous.y;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 6) { gesture.moved = true; clearTimeout(gesture.holdTimer); }
-    if (pointers.size > 1) scrollPixels(-dx * 1.5, -dy * 1.5);
+    // Average across active fingers so two-finger scroll does not double speed.
+    if (pointers.size > 1) scrollPixels((-dx * 1.5) / pointers.size, (-dy * 1.5) / pointers.size);
     else if (!gesture.multi) {
-      if (ui['touch-mode'].value === 'direct') sendInput(videoPosition(event.clientX, event.clientY));
-      else if (dx || dy) sendInput({ type: 'relative', dx: Math.round(dx * 1.6), dy: Math.round(dy * 1.6) });
+      if (ui['touch-mode'].value === 'direct') queuePointer(videoPosition(event.clientX, event.clientY));
+      else if (dx || dy) queuePointer({ type: 'relative', dx: Math.round(dx * 1.6), dy: Math.round(dy * 1.6) });
     }
   });
+  ui.viewport.addEventListener('pointerleave', () => setPointerHidden(false));
 
   function pointerUp(event) {
+    flushPointer();
     if (event.pointerType !== 'touch') {
       const number = [1, 2, 3, 4, 5][event.button];
-      if (number && pressedButtons.has(number)) button(number, false);
+      if (number && pressedButtons.has(number)) { button(number, false); clearStickyModifiers(true); }
     } else if (gesture) {
       pointers.delete(event.pointerId);
       if (!pointers.size) {
         clearTimeout(gesture.holdTimer);
-        if (gesture.dragging) button(1, false);
+        if (gesture.dragging) { button(1, false); clearStickyModifiers(true); }
         else if (!gesture.moved && performance.now() - gesture.started < 450) click(gesture.multi ? 3 : 1);
         resetGesture();
       }
     }
-    if (ui.viewport.hasPointerCapture(event.pointerId)) ui.viewport.releasePointerCapture(event.pointerId);
+    if (ui.viewport.hasPointerCapture?.(event.pointerId)) ui.viewport.releasePointerCapture(event.pointerId);
   }
   ui.viewport.addEventListener('pointerup', pointerUp);
   ui.viewport.addEventListener('pointercancel', releaseInput);
@@ -740,7 +928,7 @@
     if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) return 111 + Number(code.slice(1));
     return keyCodes[code];
   }
-  const modifiers = event => (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0);
+  const modifiers = event => (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0) | stickyModifierBits();
   ui.viewport.addEventListener('keydown', event => {
     if (phase !== 'streaming' || event.isComposing || composing || event.keyCode === 229) return;
     const key = virtualKey(event.code);
@@ -755,10 +943,36 @@
     event.preventDefault();
     pressedKeys.delete(key);
     sendInput({ type: 'key', key, down: false, modifiers: modifiers(event) });
+    // macOS browsers suppress keyup for chorded keys while Command (Meta) is held;
+    // release any non-modifier keys still tracked as down when Meta lifts.
+    if (key === 91 || key === 92) {
+      for (const held of [...pressedKeys]) {
+        if (!modifierKeyFlags[held]) {
+          pressedKeys.delete(held);
+          sendInput({ type: 'key', key: held, down: false, modifiers: modifiers(event) });
+        }
+      }
+    }
+    if (!modifierKeyFlags[key]) clearStickyModifiers(true);
   });
-  ui.viewport.addEventListener('blur', releaseInput);
+  ui.viewport.addEventListener('blur', () => { setPointerHidden(false); releaseInput(); });
   ui['remote-text'].addEventListener('compositionstart', () => { composing = true; });
   ui['remote-text'].addEventListener('compositionend', () => { composing = false; });
+  ui['remote-text'].addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.isComposing && !composing && event.keyCode !== 229) {
+      event.preventDefault();
+      closeAuxPanels();
+      ui.viewport.focus({ preventScroll: true });
+      return;
+    }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey || !event.shiftKey)) {
+      event.preventDefault();
+      // Guard IME candidate confirmation (including Safari's out-of-order keyCode 229).
+      if (!(event.ctrlKey || event.metaKey) && (event.isComposing || composing || event.keyCode === 229)) return;
+      if (typeof ui['text-panel'].requestSubmit === 'function') ui['text-panel'].requestSubmit();
+      else ui['text-panel'].dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+  });
   ui['text-panel'].addEventListener('submit', event => {
     event.preventDefault();
     if (composing) return;
@@ -774,14 +988,82 @@
       ui['remote-text'].focus();
     } catch (_) { notice("Hold the text box and choose Paste, or use the system paste shortcut."); ui['remote-text'].focus(); }
   });
+  ui['clipboard-text']?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeAuxPanels();
+      ui.viewport.focus({ preventScroll: true });
+    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      ui['clipboard-push']?.click?.();
+    }
+  });
+  ui['clipboard-pull']?.addEventListener('click', async () => {
+    if (phase !== 'streaming' || !capabilities.clipboard) return;
+    const currentGeneration = generation;
+    try {
+      const result = await api('/api/session/clipboard', undefined, { timeout: 8000 });
+      if (currentGeneration !== generation) return;
+      const text = typeof result.text === 'string' ? result.text : '';
+      if (!text) { notice(errorMessages['clipboard-empty'], true); return; }
+      if (ui['clipboard-text']) ui['clipboard-text'].value = text;
+      try {
+        await navigator.clipboard.writeText(text);
+        notice("Copied to this device.");
+      } catch (_) {
+        ui['clipboard-text']?.focus?.();
+        ui['clipboard-text']?.select?.();
+        notice("Computer text is ready to copy.");
+      }
+    } catch (error) {
+      if (currentGeneration === generation) notice(errorMessage(error), true);
+    }
+  });
+  ui['clipboard-push']?.addEventListener('click', async () => {
+    if (phase !== 'streaming' || !capabilities.clipboard) return;
+    let text = ui['clipboard-text']?.value || '';
+    if (!text) {
+      try { text = await navigator.clipboard.readText(); } catch (_) { text = ''; }
+      if (text && ui['clipboard-text']) ui['clipboard-text'].value = text;
+    }
+    if (!text) {
+      notice("Hold the text box and choose Paste, or use the system paste shortcut.");
+      ui['clipboard-text']?.focus?.();
+      return;
+    }
+    if (new TextEncoder().encode(text).length > 131072) {
+      notice("Clipboard text is too large.", true);
+      return;
+    }
+    const currentGeneration = generation;
+    try {
+      await api('/api/session/clipboard', { text }, { timeout: 8000 });
+      if (currentGeneration === generation) notice("Sent to computer.");
+    } catch (error) {
+      if (currentGeneration === generation) notice(errorMessage(error), true);
+    }
+  });
   ui['shortcuts-panel'].addEventListener('click', event => {
-    const buttonElement = event.target.closest('[data-keys]');
+    const buttonElement = event.target.closest?.('[data-keys]');
     if (!buttonElement) return;
+    if (buttonElement.dataset.sticky === 'true') {
+      const key = Number(buttonElement.dataset.keys);
+      if (stickyModifiers.has(key)) {
+        stickyModifiers.delete(key);
+        sendInput({ type: 'key', key, down: false, modifiers: stickyModifierBits() });
+      } else {
+        stickyModifiers.add(key);
+        sendInput({ type: 'key', key, down: true, modifiers: stickyModifierBits() });
+      }
+      syncStickyModifiers();
+      return;
+    }
     const keys = buttonElement.dataset.keys.split(',').map(Number);
-    let flags = 0;
-    const flag = key => ({ 16: 1, 17: 2, 18: 4, 91: 8, 92: 8 }[key] || 0);
+    let flags = stickyModifierBits();
+    const flag = key => modifierKeyFlags[key] || 0;
     keys.forEach(key => { flags |= flag(key); sendInput({ type: 'key', key, down: true, modifiers: flags }); });
     keys.reverse().forEach(key => { flags &= ~flag(key); sendInput({ type: 'key', key, down: false, modifiers: flags }); });
+    clearStickyModifiers(true);
     ui.viewport.focus({ preventScroll: true });
   });
 
@@ -853,12 +1135,26 @@
     try {
       const stats = await peer.getStats();
       if (peer !== pc) return;
+      let nextRtt = -1;
       stats.forEach(report => {
         if (report.type === 'inbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) {
           streamFps = Math.round(report.framesPerSecond || 0);
-          updateStreamInfo();
+          if (typeof report.bytesReceived === 'number' && typeof report.timestamp === 'number') {
+            if (lastVideoStatsAt > 0 && report.timestamp > lastVideoStatsAt && report.bytesReceived >= lastVideoBytes) {
+              const seconds = (report.timestamp - lastVideoStatsAt) / 1000;
+              streamBitrateMbps = ((report.bytesReceived - lastVideoBytes) * 8) / (seconds * 1e6);
+            }
+            lastVideoBytes = report.bytesReceived;
+            lastVideoStatsAt = report.timestamp;
+          }
+        } else if (report.type === 'candidate-pair' && report.state === 'succeeded' &&
+            (report.nominated || report.selected || nextRtt < 0) &&
+            typeof report.currentRoundTripTime === 'number' && report.currentRoundTripTime >= 0) {
+          nextRtt = Math.round(report.currentRoundTripTime * 1000);
         }
       });
+      if (nextRtt >= 0) streamRttMs = nextRtt;
+      updateStreamInfo();
     } catch (_) { /* Stats are optional and must not interrupt playback. */ }
   }
 
@@ -870,8 +1166,10 @@
       else notice("Fullscreen is unavailable in this browser. Rotate the iPad for a larger picture.");
     } catch (_) { notice("The browser blocked fullscreen. Keep the page in front and try again."); }
   });
-  // Fullscreen shows only the desktop; the toolbar returns on pointer movement
-  // near the top edge or from the handle, and hides again after a pause.
+  ui['fullscreen-disconnect']?.addEventListener('click', () => { void endSession(); });
+  const auxPanelOpen = () => auxPanels.some(([, panel]) => ui[panel] && !ui[panel].hidden);
+  // Fullscreen shows only the desktop; the toolbar appears only from the compact
+  // top-center pill or its narrow center hotzone so the remote menu bar stays clear.
   function showControls(sticky = false) {
     clearTimeout(controlsTimer);
     ui['session-panel'].dataset.controls = 'shown';
@@ -880,23 +1178,70 @@
   }
   function hideControls() {
     if (!document.fullscreenElement) return;
-    if (ui['session-panel'].querySelector('.toolbar:focus-within, .aux-panel:not([hidden])')) { showControls(); return; }
+    if (ui['session-panel'].querySelector?.('.toolbar:focus-within, .aux-panel:not([hidden])')) { showControls(); return; }
     ui['session-panel'].dataset.controls = 'hidden';
     ui['show-controls'].hidden = false;
   }
   document.addEventListener('fullscreenchange', () => {
     releaseInput();
     updateFullscreenLabel();
-    if (document.fullscreenElement) showControls(); else { clearTimeout(controlsTimer); delete ui['session-panel'].dataset.controls; ui['show-controls'].hidden = true; }
+    if (document.fullscreenElement) {
+      showControls();
+      try { navigator.keyboard?.lock?.(['Escape', 'Tab', 'KeyW', 'KeyT', 'KeyN', 'KeyR'])?.catch?.(() => {}); } catch (_) {}
+    } else {
+      unlockKeyboard();
+      clearTimeout(controlsTimer);
+      delete ui['session-panel'].dataset.controls;
+      ui['show-controls'].hidden = true;
+    }
+    syncToolbarTabStops();
     scheduleResize(300);
   });
   ui['show-controls'].addEventListener('click', () => showControls());
   ui['session-panel'].addEventListener('pointermove', event => {
-    if (document.fullscreenElement && event.pointerType === 'mouse' && event.clientY < 90) showControls();
+    if (!document.fullscreenElement || event.pointerType !== 'mouse') return;
+    if (event.clientY <= 4 && Math.abs(event.clientX - window.innerWidth / 2) <= 64) showControls();
   });
-  for (const element of [ui['session-panel'].querySelector('.toolbar')]) {
-    element.addEventListener('pointerenter', () => showControls(true));
-    element.addEventListener('pointerleave', () => showControls());
+  const toolbarElement = ui['session-panel'].querySelector?.('.toolbar');
+  let syncToolbarTabStops = () => {};
+  if (toolbarElement) {
+    toolbarElement.addEventListener('pointerenter', () => { setPointerHidden(false); showControls(true); });
+    toolbarElement.addEventListener('pointerleave', () => showControls());
+    // Native focusgroup handles toolbar roving focus in supporting browsers;
+    // install a roving-tabindex fallback only where focusgroup is unsupported.
+    if (typeof HTMLElement !== 'undefined' && !('focusGroup' in HTMLElement.prototype) && toolbarElement.querySelectorAll) {
+      const allToolbarControls = () => [...toolbarElement.querySelectorAll('button, select')];
+      const toolbarControls = () => allToolbarControls().filter(element =>
+        !element.hidden && !element.parentElement?.hidden &&
+        (!element.classList?.contains('fullscreen-only') || Boolean(document.fullscreenElement)));
+      syncToolbarTabStops = active => {
+        const all = allToolbarControls();
+        const items = toolbarControls();
+        all.forEach(item => { item.tabIndex = -1; });
+        if (!items.length) return;
+        const current = items.includes(active) ? active : items[0];
+        current.tabIndex = 0;
+      };
+      syncToolbarTabStops();
+      toolbarElement.addEventListener('focusin', ({ target }) => {
+        if (toolbarControls().includes(target)) syncToolbarTabStops(target);
+      });
+      toolbarElement.addEventListener('keydown', event => {
+        const items = toolbarControls();
+        const index = items.indexOf(event.target);
+        if (index < 0 || !items.length) return;
+        const rtl = typeof getComputedStyle === 'function' && getComputedStyle(toolbarElement).direction === 'rtl';
+        let next = -1;
+        if (event.key === 'ArrowRight') next = (index + (rtl ? -1 : 1) + items.length) % items.length;
+        else if (event.key === 'ArrowLeft') next = (index + (rtl ? 1 : -1) + items.length) % items.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = items.length - 1;
+        if (next < 0) return;
+        event.preventDefault();
+        syncToolbarTabStops(items[next]);
+        items[next].focus();
+      });
+    }
   }
   if (window.ResizeObserver) new ResizeObserver(() => scheduleResize()).observe(ui.viewport);
   window.addEventListener('resize', () => scheduleResize());
@@ -918,20 +1263,41 @@
       if (source === 'session-zoom') { releaseInput(); scheduleResize(0); }
     });
   }
-  for (const [toggle, panel] of [['keyboard-toggle', 'text-panel'], ['shortcuts-toggle', 'shortcuts-panel']]) {
-    ui[toggle].addEventListener('click', () => {
+  for (const [source, other] of [['quality', 'session-quality'], ['session-quality', 'quality']]) {
+    ui[source]?.addEventListener('change', () => {
+      if (ui[other]) ui[other].value = ui[source].value;
+      localStorageSet('deskport.quality', ui[source].value);
+      if (source === 'session-quality') void applyQuality(ui[source].value);
+    });
+  }
+  for (const [toggle, panel] of auxPanels) {
+    ui[toggle]?.addEventListener('click', () => {
+      setPointerHidden(false);
       releaseInput();
-      ui[panel].hidden = !ui[panel].hidden;
-      ui[toggle].setAttribute('aria-expanded', String(!ui[panel].hidden));
-      if (panel === 'text-panel' && !ui[panel].hidden) ui['remote-text'].focus();
+      const willOpen = ui[panel].hidden;
+      closeAuxPanels();
+      ui[panel].hidden = !willOpen;
+      ui[toggle].setAttribute('aria-expanded', String(willOpen));
+      if (willOpen && panel === 'text-panel') ui['remote-text'].focus();
+      if (willOpen && panel === 'clipboard-panel') ui['clipboard-text']?.focus?.();
     });
   }
   ui['touch-mode'].addEventListener('change', () => {
     releaseInput();
+    localStorageSet('deskport.touchMode', ui['touch-mode'].value);
     updateInputHint();
+  });
+  ui['request-audio'].addEventListener('change', () => {
+    localStorageSet('deskport.audio', ui['request-audio'].checked ? '1' : '0');
   });
   ui['left-click'].addEventListener('click', () => click(1));
   ui['right-click'].addEventListener('click', () => click(3));
+  ui['access-code'].addEventListener('input', () => {
+    const cleaned = normalizeCode(ui['access-code'].value);
+    if (/^[0-9]{6}$/.test(cleaned) && ui['access-code'].value !== cleaned) {
+      ui['access-code'].value = cleaned;
+    }
+  });
   ui['access-code'].addEventListener('invalid', event => {
     // Native constraint popovers follow the browser UI language, not this page's preference.
     event.preventDefault();
@@ -945,8 +1311,9 @@
   ui['forget-pairing'].addEventListener('click', forgetPairing);
   ui['retry-pairing'].addEventListener('click', () => { void restorePairing(true); });
   ui.disconnect.addEventListener('click', () => { void endSession(); });
-  window.addEventListener('blur', releaseInput);
+  window.addEventListener('blur', () => { setPointerHidden(false); releaseInput(); });
   document.addEventListener('visibilitychange', () => {
+    setPointerHidden(false);
     releaseInput();
     if (!document.hidden && phase === 'streaming') { void heartbeat(); void playRemote(); scheduleResize(0); }
   });
@@ -966,7 +1333,11 @@
   }
   function updateStreamInfo() {
     if (!video.videoWidth) return;
-    ui['stream-info'].textContent = `${video.videoWidth} × ${video.videoHeight}${streamFps ? ` · ${t('%1 fps', streamFps)}` : ''}`;
+    const parts = [`${video.videoWidth} × ${video.videoHeight}`];
+    if (streamFps) parts.push(t('%1 fps', streamFps));
+    if (streamBitrateMbps >= 0.05) parts.push(`${streamBitrateMbps.toFixed(1)} Mbps`);
+    if (streamRttMs >= 0) parts.push(`${streamRttMs} ms`);
+    ui['stream-info'].textContent = parts.join(' · ');
   }
   function renderDynamicText() {
     ui['connection-status'].textContent = t({
@@ -986,6 +1357,15 @@
   window.addEventListener('deskportlanguagechange', renderDynamicText);
   ui['device-name'].value = defaultDeviceName();
   fillZoom([1]);
+  const savedQuality = localStorageGet('deskport.quality');
+  if (['smooth', 'balanced', 'sharp'].includes(savedQuality)) {
+    ui.quality.value = savedQuality;
+    if (ui['session-quality']) ui['session-quality'].value = savedQuality;
+  }
+  const savedTouch = localStorageGet('deskport.touchMode');
+  if (['trackpad', 'direct'].includes(savedTouch)) ui['touch-mode'].value = savedTouch;
+  const savedAudio = localStorageGet('deskport.audio');
+  if (savedAudio === '0' || savedAudio === '1') ui['request-audio'].checked = savedAudio === '1';
   ui['display-mode'].value = localStorageGet('deskport.displayMode') === '2' ? '2' : '0';
   ui['display-mode'].addEventListener('change', () => localStorageSet('deskport.displayMode', ui['display-mode'].value));
   setPhase('idle');

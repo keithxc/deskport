@@ -4,10 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#10151e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="referrer" content="no-referrer">
   <title data-i18n="DeskPort · Browser connection">DeskPort · Browser connection</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
   <script src="/i18n-data.js" defer></script>
   <script src="/i18n.js" defer></script>
@@ -20,7 +24,7 @@
       <label class="language-control"><span class="sr-only" data-i18n="Language">Language</span><select id="language" aria-label="Language" data-i18n-aria-label="Language"></select></label>
       <span id="host-name" dir="auto" class="connection-host"><span data-i18n="Browser connection">Browser connection</span></span>
       <span id="connection-status" class="status" role="status" aria-live="polite"><span data-i18n="Not connected">Not connected</span></span>
-      <button id="disconnect" class="quiet" hidden><span data-i18n="Disconnect">Disconnect</span></button>
+      <button id="disconnect" type="button" class="quiet" hidden><span data-i18n="Disconnect">Disconnect</span></button>
     </header>
     <section id="login-panel" class="login-panel" aria-labelledby="login-title">
       <div class="login-card">
@@ -30,7 +34,7 @@
         <form id="login-form" method="post" autocomplete="off">
           <div id="credential-fields">
           <label for="access-code"><span data-i18n="Access code">Access code</span></label>
-          <input id="access-code" dir="ltr" name="access-code" type="text" minlength="6" maxlength="7" pattern="[0-9]{3} ?[0-9]{3}" required autocomplete="one-time-code" spellcheck="false" inputmode="numeric" placeholder="6 digits" data-i18n-placeholder="6 digits" aria-describedby="code-note">
+          <input id="access-code" dir="ltr" name="access-code" type="text" minlength="6" maxlength="9" pattern="[0-9]{3}[ -]?[0-9]{3}" required autocomplete="one-time-code" spellcheck="false" inputmode="numeric" placeholder="6 digits" data-i18n-placeholder="6 digits" aria-describedby="code-note">
           <p id="code-note" class="hint"><span data-i18n="The code changes every 30 seconds. Each code can be used once.">The code changes every 30 seconds. Each code can be used once.</span></p>
           <label class="check"><input id="remember-browser" type="checkbox"><span data-i18n="Remember this browser for 7 days">Remember this browser for 7 days</span></label>
           <p class="hint remember-note"><span data-i18n="Only remember your own device. Otherwise, enter a new code after closing the browser.">Only remember your own device. Otherwise, enter a new code after closing the browser.</span></p>
@@ -61,22 +65,36 @@
       <div id="viewport" class="viewport" tabindex="0" role="application" aria-label="Remote desktop. Tap to use the keyboard; hold the trackpad to drag." data-i18n-aria-label="Remote desktop. Tap to use the keyboard; hold the trackpad to drag.">
         <video id="desktop-video" playsinline autoplay muted disablepictureinpicture aria-label="Remote desktop video" data-i18n-aria-label="Remote desktop video"></video>
         <div id="video-placeholder" class="video-placeholder"><span class="spinner" aria-hidden="true"></span><strong><span data-i18n="Connecting to desktop…">Connecting to desktop…</span></strong><span><span data-i18n="Control is available after the first video frame">Control is available after the first video frame</span></span></div>
-        <button id="resume-audio" class="audio-prompt" hidden><span data-i18n="Tap to enable audio">Tap to enable audio</span></button>
-        <button id="show-controls" class="controls-handle" hidden aria-label="Show toolbar" data-i18n-aria-label="Show toolbar">⋯</button>
+        <button id="resume-audio" type="button" class="audio-prompt" hidden><span data-i18n="Tap to enable audio">Tap to enable audio</span></button>
+        <button id="show-controls" type="button" class="controls-handle" hidden aria-label="Show toolbar" data-i18n-aria-label="Show toolbar">⋯</button>
       </div>
-      <nav class="toolbar" aria-label="Remote controls" data-i18n-aria-label="Remote controls">
+      <div role="toolbar" focusgroup="toolbar wrap" class="toolbar" aria-label="Remote controls" data-i18n-aria-label="Remote controls" aria-controls="viewport">
         <label class="mode-label"><span class="sr-only"><span data-i18n="Touch mode">Touch mode</span></span><select id="touch-mode"><option value="trackpad" data-i18n="Trackpad">Trackpad</option><option value="direct" data-i18n="Direct touch">Direct touch</option></select></label>
-        <button id="left-click" title="Left mouse button" data-i18n-title="Left mouse button"><span data-i18n="Left click">Left click</span></button>
-        <button id="right-click" title="Right mouse button" data-i18n-title="Right mouse button"><span data-i18n="Right click">Right click</span></button>
-        <button id="keyboard-toggle" aria-expanded="false" aria-controls="text-panel"><span data-i18n="Text">Text</span></button>
-        <button id="shortcuts-toggle" aria-expanded="false" aria-controls="shortcuts-panel"><span data-i18n="Shortcuts">Shortcuts</span></button>
+        <button id="left-click" type="button" title="Left mouse button" data-i18n-title="Left mouse button"><span data-i18n="Left click">Left click</span></button>
+        <button id="right-click" type="button" title="Right mouse button" data-i18n-title="Right mouse button"><span data-i18n="Right click">Right click</span></button>
+        <button id="keyboard-toggle" type="button" aria-expanded="false" aria-controls="text-panel"><span data-i18n="Text">Text</span></button>
+        <button id="clipboard-toggle" type="button" hidden aria-expanded="false" aria-controls="clipboard-panel"><span data-i18n="Clipboard">Clipboard</span></button>
+        <button id="shortcuts-toggle" type="button" aria-expanded="false" aria-controls="shortcuts-panel"><span data-i18n="Shortcuts">Shortcuts</span></button>
         <span class="toolbar-spacer"></span>
+        <label class="mode-label" hidden><span class="sr-only"><span data-i18n="Picture quality">Picture quality</span></span><select id="session-quality" title="Picture quality" data-i18n-title="Picture quality"><option value="smooth" data-i18n="Save data">Save data</option><option value="balanced" data-i18n="Balanced">Balanced</option><option value="sharp" data-i18n="Sharp">Sharp</option></select></label>
         <label class="mode-label"><span class="sr-only"><span data-i18n="Content size">Content size</span></span><select id="session-zoom" title="Content size" data-i18n-title="Content size"></select></label>
-        <button id="sound-toggle" aria-pressed="false"><span data-i18n="Sound off">Sound off</span></button>
-        <button id="fullscreen-toggle"><span data-i18n="Full screen">Full screen</span></button>
-      </nav>
-      <div id="shortcuts-panel" class="aux-panel shortcut-row" hidden aria-label="Shortcuts" data-i18n-aria-label="Shortcuts">
-        <button data-keys="27">Esc</button><button data-keys="9">Tab</button><button data-keys="13">Enter</button><button data-keys="8"><span data-i18n="Backspace">Backspace</span></button><button data-keys="46">Delete</button><button data-keys="17,67">Ctrl C</button><button data-keys="17,86">Ctrl V</button><button data-keys="17,65">Ctrl A</button><button data-keys="91,67">⌘ C</button><button data-keys="91,86">⌘ V</button><button data-keys="18,9">Alt Tab</button><button data-keys="37">←</button><button data-keys="38">↑</button><button data-keys="40">↓</button><button data-keys="39">→</button>
+        <button id="sound-toggle" type="button" aria-pressed="false"><span data-i18n="Sound off">Sound off</span></button>
+        <button id="fullscreen-toggle" type="button"><span data-i18n="Full screen">Full screen</span></button>
+        <button id="fullscreen-disconnect" type="button" class="quiet fullscreen-only"><span data-i18n="Disconnect">Disconnect</span></button>
+      </div>
+      <div id="shortcuts-panel" class="aux-panel shortcut-panel" hidden aria-label="Shortcuts" data-i18n-aria-label="Shortcuts">
+        <div class="shortcut-group modifier-group" role="group" aria-label="Hold modifiers to combine with clicks or keys" data-i18n-aria-label="Hold modifiers to combine with clicks or keys">
+          <button type="button" data-keys="16" data-sticky="true" aria-pressed="false">Shift</button><button type="button" data-keys="17" data-sticky="true" aria-pressed="false">Ctrl</button><button type="button" data-keys="18" data-sticky="true" aria-pressed="false">Alt</button><button type="button" data-keys="91" data-sticky="true" aria-pressed="false">⌘</button>
+        </div>
+        <span class="shortcut-divider" role="separator" aria-orientation="vertical"></span>
+        <div class="shortcut-row">
+          <button type="button" data-keys="27">Esc</button><button type="button" data-keys="9">Tab</button><button type="button" data-keys="13">Enter</button><button type="button" data-keys="8"><span data-i18n="Backspace">Backspace</span></button><button type="button" data-keys="46">Delete</button><button type="button" data-keys="17,67">Ctrl C</button><button type="button" data-keys="17,86">Ctrl V</button><button type="button" data-keys="17,88">Ctrl X</button><button type="button" data-keys="17,90">Ctrl Z</button><button type="button" data-keys="17,65">Ctrl A</button><button type="button" data-keys="91,67">⌘ C</button><button type="button" data-keys="91,86">⌘ V</button><button type="button" data-keys="91,88">⌘ X</button><button type="button" data-keys="91,90">⌘ Z</button><button type="button" data-keys="91,65">⌘ A</button><button type="button" data-keys="91,9">⌘ Tab</button><button type="button" data-keys="91,32">⌘ Space</button><button type="button" data-keys="18,9">Alt Tab</button><button type="button" data-keys="91">Win</button><button type="button" data-keys="37">←</button><button type="button" data-keys="38">↑</button><button type="button" data-keys="40">↓</button><button type="button" data-keys="39">→</button>
+        </div>
+      </div>
+      <div id="clipboard-panel" class="aux-panel text-panel" hidden aria-label="Clipboard" data-i18n-aria-label="Clipboard">
+        <label class="sr-only" for="clipboard-text"><span data-i18n="Type or paste clipboard text for the computer">Type or paste clipboard text for the computer</span></label>
+        <textarea id="clipboard-text" dir="auto" rows="2" maxlength="131072" placeholder="Type or paste clipboard text for the computer" data-i18n-placeholder="Type or paste clipboard text for the computer" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="text-actions"><button id="clipboard-pull" type="button"><span data-i18n="Copy from computer">Copy from computer</span></button><button id="clipboard-push" type="button" class="primary"><span data-i18n="Send to computer">Send to computer</span></button></div>
       </div>
       <form id="text-panel" class="aux-panel text-panel" hidden>
         <label class="sr-only" for="remote-text"><span data-i18n="Enter text on the computer, including IME input">Enter text on the computer, including IME input</span></label>

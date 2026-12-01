@@ -1,3 +1,13 @@
+## Browser clipboard, live quality and Sharing URL labels — 2026-12-01
+
+Core `93e78be16d84ea291e668a5d0900060c73c55e60` enables existing clipboard,
+quality-preset and close strings for the `Browser` web context, adds Browser
+labels for live quality switching, explicit clipboard feedback and sticky
+modifiers, and registers `HostView` URL copy / QR switch labels across all 22
+primary locales. Desktop Git and Nix pins advance together and both browser and
+Qt catalogs are regenerated. No shared workspace arithmetic or wire contract
+changes.
+
 ## Desktop portable compatibility — 2026-11-19
 
 The desktop adapter uses the portable desktop workspace and stream arithmetic

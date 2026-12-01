@@ -2,15 +2,20 @@
 #include "hostmanager.h"
 #include "workspaceresolution.h"
 #include "../../third_party/qrcodegen/qrcodegen.hpp"
+#include <QClipboard>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QHostAddress>
 #include <QJsonArray>
+#include <QMimeData>
 #include <QPointer>
 #include <QSettings>
 #include <QStandardPaths>
 #include <algorithm>
+#include <cmath>
 
 namespace {
+constexpr int MaxBrowserClipboardBytes = 131072;
 QJsonObject failure(const QString& code) {
     return {{"version", 1}, {"status", false}, {"code", code}};
 }
@@ -120,6 +125,40 @@ QString BrowserHost::qrSource() const {
     if (!m_Listening || urls().isEmpty()) return {};
     return qrSvg(urls().first());
 }
+QString BrowserHost::qrForUrl(const QString& url) const {
+    if (!m_Listening || url.isEmpty() || !urls().contains(url)) return {};
+    return qrSvg(url);
+}
+bool BrowserHost::copyText(const QString& text) const {
+    if (text.isEmpty() || text.contains(QChar(0)) || !clipboardAvailable()) return false;
+    if (m_Clipboard.write) return m_Clipboard.write(text).value("status").toBool();
+    QGuiApplication::clipboard()->setText(text, QClipboard::Clipboard);
+    return true;
+}
+bool BrowserHost::clipboardAvailable() const {
+    if (m_Clipboard.available) return m_Clipboard.available();
+    return QGuiApplication::clipboard() != nullptr &&
+        QGuiApplication::platformName() != QStringLiteral("offscreen");
+}
+QJsonObject BrowserHost::readClipboard() const {
+    if (!clipboardAvailable()) return failure("clipboard-unavailable");
+    if (m_Clipboard.read) return m_Clipboard.read();
+    const auto* mime = QGuiApplication::clipboard()->mimeData(QClipboard::Clipboard);
+    if (!mime || mime->formats().isEmpty()) return failure("clipboard-empty");
+    if (!mime->hasText() || mime->hasUrls()) return failure("clipboard-not-text");
+    const auto text = mime->text();
+    if (text.isEmpty()) return failure("clipboard-empty");
+    if (text.toUtf8().size() > MaxBrowserClipboardBytes) return failure("too-large");
+    return {{"version", 1}, {"status", true}, {"text", text}};
+}
+QJsonObject BrowserHost::writeClipboard(const QString& text) const {
+    if (!clipboardAvailable()) return failure("clipboard-unavailable");
+    if (text.isEmpty() || text.contains(QChar(0))) return failure("invalid-request");
+    if (text.toUtf8().size() > MaxBrowserClipboardBytes) return failure("too-large");
+    if (m_Clipboard.write) return m_Clipboard.write(text);
+    QGuiApplication::clipboard()->setText(text, QClipboard::Clipboard);
+    return success();
+}
 QString BrowserHost::qrSvg(const QString& value) {
     if (value.isEmpty()) return {};
     const auto text = value.toUtf8();
@@ -145,7 +184,8 @@ QJsonObject BrowserHost::state() const {
     for (const double value : dp_catalog_tuning_values) zoom.append(value);
     return {{"sharing", m_Host->canPair()}, {"hostName", m_Host->deviceName()},
             {"mediaAvailable", m_Host->available()}, {"busy", busy()},
-            {"capabilities", QJsonObject{{"resize", true},
+            {"capabilities", QJsonObject{{"resize", true}, {"liveQuality", true},
+                {"clipboard", clipboardAvailable()},
                 {"adaptiveDisplay", m_Host->adaptiveDisplayAvailable()},
                 {"extendDisplay", m_Host->displayPoliciesAvailable()}, {"zoomChoices", zoom}}}};
 }
@@ -164,6 +204,16 @@ void BrowserHost::request(const QJsonObject& body, QObject* context, Completion 
     }
     if (id.isEmpty() || id != m_Id || m_Ending) { done(failure("not-owner")); return; }
     if (action == "resize") { resize(body, done); return; }
+    if (action == "quality") { quality(body, done); return; }
+    if (action == "clipboard-read") {
+        if (m_Operation) { done(failure("busy")); return; }
+        done(readClipboard()); return;
+    }
+    if (action == "clipboard-write") {
+        if (m_Operation) { done(failure("busy")); return; }
+        if (!body.value("text").isString()) { done(failure("invalid-request")); return; }
+        done(writeClipboard(body.value("text").toString())); return;
+    }
     if (action != "answer" && action != "status" && action != "input" && action != "heartbeat") {
         done(failure("unsupported-action")); return;
     }
@@ -281,6 +331,28 @@ void BrowserHost::resize(const QJsonObject& body, Completion done) {
         delete pending;
         finish(failure("display-unavailable"), done);
     }
+}
+
+void BrowserHost::quality(const QJsonObject& body, Completion done) {
+    if (m_Operation || m_Resizing) { done(failure("busy")); return; }
+    const double rawBitrate = body.value("bitrateKbps").toDouble(-1);
+    if (!body.value("bitrateKbps").isDouble() || rawBitrate < 1000 || rawBitrate > 40000 ||
+        std::floor(rawBitrate) != rawBitrate) {
+        done(failure("invalid-request")); return;
+    }
+    QJsonObject forward{
+        {"action", "quality"},
+        {"id", m_Id},
+        {"bitrateKbps", std::clamp(int(rawBitrate), 1000, 14000)},
+    };
+    if (body.contains("fps")) {
+        const double rawFps = body.value("fps").toDouble(-1);
+        if (!body.value("fps").isDouble() || rawFps < 1 || rawFps > 60 || std::floor(rawFps) != rawFps) {
+            done(failure("invalid-request")); return;
+        }
+        forward["fps"] = int(rawFps);
+    }
+    m_Host->browserControl(forward, this, done);
 }
 
 void BrowserHost::beginMedia(QJsonObject body, quint64 epoch, Completion done) {

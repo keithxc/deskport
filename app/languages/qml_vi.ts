@@ -2807,6 +2807,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>Tạo một màn hình ảo theo sau cửa sổ máy khách. Chọn nhân bản, độc quyền hoặc mở rộng trên máy khách. Việc ngắt kết nối sẽ khôi phục bố cục hiển thị trước đó.</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>Sao chép URL</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Đã sao chép</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>Hiện mã QR</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

@@ -16,13 +16,13 @@ const output = process.env.DESKPORT_FRONTEND_TEST_OUTPUT;
 await mkdir(output, { recursive: true });
 const key = path.join(output, 'fixture-key.pem'), cert = path.join(output, 'fixture-cert.pem');
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' });
-const resources = new Map(await Promise.all(['index.html', 'app.js', 'i18n.js', 'i18n-data.js', 'style.css'].map(async name => [name, await readFile(path.join(root, 'app/browser', name))])));
+const resources = new Map(await Promise.all(['index.html', 'app.js', 'i18n.js', 'i18n-data.js', 'style.css', 'manifest.webmanifest'].map(async name => [name, await readFile(path.join(root, 'app/browser', name))])));
 resources.set('icon.svg', await readFile(path.join(root, 'app/res/deskport.svg')));
 resources.set('index.html', Buffer.from(resources.get('index.html').toString().replace('@DESKPORT_VERSION@', '0.7.2-fixture')));
 const server = https.createServer({ key: await readFile(key), cert: await readFile(cert) }, (request, response) => {
   const name = request.url === '/' ? 'index.html' : request.url.slice(1);
   if (!resources.has(name)) { response.writeHead(404); response.end(); return; }
-  response.setHeader('Content-Type', name.endsWith('.js') ? 'application/javascript; charset=utf-8' : name.endsWith('.css') ? 'text/css' : name.endsWith('.svg') ? 'image/svg+xml' : 'text/html; charset=utf-8');
+  response.setHeader('Content-Type', name.endsWith('.js') ? 'application/javascript; charset=utf-8' : name.endsWith('.css') ? 'text/css' : name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.webmanifest') ? 'application/manifest+json; charset=utf-8' : 'text/html; charset=utf-8');
   response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'");
   response.end(resources.get(name));
 });

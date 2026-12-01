@@ -99,7 +99,8 @@ private:
     void receive(Connection* connection);
     void dispatch(Connection* connection);
     void respond(Connection* connection, int status, const QByteArray& body,
-                 const QByteArray& contentType = "application/json", const QList<QByteArray>& cookies = {});
+                 const QByteArray& contentType = "application/json", const QList<QByteArray>& cookies = {},
+                 bool gzipped = false);
     void error(Connection* connection, int status, const QString& code, const QString& message,
                const QList<QByteArray>& cookies = {});
     void createSession(Connection* connection, const QString& pairingId, const QList<QByteArray>& cookies = {}, bool reuse = false);

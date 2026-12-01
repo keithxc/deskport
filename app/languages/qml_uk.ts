@@ -2807,6 +2807,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>Створює віртуальний робочий стіл, який слідує за вікном клієнта. Вибирайте дзеркальні, ексклюзивні або розширені на клієнта. Від’єднання відновлює попередній вигляд дисплея.</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>Копіювати URL</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Скопійовано</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>Показати QR</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

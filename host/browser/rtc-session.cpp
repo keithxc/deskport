@@ -44,7 +44,7 @@ void RtcSession::initialize(bool audioEnabled, uint16_t firstPort, uint16_t last
     auto videoConfig = std::make_shared<rtc::RtpPacketizationConfig>(1, "deskport", 102, 90000);
     auto videoPacketizer = std::make_shared<rtc::H264RtpPacketizer>(rtc::NalUnit::Separator::StartSequence, videoConfig, 1100);
     videoPacketizer->addToChain(std::make_shared<rtc::RtcpSrReporter>(videoConfig));
-    videoPacketizer->addToChain(std::make_shared<rtc::RtcpNackResponder>(512));
+    videoPacketizer->addToChain(std::make_shared<rtc::RtcpNackResponder>(1024));
     videoPacketizer->addToChain(std::make_shared<rtc::PliHandler>([weak] {
         if (auto self = weak.lock(); self && !self->closed_ && self->callbacks_.keyframe) self->callbacks_.keyframe();
     }));
@@ -86,7 +86,7 @@ void RtcSession::answer(const std::string& sdp) {
     pc_->setRemoteDescription(rtc::Description(sdp, rtc::Description::Type::Answer));
 }
 bool RtcSession::video(const uint8_t* data, size_t size, double seconds) {
-    if (closed_ || !video_->isOpen() || !size || size > 8 * 1024 * 1024 || video_->bufferedAmount() > 256 * 1024) return false;
+    if (closed_ || !video_->isOpen() || !size || size > 8 * 1024 * 1024 || video_->bufferedAmount() > 2 * 1024 * 1024) return false;
     video_->sendFrame(reinterpret_cast<const std::byte*>(data), size, std::chrono::duration<double>(seconds));
     return true;
 }

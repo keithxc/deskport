@@ -2802,6 +2802,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>མཁོ་སྤྲོད་བྱེད་མཁན་གྱི་སྒེའུ་ཁུང་རྗེས་སུ་འབྲང་བའི་གཟུགས་བརྙན་གྱི་ཡིག་ཆའི་སྟེགས་བུ་ཞིག་གསར་འཛུགས་བྱེད། མེ་ལོང་དང་། དམིགས་བསལ། ཡང་ན་ཚོང་ཤག་ལ་རྒྱ་བསྐྱེད་འདེམས། མཐུད་མཚམས་འཇོག་པ་དེས་སྔོན་གྱི་གསལ་སྟོན་བཀོད་སྒྲིག་སླར་གསོ་བྱེད།</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>URL བཤུ།</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>བཤུས་ཟིན།</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>QR སྟོན།</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

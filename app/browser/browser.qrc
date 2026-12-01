@@ -5,6 +5,7 @@
         <file>i18n.js</file>
         <file>i18n-data.js</file>
         <file>style.css</file>
+        <file>manifest.webmanifest</file>
         <file alias="icon.svg">../res/deskport.svg</file>
     </qresource>
 </RCC>

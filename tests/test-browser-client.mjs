@@ -49,13 +49,13 @@ assert.ok(certutil && process.platform === 'linux', 'Supply DESKPORT_TEST_CERTUT
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '1',
   '-subj', '/CN=DeskPort isolated test root', '-addext', 'subjectAltName=IP:127.0.0.1',
   '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,digitalSignature,keyEncipherment'], { stdio: 'ignore' });
-const resources = new Map(await Promise.all(['index.html', 'app.js', 'i18n.js', 'i18n-data.js', 'style.css'].map(async name => [name, await readFile(path.join(repo, 'app/browser', name))])));
+const resources = new Map(await Promise.all(['index.html', 'app.js', 'i18n.js', 'i18n-data.js', 'style.css', 'manifest.webmanifest'].map(async name => [name, await readFile(path.join(repo, 'app/browser', name))])));
 resources.set('index.html', Buffer.from(resources.get('index.html').toString().replace('@DESKPORT_VERSION@', '0.7.0-test')));
 resources.set('icon.svg', await readFile(path.join(repo, 'app/res/deskport.svg')));
 const server = https.createServer({ key: await readFile(key), cert: await readFile(cert) }, (request, response) => {
   const name = request.url === '/' ? 'index.html' : request.url.slice(1);
   if (!resources.has(name)) { response.writeHead(404); response.end(); return; }
-  response.setHeader('Content-Type', { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8', 'i18n.js': 'text/javascript; charset=utf-8', 'i18n-data.js': 'text/javascript; charset=utf-8', 'style.css': 'text/css', 'icon.svg': 'image/svg+xml' }[name]);
+  response.setHeader('Content-Type', { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8', 'i18n.js': 'text/javascript; charset=utf-8', 'i18n-data.js': 'text/javascript; charset=utf-8', 'style.css': 'text/css', 'manifest.webmanifest': 'application/manifest+json; charset=utf-8', 'icon.svg': 'image/svg+xml' }[name]);
   response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'");
   response.end(resources.get(name));
 });

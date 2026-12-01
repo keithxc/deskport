@@ -191,6 +191,46 @@ QByteArray readBounded(const QString& path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) && file.size() <= 1024 * 1024 ? file.readAll() : QByteArray();
 }
+quint32 crc32(const QByteArray& input) {
+    quint32 crc = 0xffffffffu;
+    for (const char byte : input) {
+        crc ^= quint8(byte);
+        for (int bit = 0; bit < 8; ++bit) crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+    }
+    return ~crc;
+}
+QByteArray gzipCompress(const QByteArray& input) {
+    // Wrap qCompress()'s raw DEFLATE stream (bytes [6 .. size-4)) in an RFC 1952 gzip envelope.
+    const auto wrapped = qCompress(input, 6);
+    if (wrapped.size() < 10 || (quint8(wrapped[4]) & 0x0fu) != 8u || (quint8(wrapped[5]) & 0x20u) != 0u) return {};
+    QByteArray out;
+    out.reserve(wrapped.size() + 8);
+    static constexpr char Header[10] = {'\x1f', '\x8b', '\x08', '\x00', '\x00', '\x00', '\x00', '\x00', '\x00', '\xff'};
+    out.append(Header, sizeof(Header));
+    out.append(wrapped.constData() + 6, wrapped.size() - 10);
+    const quint32 checksum = crc32(input);
+    const quint32 size = quint32(input.size());
+    for (int shift = 0; shift < 32; shift += 8) out.append(char((checksum >> shift) & 0xffu));
+    for (int shift = 0; shift < 32; shift += 8) out.append(char((size >> shift) & 0xffu));
+    return out;
+}
+bool acceptsGzip(const QByteArray& header) {
+    for (const auto& raw : header.toLower().split(',')) {
+        const auto parts = raw.split(';');
+        if (parts.first().trimmed() != "gzip") continue;
+        bool rejected = false;
+        for (int i = 1; i < parts.size(); ++i) {
+            const auto param = parts[i].trimmed();
+            if (param.startsWith("q=")) {
+                bool ok = false;
+                const double q = param.mid(2).trimmed().toDouble(&ok);
+                if (ok && q <= 0.0) rejected = true;
+            }
+        }
+        if (!rejected) return true;
+    }
+    return false;
+}
 bool privateWrite(const QString& path, const QByteArray& bytes) {
     if (QFileInfo(path).isSymLink()) return false;
     QSaveFile file(path);
@@ -275,7 +315,7 @@ struct BrowserGateway::Connection : QObject {
     QByteArray buffer, method, path, body;
     QHash<QByteArray, QByteArray> headers;
     int contentLength = -1;
-    bool dispatched = false, replied = false;
+    bool tlsStarted = false, dispatched = false, replied = false;
 };
 
 bool BrowserGateway::tailnetListening() const {
@@ -718,11 +758,63 @@ void BrowserGateway::accept(qintptr descriptor) {
     QTimer::singleShot(45000, connection, [this, connection] {
         if (!connection->replied) error(connection, 504, "timeout", tr("The browser operation timed out."));
     });
-    socket->startServerEncryption();
+    // Wait for the first byte so plain http:// visits to this port get a safe
+    // redirect to https:// while TLS handshakes start transparently.
 }
 
 void BrowserGateway::receive(Connection* connection) {
-    if (connection->replied || connection->dispatched || !connection->socket->isEncrypted()) return;
+    if (connection->replied || connection->dispatched) return;
+    if (!connection->tlsStarted) {
+        char first = 0;
+        if (connection->socket->peek(&first, 1) != 1) return;
+        if (static_cast<unsigned char>(first) == 0x16) {
+            connection->tlsStarted = true;
+            connection->socket->startServerEncryption();
+            return;
+        }
+        if (first != 'G' && first != 'H') {
+            connection->socket->abort();
+            connection->deleteLater();
+            return;
+        }
+        connection->buffer += connection->socket->readAll();
+        const int end = connection->buffer.indexOf("\r\n\r\n");
+        if (end < 0) {
+            if (connection->buffer.size() > MaxHeaders) { connection->socket->abort(); connection->deleteLater(); }
+            return;
+        }
+        connection->dispatched = true;
+        connection->replied = true;
+        const auto lines = connection->buffer.left(end).split('\n');
+        const auto request = lines.first().trimmed().split(' ');
+        QByteArray host;
+        if (request.size() == 3 && (request[0] == "GET" || request[0] == "HEAD") &&
+            (request[2] == "HTTP/1.1" || request[2] == "HTTP/1.0")) {
+            for (int i = 1; i < lines.size(); ++i) {
+                const auto line = lines[i].trimmed();
+                const int colon = line.indexOf(':');
+                if (colon > 0 && line.left(colon).toLower() == "host") {
+                    if (!host.isEmpty()) { host.clear(); break; }
+                    host = line.mid(colon + 1).trimmed();
+                }
+            }
+        }
+        if (!host.isEmpty() && permittedHost(host)) {
+            const QByteArray response =
+                "HTTP/1.1 308 Permanent Redirect\r\n"
+                "Location: https://" + host + "/\r\n"
+                "Connection: close\r\n"
+                "Content-Length: 0\r\n"
+                "Cache-Control: no-store\r\n\r\n";
+            connection->socket->write(response);
+        } else {
+            connection->socket->write(
+                "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+        }
+        connection->socket->disconnectFromHost();
+        return;
+    }
+    if (!connection->socket->isEncrypted()) return;
     connection->buffer += connection->socket->readAll();
     if (connection->buffer.size() > MaxHeaders + MaxBody) {
         error(connection, 413, "too-large", "Request exceeded the browser limit."); return;
@@ -868,6 +960,9 @@ void BrowserGateway::dispatch(Connection* connection) {
         error(connection, 403, "origin", "Use the browser page on this HTTPS origin."); return;
     }
     if (connection->method == "GET" && !connection->path.startsWith("/api/")) {
+        if (connection->path == "/favicon.ico") {
+            respond(connection, 204, {}, "image/x-icon"); return;
+        }
         QString resource;
         QByteArray contentType;
         if (connection->path == "/" || connection->path == "/index.html") { resource = ":/browser/index.html"; contentType = "text/html; charset=utf-8"; }
@@ -876,12 +971,18 @@ void BrowserGateway::dispatch(Connection* connection) {
         else if (connection->path == "/i18n-data.js") { resource = ":/browser/i18n-data.js"; contentType = "application/javascript; charset=utf-8"; }
         else if (connection->path == "/style.css") { resource = ":/browser/style.css"; contentType = "text/css; charset=utf-8"; }
         else if (connection->path == "/icon.svg") { resource = ":/browser/icon.svg"; contentType = "image/svg+xml"; }
+        else if (connection->path == "/manifest.webmanifest") { resource = ":/browser/manifest.webmanifest"; contentType = "application/manifest+json; charset=utf-8"; }
         else { error(connection, 404, "not-found", "Resource not found."); return; }
         QFile file(resource);
         if (!file.open(QIODevice::ReadOnly)) { error(connection, 503, "unavailable", "The browser client is not included in this build."); return; }
         auto content = file.readAll();
         if (resource == ":/browser/index.html") content.replace("@DESKPORT_VERSION@", QCoreApplication::applicationVersion().toHtmlEscaped().toUtf8());
-        respond(connection, 200, content, contentType); return;
+        bool gzipped = false;
+        if (content.size() >= 1024 && acceptsGzip(connection->headers.value("accept-encoding"))) {
+            const auto compressed = gzipCompress(content);
+            if (!compressed.isEmpty() && compressed.size() < content.size()) { content = compressed; gzipped = true; }
+        }
+        respond(connection, 200, content, contentType, {}, gzipped); return;
     }
     QJsonObject body;
     if (connection->method == "POST") {
@@ -1012,8 +1113,8 @@ void BrowserGateway::dispatch(Connection* connection) {
     const QByteArray prefix("/api/session/");
     if (!connection->path.startsWith(prefix)) { error(connection, 404, "not-found", "API not found."); return; }
     const auto action = QString::fromLatin1(connection->path.mid(prefix.size()));
-    if (!QStringList{"start", "answer", "status", "heartbeat", "input", "resize", "stop"}.contains(action) ||
-        (connection->method != "POST" && action != "status")) {
+    if (!QStringList{"start", "answer", "status", "heartbeat", "input", "resize", "quality", "clipboard", "stop"}.contains(action) ||
+        (connection->method != "POST" && action != "status" && action != "clipboard")) {
         error(connection, 404, "not-found", "Session API not found."); return;
     }
     if (body.contains("id") || body.contains("clientId") || body.contains("action")) {
@@ -1023,7 +1124,10 @@ void BrowserGateway::dispatch(Connection* connection) {
     if (action != "stop" && !state.value("sharing").toBool()) {
         release(key); error(connection, 409, "sharing-disabled", "Desktop sharing is disabled on this computer."); return;
     }
-    forward(connection, key, action, body);
+    const QString routedAction = action == "clipboard"
+        ? (connection->method == "GET" ? QStringLiteral("clipboard-read") : QStringLiteral("clipboard-write"))
+        : action;
+    forward(connection, key, routedAction, body);
 }
 
 void BrowserGateway::forward(Connection* connection, const QString& key, const QString& action, QJsonObject body) {
@@ -1064,8 +1168,11 @@ void BrowserGateway::forward(Connection* connection, const QString& key, const Q
         result.remove("id"); result.remove("lease");
         if (!success && result.value("code").toString().isEmpty()) result["code"] = "unavailable";
         const auto code = result.value("code").toString();
-        const int status = success ? 200 : (code == "busy" || code == "sharing-disabled" || code == "no-session") ? 409
-            : (code == "invalid-session" || code == "policy-unavailable") ? 400 : 503;
+        const int status = success ? 200
+            : (code == "busy" || code == "sharing-disabled" || code == "no-session" ||
+               code == "clipboard-empty" || code == "clipboard-not-text") ? 409
+            : (code == "too-large") ? 413
+            : (code == "invalid-session" || code == "policy-unavailable" || code == "invalid-request") ? 400 : 503;
         self->respond(guarded, status, QJsonDocument(result).toJson(QJsonDocument::Compact));
     });
 }
@@ -1123,11 +1230,12 @@ void BrowserGateway::error(Connection* connection, int status, const QString& co
     respond(connection, status, QJsonDocument(QJsonObject{{"ok", false}, {"code", code}, {"message", message}}).toJson(QJsonDocument::Compact), "application/json", cookies);
 }
 void BrowserGateway::respond(Connection* connection, int status, const QByteArray& body,
-                             const QByteArray& contentType, const QList<QByteArray>& cookies) {
+                             const QByteArray& contentType, const QList<QByteArray>& cookies, bool gzipped) {
     if (connection->replied) return;
     connection->replied = true;
     QByteArray response = "HTTP/1.1 " + QByteArray::number(status) + " Response\r\nConnection: close\r\n";
     response += "Content-Type: " + contentType + "\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n";
+    if (gzipped) response += "Content-Encoding: gzip\r\nVary: Accept-Encoding\r\n";
     response += "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n";
     response += "X-Frame-Options: DENY\r\nPermissions-Policy: camera=(), microphone=(), geolocation=()\r\n";
     response += "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "

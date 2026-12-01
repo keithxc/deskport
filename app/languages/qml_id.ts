@@ -2802,6 +2802,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>Membuat desktop virtual yang mengikuti jendela klien. Pilih mirror, eksklusif, atau perluasan pada klien. Memutuskan sambungan akan memulihkan tata letak tampilan sebelumnya.</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>Salin URL</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Disalin</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>Tampilkan QR</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

@@ -214,6 +214,30 @@ public:
         startVideo();
         return true;
     }
+    // Live quality changes adjust the browser encoder bitrate/rate in place
+    // without touching display policy, audio, input or the WebRTC transport.
+    bool updateQuality(const Json& body) {
+        if (stopped || !queues || !rtc || !streamWidth || !streamHeight) return false;
+        const int nextBase = std::min(14000, integer(body, "bitrateKbps", 1000, 40000));
+        const int nextRequestedFps = body.contains("fps") ? integer(body, "fps", 1, 60) : requestedFps;
+        const int nextFps = frameRate(nextRequestedFps, streamWidth, streamHeight);
+        const int nextBitrate = scaledBitrate(nextBase, streamWidth, streamHeight, nextFps);
+        if (nextBase == baseBitrate && nextFps == streamFps && nextBitrate == streamBitrate) return true;
+        baseBitrate = nextBase;
+        requestedFps = nextRequestedFps;
+        ++videoGeneration;
+        queues->mail->event<bool>(mail::shutdown)->raise(true);
+        if (videoCapture.joinable()) videoCapture.join();
+        if (stopped) return false;
+        queues->mail->event<bool>(mail::shutdown)->reset();
+        currentVideo.framerate = streamFps = nextFps;
+#ifdef DESKPORT_BROWSER_FRAMERATE_X100
+        currentVideo.framerateX100 = streamFps * 100;
+#endif
+        currentVideo.bitrate = streamBitrate = nextBitrate;
+        startVideo();
+        return true;
+    }
     void stop() {
         if (stopped.exchange(true)) return;
         stoppedAt = now_ms();
@@ -286,15 +310,28 @@ private:
     }
     void sendAudio() {
         double timestamp = 0;
+        bool anchored = false;
+        Clock::time_point lastSent{};
         while (auto packet = queues->audio->pop()) {
             if (stopped) break;
-            // Anchor the first captured audio packet to the same monotonic media epoch.
-            if (!timestamp) timestamp = std::max(0.0, std::chrono::duration<double>(Clock::now() - epoch).count());
+            if (!rtc->connected()) { anchored = false; continue; }
+            const auto now = Clock::now();
+            const double wall = std::max(0.0, std::chrono::duration<double>(now - epoch).count());
+            // Anchor audio to the shared monotonic epoch once connected, and re-sync
+            // after capture stalls or drift while keeping 5 ms steps jitter-free.
+            if (!anchored || std::abs(wall - timestamp) > 0.08 ||
+                (lastSent != Clock::time_point{} && now - lastSent > 100ms)) {
+                timestamp = wall;
+                anchored = true;
+            }
             try {
                 const auto& bytes = packet->second;
-                if (rtc->audio(bytes.begin(), bytes.size(), timestamp)) ++audioPackets;
+                if (rtc->audio(bytes.begin(), bytes.size(), timestamp)) {
+                    ++audioPackets;
+                    lastSent = now;
+                    timestamp += 0.005;
+                }
             } catch (...) { break; }
-            timestamp += 0.005;
         }
     }
 };
@@ -382,6 +419,9 @@ Json request(const Json& body) {
             if (!session->input(body.at("event"))) return result(false, "input-disabled");
         } else if (action == "resize") {
             if (!session->resize(body)) return result(false, "invalid-state");
+            session->lastActivity = now_ms();
+        } else if (action == "quality") {
+            if (!session->updateQuality(body)) return result(false, "invalid-state");
             session->lastActivity = now_ms();
         } else if (action == "heartbeat") {
             if (!session->stopped) session->lastActivity = now_ms();

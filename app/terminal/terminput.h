@@ -10,6 +10,7 @@ enum class LocalAction {
     Quit,
     RefreshDisplay,
     ToggleMute,
+    ToggleDataSaver,
     ToggleStatusBar,
     FocusLost,
     FocusGained
@@ -65,6 +66,7 @@ private:
     void emitKeyEvent(short vkCode, bool down, char modifiers, bool repeat);
     void emitKeyTap(short vkCode, char modifiers);
     void emitMouseButton(int button, bool down);
+    void releaseMouseButtons();
 
     TerminalInputSink* m_Sink;
     QByteArray m_Buffer;

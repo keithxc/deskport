@@ -355,6 +355,60 @@ fixture binary was reused only after confirming its five production/test C++
 source files are unchanged from its recorded build. These are synthetic
 transport and Web UI results, not a newly built full macOS application or
 physical streaming/input acceptance. No installed application or mynix changed.
+## Browser usability, clipboard and live quality — 2026-12-01
+
+- Direct entry ergonomics: plain `http://` `GET`/`HEAD` visits to the browser
+  HTTPS port (`48992`) on a permitted host receive a `308 Permanent Redirect` to
+  `https://`; unknown hosts and plain-HTTP mutations remain refused. Static web
+  assets (`index.html`, `app.js`, `i18n.js`, `i18n-data.js`, `style.css`,
+  `icon.svg`, `manifest.webmanifest`) support RFC 1952 `gzip` compression when
+  the browser advertises `Accept-Encoding: gzip`, and `/manifest.webmanifest`
+  plus Apple/mobile standalone meta tags support adding DeskPort to a home
+  screen without requiring a PWA.
+- Input and fullscreen controls: high-rate mouse/trackpad moves coalesce per
+  animation frame with duplicate-coordinate deduplication and synchronous flush
+  before clicks, keys, scrolls and releases so rapid motion does not trigger the
+  host's 500 packets/s flood reset. The local cursor hides cleanly inside the
+  active remote video rectangle instead of overlaying a crosshair. Releasing
+  `Meta` (`⌘`) on macOS releases chorded non-modifier keys tracked as pressed;
+  two-finger touch scrolling averages finger deltas. Fullscreen requests
+  `navigator.keyboard.lock()` where supported, exposes an in-fullscreen
+  Disconnect action, and triggers the floating toolbar only from the top-center
+  handle or a narrow top-center hotzone so the remote menu bar and tab strip
+  stay unobstructed. The shortcuts drawer adds sticky modifier toggles
+  (`Shift`, `Ctrl`, `Alt`, `⌘`) and expanded desktop chords; the text drawer
+  supports IME-safe `Enter` submission (`Shift+Enter` for newlines, `Esc` to
+  close) and pasted access codes normalize spaces and hyphens.
+- Explicit bidirectional text clipboard: when the host runs in a graphical
+  session (`capabilities.clipboard`), authenticated active browser sessions can
+  explicitly pull text (`GET /api/session/clipboard`) or push text
+  (`POST /api/session/clipboard`, up to 128 KiB UTF-8) from the Clipboard
+  drawer. Offscreen tests and headless daemons keep native clipboard access off,
+  and clipboard text is never polled automatically in the background.
+- Live quality and media latency: `POST /api/session/quality` adjusts the
+  browser encoder bitrate in place without restarting audio, input, display
+  policy or the WebRTC transport (`capabilities.liveQuality`). The web client
+  sets low-latency `playoutDelayHint` / `jitterBufferTarget` hints when
+  supported and reports live Mbps bitrate and RTT in the status bar. On the
+  host transport, `RtcSession` raises its video backpressure cap to 2 MiB and
+  NACK cache to 1024 packets to avoid high-resolution IDR storms, and audio
+  timestamps anchor once connected and resync across capture gaps.
+- Desktop Sharing UI (`HostView.qml`): each browser URL now offers one-click
+  copying and, when multiple addresses (such as LAN and Tailscale) are active,
+  a button to switch the displayed URL QR code.
+- Isolated validation on macOS arm64: `node tests/test-browser-compat.mjs` (42
+  checks), `python3 tests/test-browser-translations.py` (72 HTML boundaries, 147
+  keys × 22 locales, 0 fallbacks), `python3 tests/test-translations.py` (21
+  translated desktop catalogs), `python3 .github/scripts/check-pc-support.py`,
+  `tests/test-core.py --skip-deferred-seamless`, `tests/test-browser-gateway.py`
+  (174 HTTPS/HTTP/gzip/API checks), `tests/test-browser-host.py` (26 checks),
+  `tests/test-host-lifecycle.py --ui` and `--cli` (32 checks),
+  `tests/test-browser-media.py` (input serialization and loopback ICE/DTLS/SRTP
+  H.264/Opus/DataChannel), and full macOS host-patch application + syntax check
+  of `host/browser/browser.cpp`. Live streaming, physical browser keyboard lock,
+  clipboard round-trips and real display/audio latency remain live acceptance
+  checks after packaging/activation.
+
 ## Compatibility follow-up — 2026-10-17
 
 Playback recovery now handles browsers that block even silent autoplay, missing

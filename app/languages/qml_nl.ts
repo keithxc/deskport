@@ -2807,6 +2807,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>Creëert een virtueel bureaublad dat het clientvenster volgt. Kies voor mirror, exclusief of uitbreiding op de klant. Als u de verbinding verbreekt, wordt de vorige schermindeling hersteld.</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>URL kopiëren</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Gekopieerd</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>QR tonen</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

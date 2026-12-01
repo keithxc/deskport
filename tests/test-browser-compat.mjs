@@ -8,17 +8,26 @@ const source = await readFile(new URL('../app/browser/app.js', import.meta.url),
 const checks = [];
 const check = (name, value) => { assert.ok(value, name); checks.push(name); };
 const tick = () => new Promise(resolve => setImmediate(resolve));
-async function fixture({ audio = true, play = async () => {}, codecs } = {}) {
+async function fixture({ audio = true, play = async () => {}, codecs, capabilities = { resize: true, liveQuality: true, clipboard: true, zoomChoices: [1] }, paired: initialPaired = true, clipboardApi } = {}) {
   class Element extends EventTarget {
     constructor() { super(); this.dataset = {}; this.hidden = false; this.value = ''; this.checked = false;
-      this.parentElement = { hidden: false }; this.paused = true; this.muted = false; this.srcObject = null; }
-    setAttribute() {}
+      this.parentElement = { hidden: false }; this.paused = true; this.muted = false; this.srcObject = null;
+      this.attrs = new Map(); }
+    setAttribute(name, value) { this.attrs.set(name, String(value)); }
+    getAttribute(name) { return this.attrs.get(name) ?? null; }
     before() {}
     after() {}
     focus() {}
+    select() { this.selected = true; }
+    click() { this.dispatchEvent(new Event('click', { cancelable: true })); }
+    setPointerCapture() {}
+    hasPointerCapture() { return false; }
+    releasePointerCapture() {}
+    requestSubmit() { this.dispatchEvent(new Event('submit', { cancelable: true })); }
     getBoundingClientRect() { return { width: 960, height: 540, left: 0, top: 0 }; }
     replaceChildren() {}
-    querySelector() { return new Element(); }
+    querySelector() { return null; }
+    querySelectorAll() { return []; }
     pause() { this.paused = true; }
     async play() {
       if (!this.srcObject) return;
@@ -29,48 +38,84 @@ async function fixture({ audio = true, play = async () => {}, codecs } = {}) {
   const elements = new Map();
   const get = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   get('access-code').value = '123456'; get('request-audio').checked = audio;
-  get('display-mode').value = '0'; get('quality').value = 'balanced';
-  const document = new EventTarget(); Object.assign(document, { body: { dataset: {} }, hidden: false,
+  get('display-mode').value = '0'; get('quality').value = 'balanced'; get('session-quality').value = 'balanced';
+  get('touch-mode').value = 'trackpad';
+  const document = new EventTarget(); Object.assign(document, { body: { dataset: {} }, hidden: false, fullscreenElement: null,
     getElementById: get, createElement: () => new Element() });
   const window = new EventTarget();
-  const queries = [], timers = new Map(), intervals = new Map(), requests = [], peers = [];
-  let nextTimer = 0, paired = true;
+  const queries = [], timers = new Map(), intervals = new Map(), requests = [], peers = [], frames = [];
+  const storage = new Map();
+  const keyboardCalls = [];
+  let nextTimer = 0, paired = initialPaired, remoteClipboard = '', failQuality = false;
   class Peer {
-    constructor() { peers.push(this); this.iceGatheringState = 'complete'; this.localDescription = {}; }
-    async setRemoteDescription() { this.ontrack({ track: Object.assign(new EventTarget(), { kind: 'video' }) }); }
+    constructor() { peers.push(this); this.iceGatheringState = 'complete'; this.localDescription = {}; this.receivers = []; this.statsReports = new Map(); }
+    async setRemoteDescription() {
+      const receiver = { playoutDelayHint: null, jitterBufferTarget: null };
+      this.receivers.push(receiver);
+      this.ontrack({ track: Object.assign(new EventTarget(), { kind: 'video' }), receiver });
+    }
     getTransceivers() { return []; }
     async createAnswer() { return {}; }
     async setLocalDescription() {}
-    async getStats() { return new Map(); }
+    async getStats() { return this.statsReports; }
     close() { this.closed = true; }
   }
-  Object.assign(window, { DeskPortI18n: { t: value => value, message: value => typeof value === 'string' ? value : value.literal }, isSecureContext: true, innerWidth: 960, innerHeight: 710, devicePixelRatio: 1,
+  Object.assign(window, { DeskPortI18n: { t: (value, ...args) => value.replace(/%1/g, String(args[0] ?? '')), message: value => typeof value === 'string' ? value : value.literal }, isSecureContext: true, innerWidth: 960, innerHeight: 710, devicePixelRatio: 1,
     RTCPeerConnection: Peer, ResizeObserver: class { observe() {} }, visualViewport: new EventTarget(),
     matchMedia: query => { const value = Object.assign(new EventTarget(), { media: query }); queries.push(value); return value; } });
   if (codecs) window.RTCRtpReceiver = { getCapabilities: kind => ({ codecs: codecs[kind] }) };
   const fetch = async (url, options) => {
-    requests.push({ url, body: options.body && JSON.parse(options.body) });
+    const body = options.body && JSON.parse(options.body);
+    requests.push({ url, method: options.method || 'GET', body });
     let data = { ok: true }, status = 200;
     if (url === '/api/resume' || url === '/api/login') {
-      if (paired) data = { ok: true, csrfToken: 'synthetic-token', paired: true, pairing: { id: 'synthetic' } };
+      if (paired || url === '/api/login') data = { ok: true, csrfToken: 'synthetic-token', paired, pairing: paired ? { id: 'synthetic' } : null };
       else { status = 401; data = { ok: false, code: 'unpaired' }; }
     }
-    if (url === '/api/status') data.capabilities = { resize: true, zoomChoices: [1] };
+    if (url === '/api/login/tailnet') { status = 403; data = { ok: false, code: 'tailnet-unavailable' }; }
+    if (url === '/api/status') data.capabilities = capabilities;
     if (url === '/api/session/start') Object.assign(data, { type: 'offer', sdp: 'synthetic-offer' });
+    if (url === '/api/session/quality' && failQuality) { status = 409; data = { ok: false, code: 'busy' }; }
+    if (url === '/api/session/clipboard') {
+      if (options.method === 'POST') remoteClipboard = body.text;
+      else if (remoteClipboard) data = { ok: true, text: remoteClipboard };
+      else { status = 409; data = { ok: false, code: 'clipboard-empty' }; }
+    }
     return { ok: status === 200, status, json: async () => data };
   };
-  const context = vm.createContext({ window, document, navigator: { userAgent: 'fixture', platform: 'fixture' },
-    location: { protocol: 'https:' }, localStorage: { getItem() {}, setItem() {} }, fetch,
-    RTCPeerConnection: Peer, ResizeObserver: window.ResizeObserver, MediaStream: class { addTrack() {} },
-    AbortController, TextEncoder, performance, queueMicrotask, setTimeout: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; },
+  const navigator = {
+    userAgent: 'fixture', platform: 'fixture',
+    keyboard: {
+      lock: async keys => { keyboardCalls.push(['lock', keys]); },
+      unlock: () => { keyboardCalls.push(['unlock']); }
+    },
+    clipboard: clipboardApi || {
+      written: '',
+      async writeText(text) { this.written = text; },
+      async readText() { return this.written; }
+    }
+  };
+  const context = vm.createContext({ window, document, navigator,
+    location: { protocol: 'https:' },
+    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) },
+    fetch, RTCPeerConnection: Peer, ResizeObserver: window.ResizeObserver, MediaStream: class { addTrack() {} },
+    AbortController, TextEncoder, performance, queueMicrotask,
+    requestAnimationFrame: fn => { frames.push(fn); return frames.length; },
+    cancelAnimationFrame: () => { frames.length = 0; },
+    setTimeout: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; },
     clearTimeout: id => timers.delete(id), setInterval: fn => { const id = ++nextTimer; intervals.set(id, fn); return id; },
     clearInterval: id => intervals.delete(id) });
   vm.runInContext(source, context); await tick();
-  const dispatch = (target, type) => target.dispatchEvent(new Event(type, { cancelable: true }));
+  const dispatch = (target, type, props = {}) => target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
   const connect = async () => { dispatch(get('login-form'), 'submit'); await tick(); await tick(); };
   const disconnect = async () => { dispatch(get('disconnect'), 'click'); await tick(); };
   const runResize = async () => { for (const [id, timer] of [...timers]) if (timer.ms <= 800) { timers.delete(id); timer.fn(); } await tick(); };
-  return { get, document, window, requests, peers, queries, connect, disconnect, dispatch, runResize,
+  const flushFrames = () => { while (frames.length) frames.shift()(); };
+  return { get, document, window, navigator, requests, peers, queries, storage, keyboardCalls,
+    connect, disconnect, dispatch, runResize, flushFrames,
+    setRemoteClipboard: v => { remoteClipboard = v; },
+    setFailQuality: v => { failQuality = v; },
+    runIntervals: async () => { for (const callback of intervals.values()) await callback(); await tick(); },
     heartbeat: async () => { for (const callback of intervals.values()) await callback(); await tick(); },
     revoke: () => { paired = false; } };
 }
@@ -145,6 +190,105 @@ for (const audio of [false, true]) {
   f.peers[0].ondatachannel({ channel: { label: 'input', readyState: 'open', bufferedAmount: 65536 } });
   f.dispatch(f.window, 'blur'); await tick(); await tick();
   check('backpressured blur release terminates media instead of leaving keys held', f.get('connection-status').dataset.state === 'idle' && f.requests.some(r => r.url === '/api/session/stop'));
+}
+{
+  // Low-latency receiver hints, pointer coalescing/dedup, macOS Meta release, two-finger scroll averaging,
+  // IME-safe Enter submit, live quality & rollback, explicit clipboard, fullscreen hotzone & keyboard lock.
+  const sent = [];
+  const f = await fixture();
+  check('initial load never pollutes localStorage with untouched defaults', f.storage.size === 0);
+  await f.connect();
+  check('ontrack configures low-latency WebRTC receiver hints', f.peers[0].receivers[0].playoutDelayHint === 0 && f.peers[0].receivers[0].jitterBufferTarget === 0);
+  f.peers[0].ondatachannel({ channel: { label: 'input', readyState: 'open', bufferedAmount: 0, send: msg => sent.push(JSON.parse(msg)) } });
+  // Coalesce bursty mouse moves per animation frame and hide redundant local cursor inside video rect.
+  sent.length = 0;
+  f.dispatch(f.get('viewport'), 'pointermove', { pointerType: 'mouse', clientX: 100, clientY: 100 });
+  f.dispatch(f.get('viewport'), 'pointermove', { pointerType: 'mouse', clientX: 150, clientY: 120 });
+  f.dispatch(f.get('viewport'), 'pointermove', { pointerType: 'mouse', clientX: 200, clientY: 140 });
+  check('bursty mouse moves wait for animation frame instead of flooding', sent.length === 0 && f.get('viewport').dataset.pointerHidden === 'true');
+  f.flushFrames();
+  check('animation frame emits only the latest coalesced move', sent.length === 1 && sent[0].type === 'move' && sent[0].x === 200 && sent[0].y === 140);
+  // Identical coordinates are deduplicated; pointerleave restores local cursor.
+  f.dispatch(f.get('viewport'), 'pointermove', { pointerType: 'mouse', clientX: 200, clientY: 140 });
+  f.flushFrames();
+  check('duplicate mouse coordinates are deduplicated', sent.length === 1);
+  f.dispatch(f.get('viewport'), 'pointerleave');
+  check('leaving viewport restores local cursor', !f.get('viewport').dataset.pointerHidden);
+  // macOS Command chord: releasing Meta also releases chorded non-modifier key C.
+  sent.length = 0;
+  f.dispatch(f.get('viewport'), 'keydown', { code: 'MetaLeft', metaKey: true });
+  f.dispatch(f.get('viewport'), 'keydown', { code: 'KeyC', metaKey: true });
+  f.dispatch(f.document, 'keyup', { code: 'MetaLeft', metaKey: false });
+  check('releasing Meta synthesizes key-up for chorded non-modifier keys', sent.some(e => e.type === 'key' && e.key === 67 && e.down === false));
+  // Two-finger touch scroll averages across active fingers rather than doubling speed.
+  sent.length = 0;
+  f.dispatch(f.get('viewport'), 'pointerdown', { pointerType: 'touch', pointerId: 1, clientX: 200, clientY: 200 });
+  f.dispatch(f.get('viewport'), 'pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 240, clientY: 200 });
+  f.dispatch(f.get('viewport'), 'pointermove', { pointerType: 'touch', pointerId: 1, clientX: 200, clientY: 220 });
+  f.dispatch(f.get('viewport'), 'pointermove', { pointerType: 'touch', pointerId: 2, clientX: 240, clientY: 220 });
+  const totalScrollY = sent.filter(e => e.type === 'scroll').reduce((sum, e) => sum + e.y, 0);
+  check('two-finger scroll averages finger deltas without doubling speed', totalScrollY === 30);
+  f.dispatch(f.get('viewport'), 'pointerup', { pointerType: 'touch', pointerId: 1 });
+  f.dispatch(f.get('viewport'), 'pointerup', { pointerType: 'touch', pointerId: 2 });
+  // IME-safe Enter submit in remote-text.
+  sent.length = 0;
+  f.get('remote-text').value = '中文测试';
+  f.dispatch(f.get('remote-text'), 'keydown', { key: 'Enter', isComposing: true, keyCode: 229 });
+  check('IME confirming Enter (isComposing / keyCode 229) never submits prematurely', !sent.some(e => e.type === 'text'));
+  f.dispatch(f.get('remote-text'), 'keydown', { key: 'Enter', shiftKey: true, isComposing: false, keyCode: 13 });
+  check('Shift+Enter preserves multiline input without submitting', !sent.some(e => e.type === 'text'));
+  f.dispatch(f.get('remote-text'), 'keydown', { key: 'Enter', shiftKey: false, isComposing: false, keyCode: 13 });
+  check('Enter outside IME submits text cleanly', sent.some(e => e.type === 'text' && e.text === '中文测试'));
+  // Explicit bidirectional clipboard push and pull.
+  f.get('clipboard-text').value = 'from browser';
+  f.dispatch(f.get('clipboard-push'), 'click'); await tick();
+  check('explicit clipboard push sends text to host', f.requests.some(r => r.url === '/api/session/clipboard' && r.method === 'POST' && r.body.text === 'from browser'));
+  f.setRemoteClipboard('from remote mac');
+  f.dispatch(f.get('clipboard-pull'), 'click'); await tick();
+  check('explicit clipboard pull writes host text to browser clipboard', f.navigator.clipboard.written === 'from remote mac' && f.get('clipboard-text').value === 'from remote mac');
+  // Live quality switching and rollback on failure.
+  f.get('session-quality').value = 'sharp';
+  f.dispatch(f.get('session-quality'), 'change'); await tick();
+  check('in-session quality change updates host bitrate and persists preference', f.requests.some(r => r.url === '/api/session/quality' && r.body.bitrateKbps === 12000) && f.storage.get('deskport.quality') === 'sharp');
+  f.setFailQuality(true);
+  f.get('session-quality').value = 'smooth';
+  f.dispatch(f.get('session-quality'), 'change'); await tick();
+  check('failed live quality update reverts selector cleanly', f.get('session-quality').value === 'sharp');
+  // Fullscreen keyboard lock and menu-bar-safe top-center hotzone.
+  f.document.fullscreenElement = f.get('session-panel');
+  f.dispatch(f.document, 'fullscreenchange');
+  check('entering fullscreen requests keyboard lock', f.keyboardCalls.some(c => c[0] === 'lock' && c[1].includes('Escape')));
+  f.get('session-panel').dataset.controls = 'hidden';
+  f.dispatch(f.get('session-panel'), 'pointermove', { pointerType: 'mouse', clientX: 40, clientY: 20 });
+  check('moving mouse over remote top menu bar does not pop up fullscreen toolbar', f.get('session-panel').dataset.controls === 'hidden');
+  f.dispatch(f.get('session-panel'), 'pointermove', { pointerType: 'mouse', clientX: 480, clientY: 2 });
+  check('moving mouse into narrow top-center hotzone reveals fullscreen toolbar', f.get('session-panel').dataset.controls === 'shown');
+  f.document.fullscreenElement = null;
+  f.dispatch(f.document, 'fullscreenchange');
+  check('exiting fullscreen unlocks keyboard', f.keyboardCalls.at(-1)[0] === 'unlock');
+  // Stream telemetry renders bitrate and RTT alongside resolution and fps.
+  f.peers[0].statsReports = new Map([
+    ['v1', { type: 'inbound-rtp', kind: 'video', framesPerSecond: 60, bytesReceived: 1_000_000, timestamp: 1000 }],
+    ['p1', { type: 'candidate-pair', state: 'succeeded', nominated: true, currentRoundTripTime: 0.006 }]
+  ]);
+  await f.runIntervals();
+  f.peers[0].statsReports = new Map([
+    ['v1', { type: 'inbound-rtp', kind: 'video', framesPerSecond: 60, bytesReceived: 3_500_000, timestamp: 3500 }],
+    ['p1', { type: 'candidate-pair', state: 'succeeded', nominated: true, currentRoundTripTime: 0.005 }]
+  ]);
+  await f.runIntervals();
+  check('stream telemetry reports Mbps bitrate and RTT ms', f.get('stream-info').textContent.includes('8.0 Mbps') && f.get('stream-info').textContent.includes('5 ms'));
+  await f.disconnect();
+}
+{
+  // Access code with hyphen/spaces from authenticator apps is normalized cleanly.
+  const f = await fixture({ paired: false });
+  f.get('access-code').value = ' 123-456 ';
+  f.dispatch(f.get('access-code'), 'input');
+  check('pasted hyphenated 6-digit code normalizes cleanly', f.get('access-code').value === '123456');
+  await f.connect();
+  check('normalized 6-digit code authenticates cleanly', f.requests.some(r => r.url === '/api/login' && r.body.code === '123456'));
+  await f.disconnect();
 }
 console.log(JSON.stringify({ passed: true, count: checks.length, checks,
   scope: 'Deterministic production-JS API doubles only; no native browser/host acceptance.' }, null, 2));

@@ -2,6 +2,7 @@
 #include "termmedia.h"
 
 #include "backend/adaptivedisplay.h"
+#include "backend/streambudget.h"
 #include "backend/workspaceresolution.h"
 #include "../../host/common/keyrepeat.h"
 
@@ -9,9 +10,11 @@
 #include <SDL.h>
 
 #include <QDateTime>
+#include <QDebug>
 #include <QElapsedTimer>
 #include <QSslCertificate>
 #include <QtGlobal>
+#include <algorithm>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -42,10 +45,12 @@ public:
     std::atomic<bool> quitRequested{false};
     std::atomic<bool> refreshRequested{false};
     std::atomic<bool> muteToggled{false};
+    std::atomic<bool> dataSaverToggled{false};
     std::atomic<bool> statusBarToggled{false};
     std::atomic<bool> connected{false};
     std::atomic<int> reportedPxW{0};
     std::atomic<int> reportedPxH{0};
+    const bool logEvents = !qEnvironmentVariableIsEmpty("DESKPORT_TERM_LOG");
 
     void sendKey(short vkCode, bool down, char modifiers, bool repeat) override {
         if (!connected.load()) return;
@@ -58,10 +63,12 @@ public:
     }
     void sendMouseMove(int x, int y, int refW, int refH) override {
         if (!connected.load() || refW <= 0 || refH <= 0) return;
+        if (logEvents) qInfo() << "DeskPortTerm mouseMove:" << x << y << refW << refH;
         LiSendMousePositionEvent(short(x), short(y), short(refW), short(refH));
     }
     void sendMouseButton(int button, bool down) override {
         if (!connected.load()) return;
+        if (logEvents) qInfo() << "DeskPortTerm mouseButton:" << button << (down ? "PRESS" : "RELEASE");
         LiSendMouseButtonEvent(down ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE, button);
     }
     void sendMouseScroll(int verticalDelta, int horizontalDelta) override {
@@ -77,11 +84,13 @@ public:
         if (action == LocalAction::Quit) quitRequested.store(true);
         else if (action == LocalAction::RefreshDisplay) refreshRequested.store(true);
         else if (action == LocalAction::ToggleMute) muteToggled.store(true);
+        else if (action == LocalAction::ToggleDataSaver) dataSaverToggled.store(true);
         else if (action == LocalAction::ToggleStatusBar) statusBarToggled.store(true);
     }
 };
 
-QSize computeDesktopRequest(RenderBackend backend, const TerminalGeometry& geom, int statusRows) {
+QSize computeDesktopRequest(RenderBackend backend, const TerminalGeometry& geom,
+                            int statusRows, bool dataSaver) {
     int rw = 0, rh = 0, vrows = 0;
     targetFrameSize(backend, geom, statusRows, &rw, &rh, &vrows);
     if (backend == RenderBackend::HalfBlock) {
@@ -90,7 +99,8 @@ QSize computeDesktopRequest(RenderBackend backend, const TerminalGeometry& geom,
         const int w = qBound(640, int(h * aspect) & ~3, 1920);
         return AdaptiveDisplay::boundedSize(QSize(w, h));
     }
-    const auto ws = DeskPortDisplay::forClient(QSize(rw, rh), 1.0);
+    auto ws = DeskPortDisplay::forClient(QSize(rw, rh), 1.0);
+    if (dataSaver) ws = DeskPortDisplay::forDataSaver(ws);
     if (!ws.pixels.isEmpty()) return AdaptiveDisplay::boundedSize(ws.pixels);
     return AdaptiveDisplay::boundedSize(QSize(rw, rh));
 }
@@ -117,17 +127,30 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
     TerminalRenderer renderer(backend);
     TerminalGeometry geom = tty.queryGeometry();
     bool showBar = options.showStatusBar;
+    bool dataSaver = options.dataSaver;
     const int fpsCap = qBound(5, options.maxFps, 60);
+    auto effectiveFps = [&]() {
+        return (dataSaver && !options.fpsExplicit) ? qMin(fpsCap, DeskPortStream::kDataSaverFps) : fpsCap;
+    };
+    const bool logEvents = !qEnvironmentVariableIsEmpty("DESKPORT_TERM_LOG");
+    if (logEvents) {
+        qInfo() << "DeskPortTerm caps: renderer=" << renderBackendName(backend)
+                << "sgrPixelMouse=" << caps.sgrPixelMouse
+                << "geom=" << geom.cols << "x" << geom.rows
+                << "px=" << geom.effectivePixelWidth() << "x" << geom.effectivePixelHeight()
+                << "dataSaver=" << dataSaver << "fps=" << effectiveFps();
+    }
 
     if (showBar) {
         tty.writeAll(encodeStatusBar(
             geom.rows, geom.cols,
-            QStringLiteral(" DeskPort | Connecting to %1 (%2) | Renderer: %3 | Ctrl+] Ctrl+] quit")
-                .arg(host.name, host.address, renderBackendName(backend))));
+            QStringLiteral(" DeskPort | Connecting to %1 (%2) | Renderer: %3%4 | Ctrl+] Ctrl+] quit")
+                .arg(host.name, host.address, renderBackendName(backend),
+                     dataSaver ? QStringLiteral(" | saver") : QString())));
     }
 
     std::unique_ptr<AdaptiveDisplay> adaptive;
-    QSize negotiatedSize = computeDesktopRequest(backend, geom, showBar ? 1 : 0);
+    QSize negotiatedSize = computeDesktopRequest(backend, geom, showBar ? 1 : 0, dataSaver);
     if (!host.bindingCertPem.isEmpty()) {
         adaptive.reset(new AdaptiveDisplay(host.address, host.bindingPort,
                                            QSslCertificate(host.bindingCertPem),
@@ -165,16 +188,43 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
     }
 
     TerminalMediaState media;
-    media.audioWanted = options.enableAudio;
-    media.minFrameIntervalMs.store(1000 / fpsCap);
+    media.audioWanted = options.enableAudio && !dataSaver;
+    media.minFrameIntervalMs.store(1000 / effectiveFps());
 
     int rw = 0, rh = 0, videoRows = 0;
     targetFrameSize(backend, geom, showBar ? 1 : 0, &rw, &rh, &videoRows);
     media.targetRenderW.store(rw);
     media.targetRenderH.store(rh);
 
-    if (!startTerminalMedia(&media, host, snap, negotiatedSize.width(), negotiatedSize.height(),
-                            fpsCap, options.enableAudio, snap.currentGameId != 0, error)) {
+    bool hostSessionSettings = true;
+    DeskPortStream::SessionMediaSettings negotiatedMedia =
+        DeskPortStream::sessionMediaSettings(dataSaver, options.enableAudio, true, hostSessionSettings);
+    auto beginAndStartMedia = [&](bool resumeFlag, QString* errOut) -> bool {
+        const int runFps = effectiveFps();
+        const bool liveRate = adaptive && adaptive->liveRateSupported();
+        int streamKbps = 0;
+        int rateCapKbps = 0;
+        computeTerminalRatePlan(negotiatedSize.width(), negotiatedSize.height(), runFps,
+                                dataSaver, liveRate, &streamKbps, &rateCapKbps);
+        if (adaptive) adaptive->beginRateStream(rateCapKbps, dataSaver);
+        media.minFrameIntervalMs.store(1000 / runFps);
+        if (!startTerminalMedia(&media, host, snap, negotiatedSize.width(), negotiatedSize.height(),
+                                runFps, options.enableAudio, dataSaver, liveRate, resumeFlag,
+                                &hostSessionSettings, errOut)) {
+            return false;
+        }
+        negotiatedMedia = DeskPortStream::sessionMediaSettings(dataSaver, options.enableAudio, true, hostSessionSettings);
+        if (adaptive) adaptive->markRateStreamReady();
+        if (logEvents) {
+            qInfo() << "DeskPortTerm stream started: size=" << negotiatedSize.width() << "x" << negotiatedSize.height()
+                    << "fps=" << runFps << "dataSaver=" << dataSaver
+                    << "liveRate=" << liveRate << "bitrateKbps=" << media.bitrateKbps.load()
+                    << "rateCapKbps=" << rateCapKbps << "audio=" << negotiatedMedia.remoteAudio;
+        }
+        return true;
+    };
+
+    if (!beginAndStartMedia(snap.currentGameId != 0, error)) {
         if (adaptive) adaptive->release();
         tty.leaveRawMode();
         return 1;
@@ -191,6 +241,7 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
     std::mutex geomMutex;
     TerminalGeometry renderGeom = geom;
     bool renderShowBar = showBar;
+    bool renderDataSaver = dataSaver;
     bool renderPrefixArmed = false;
 
     std::thread renderThread([&] {
@@ -214,11 +265,12 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
             }
 
             TerminalGeometry gCopy;
-            bool barCopy = true, prefixCopy = false;
+            bool barCopy = true, saverCopy = false, prefixCopy = false;
             {
                 std::lock_guard<std::mutex> lock(geomMutex);
                 gCopy = renderGeom;
                 barCopy = renderShowBar;
+                saverCopy = renderDataSaver;
                 prefixCopy = renderPrefixArmed;
             }
             ++framesInWindow;
@@ -229,12 +281,13 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
             }
 
             const QString barText = prefixCopy
-                ? QStringLiteral(" [Ctrl+]]  Ctrl+]/q=quit  r=refresh  m=mute  b=toggle bar  ]=send Ctrl+]")
-                : QStringLiteral(" DeskPort | %1 | %2x%3 | %4 fps | %5%6 | Ctrl+] Ctrl+] quit")
+                ? QStringLiteral(" [Ctrl+]]  Ctrl+]/q=quit  r=refresh  m=mute  s=saver  b=toggle bar  ]=send Ctrl+]")
+                : QStringLiteral(" DeskPort | %1 | %2x%3 | %4 fps | %5%6%7 | Ctrl+] Ctrl+] quit")
                       .arg(host.name)
                       .arg(media.streamWidth.load()).arg(media.streamHeight.load())
                       .arg(displayedFps.load())
                       .arg(renderBackendName(backend))
+                      .arg(saverCopy ? QStringLiteral(" | saver") : QString())
                       .arg(media.audioMuted.load() ? QStringLiteral(" | muted") : QString());
 
             const QByteArray payload = renderer.render(localRgb.data(), w, h, gCopy,
@@ -283,13 +336,52 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
             showBar = !showBar;
             pendingResizeAt = QDateTime::currentMSecsSinceEpoch();
         }
+
+        bool needRateReconnect = adaptive && adaptive->takeRateFallback();
+        if (sink.dataSaverToggled.exchange(false)) {
+            dataSaver = !dataSaver;
+            media.minFrameIntervalMs.store(1000 / effectiveFps());
+            {
+                std::lock_guard<std::mutex> lock(geomMutex);
+                renderDataSaver = dataSaver;
+            }
+            const auto requestedMedia = DeskPortStream::sessionMediaSettings(
+                dataSaver, options.enableAudio, true, hostSessionSettings);
+            const bool liveRate = adaptive && adaptive->liveRateSupported();
+            if (!DeskPortStream::dataSaverNeedsReconnect(negotiatedMedia, requestedMedia, liveRate) && adaptive) {
+                const int fullKbps = DeskPortStream::automaticBitrate(
+                    negotiatedSize.width(), negotiatedSize.height(), effectiveFps(), false);
+                const int cap = dataSaver
+                    ? std::min(fullKbps, DeskPortStream::dataSaverBitrate(negotiatedSize.width(), negotiatedSize.height()))
+                    : 0;
+                adaptive->setRateCeiling(cap, dataSaver);
+                media.bitrateKbps.store(cap > 0 ? cap : fullKbps);
+                if (logEvents) qInfo() << "DeskPortTerm live dataSaver=" << dataSaver << "capKbps=" << cap;
+            } else {
+                needRateReconnect = true;
+            }
+        }
+        if (needRateReconnect) {
+            inputParser.releaseAll();
+            sink.connected.store(false);
+            stopTerminalMedia();
+            QString resumeErr;
+            if (!beginAndStartMedia(true, &resumeErr)) {
+                if (error) *error = resumeErr;
+                exitCode = 1;
+                break;
+            }
+            sink.connected.store(true);
+        }
+
         {
             std::lock_guard<std::mutex> lock(geomMutex);
             if (renderPrefixArmed != inputParser.prefixArmed()) {
                 renderPrefixArmed = inputParser.prefixArmed();
                 const QString text = renderPrefixArmed
-                    ? QStringLiteral(" [Ctrl+]]  Ctrl+]/q=quit  r=refresh  m=mute  b=toggle bar  ]=send Ctrl+]")
-                    : QStringLiteral(" DeskPort | %1 | Ctrl+] Ctrl+] quit").arg(host.name);
+                    ? QStringLiteral(" [Ctrl+]]  Ctrl+]/q=quit  r=refresh  m=mute  s=saver  b=toggle bar  ]=send Ctrl+]")
+                    : QStringLiteral(" DeskPort | %1%2 | Ctrl+] Ctrl+] quit")
+                          .arg(host.name, dataSaver ? QStringLiteral(" | saver") : QString());
                 if (showBar) tty.writeAll(encodeStatusBar(geom.rows, geom.cols, text, renderPrefixArmed));
             }
         }
@@ -305,11 +397,12 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
                 std::lock_guard<std::mutex> lock(geomMutex);
                 renderGeom = geom;
                 renderShowBar = showBar;
+                renderDataSaver = dataSaver;
             }
             inputParser.setViewport(geom.effectivePixelWidth(), geom.effectivePixelHeight(),
                                     geom.cols, videoRows, geom.rows, caps.sgrPixelMouse);
 
-            const QSize desiredDesktop = computeDesktopRequest(backend, geom, showBar ? 1 : 0);
+            const QSize desiredDesktop = computeDesktopRequest(backend, geom, showBar ? 1 : 0, dataSaver);
             if (options.enableAdaptiveResize && adaptive && !adaptive->failed() &&
                 (forceRefresh || desiredDesktop != negotiatedSize)) {
                 inputParser.releaseAll();
@@ -320,8 +413,7 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
                     else negotiatedSize = desiredDesktop;
                 }
                 QString resumeErr;
-                if (!startTerminalMedia(&media, host, snap, negotiatedSize.width(), negotiatedSize.height(),
-                                        fpsCap, options.enableAudio, true, &resumeErr)) {
+                if (!beginAndStartMedia(true, &resumeErr)) {
                     if (error) *error = resumeErr;
                     exitCode = 1;
                     break;

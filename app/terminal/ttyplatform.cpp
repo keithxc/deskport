@@ -140,16 +140,30 @@ TerminalCapabilities parseProbeResponses(const QByteArray& raw, bool shmProbeAtt
         if (params.contains(QStringLiteral("4"))) caps.sixel = true;
     }
 
-    // SGR-pixel mouse (1016) is supported by Kitty/Ghostty/WezTerm/Foot/Windows Terminal.
-    const QString termProgram = qEnvironmentVariable("TERM_PROGRAM").toLower();
-    if (caps.kittyGraphics || caps.kittyKeyboard ||
-        !qEnvironmentVariableIsEmpty("WT_SESSION") ||
-        !qEnvironmentVariableIsEmpty("KITTY_WINDOW_ID") ||
-        !qEnvironmentVariableIsEmpty("GHOSTTY_RESOURCES_DIR") ||
-        termProgram.contains(QStringLiteral("wezterm")) ||
-        termProgram.contains(QStringLiteral("ghostty")) ||
-        termProgram.contains(QStringLiteral("kitty"))) {
-        caps.sgrPixelMouse = true;
+    // Authoritative DECRPM reply for SGR-pixel mouse mode 1016: ESC [ ? 1016 ; Pm $ y
+    // Pm == 1 (set) or 3 (permanently set) => pixel coordinates; 0/2/4 => cell coordinates.
+    static const QRegularExpression decrpm1016Re(QStringLiteral("\\x1b\\[\\?1016;([0-4])\\$y"));
+    const auto decrpmMatch = decrpm1016Re.match(text);
+    if (decrpmMatch.hasMatch()) {
+        const int pm = decrpmMatch.captured(1).toInt();
+        caps.sgrPixelMouse = (pm == 1 || pm == 3);
+    } else {
+        // Terminals that don't answer DECRQM (notably KDE Konsole) fall back to known
+        // ?1016h-capable emulators; do not assume 1016 for WT_SESSION / Alacritty / iTerm2.
+        const QString termProgram = qEnvironmentVariable("TERM_PROGRAM").toLower();
+        const QString term = qEnvironmentVariable("TERM").toLower();
+        if (caps.kittyGraphics ||
+            !qEnvironmentVariableIsEmpty("KONSOLE_VERSION") ||
+            !qEnvironmentVariableIsEmpty("KITTY_WINDOW_ID") ||
+            !qEnvironmentVariableIsEmpty("GHOSTTY_RESOURCES_DIR") ||
+            termProgram.contains(QStringLiteral("wezterm")) ||
+            termProgram.contains(QStringLiteral("ghostty")) ||
+            termProgram.contains(QStringLiteral("kitty")) ||
+            term.startsWith(QStringLiteral("xterm-kitty")) ||
+            term.startsWith(QStringLiteral("xterm-ghostty")) ||
+            term.startsWith(QStringLiteral("foot"))) {
+            caps.sgrPixelMouse = true;
+        }
     }
     return caps;
 }
@@ -367,8 +381,9 @@ TerminalCapabilities TtyPlatform::probeCapabilities() {
     }
 #endif
 
-    // 3. Kitty keyboard protocol query, 4. CSI 14 t pixel size, 5. DA1 sentinel
-    probe.append("\x1b[?u\x1b[14t\x1b[c");
+    // 3. Kitty keyboard protocol query, 4. CSI 14 t pixel size,
+    // 5. DECRQM for ?1016h SGR-pixel mouse, 6. DA1 sentinel.
+    probe.append("\x1b[?u\x1b[14t\x1b[?1016$p\x1b[c");
     writeAll(probe);
 
     QByteArray reply;
@@ -391,6 +406,11 @@ TerminalCapabilities TtyPlatform::probeCapabilities() {
 #endif
 
     TerminalCapabilities caps = parseProbeResponses(reply, shmAttempted);
+    if (!caps.sgrPixelMouse) {
+        // Ensure standard cell SGR mouse (1006) stays active when pixel mode (1016) is absent.
+        static const char kEnsureSgrCell[] = "\x1b[?1016l\x1b[?1006h";
+        writeAll(kEnsureSgrCell, int(sizeof(kEnsureSgrCell) - 1));
+    }
     if (caps.probedPixelWidth > 0 && caps.probedPixelHeight > 0) {
         m_CachedPixelWidth = caps.probedPixelWidth;
         m_CachedPixelHeight = caps.probedPixelHeight;

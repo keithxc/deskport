@@ -87,6 +87,7 @@ On another computer (macOS, Linux, or Windows), connect directly from a terminal
 ```sh
 deskport connect dpk1.<...>
 ssh myhost deskport key --raw | deskport connect -
+ssh myhost deskport key --raw | deskport connect - --data-saver
 deskport connect my-saved-host
 deskport connect --window dpk1.<...>
 ```
@@ -95,11 +96,13 @@ By default, `deskport connect` renders the remote desktop inside the current
 terminal emulator (auto-selecting Kitty Graphics POSIX shared memory, Kitty
 Graphics compressed direct transfer, Sixel, or 24-bit Unicode half-blocks),
 forwards pixel-accurate SGR mouse and Kitty/VT keyboard input, plays Opus audio
-unless `--no-audio` is passed, and dynamically resizes the remote virtual
-display when the terminal resizes (`--no-resize` disables resizing). Press
-`Ctrl+] Ctrl+]` (or `Ctrl+] q`) to disconnect; focus loss and exit always
-release all remote keys and mouse buttons. Pass `--window` to open a native
-DeskPort GUI window instead.
+unless `--no-audio` or `--data-saver` is passed, and dynamically resizes the
+remote virtual display when the terminal resizes (`--no-resize` disables
+resizing). Pass `--data-saver` (or press `Ctrl+] s` live in a terminal session)
+for DeskPort's low-bandwidth profile (8 fps content cadence, capped bitrate,
+remote audio off). Press `Ctrl+] Ctrl+]` (or `Ctrl+] q`) to disconnect; focus
+loss and exit always release all remote keys and mouse buttons. Pass `--window`
+to open a native DeskPort GUI window instead.
 
 - **Linux**: `deskport` is on `PATH` in Nix and native packages.
 - **macOS**: invoke `/Applications/DeskPort.app/Contents/MacOS/DeskPort`, or

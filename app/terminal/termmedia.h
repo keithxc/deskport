@@ -54,6 +54,7 @@ struct TerminalMediaState {
     std::atomic<int> minFrameIntervalMs{33};
     std::atomic<int> streamWidth{0};
     std::atomic<int> streamHeight{0};
+    std::atomic<int> bitrateKbps{0};
     std::atomic<uint64_t> decodedFrames{0};
     std::atomic<int> terminatedCode{0};
     qint64 lastScaledMs = 0;
@@ -66,12 +67,17 @@ struct TerminalMediaState {
     int audioSamplesPerFrame = 240;
 };
 
+void computeTerminalRatePlan(int width, int height, int fps, bool dataSaver,
+                             bool liveRateSupported, int* outStreamBitrateKbps,
+                             int* outRateCapKbps);
+
 bool queryServerWithRetry(const DeskPortCli::ResolvedHost& host, const QString& appName,
                           ServerSnapshot* out, QString* error);
 
 bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHost& host,
                         const ServerSnapshot& snap, int width, int height, int fps,
-                        bool enableAudio, bool resume, QString* error);
+                        bool enableAudio, bool dataSaver, bool liveRateSupported,
+                        bool resume, bool* outHostSessionSettings, QString* error);
 
 void stopTerminalMedia();
 void quitTerminalApp(const DeskPortCli::ResolvedHost& host, const ServerSnapshot& snap);

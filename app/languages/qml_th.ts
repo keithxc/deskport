@@ -2807,6 +2807,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>สร้างเดสก์ท็อปเสมือนที่ตามหน้าต่างไคลเอ็นต์ เลือกมิเรอร์ เอกสิทธิ์เฉพาะบุคคล หรือขยายบนไคลเอนต์ การยกเลิกการเชื่อมต่อจะคืนค่าเค้าโครงการแสดงผลก่อนหน้า</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>คัดลอก URL</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>คัดลอกแล้ว</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>แสดง QR</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

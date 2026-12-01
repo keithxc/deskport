@@ -2802,6 +2802,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>Crée un bureau virtuel adapté à la fenêtre du client. Choisissez le mode miroir, exclusif ou étendu sur le client. La disposition précédente des écrans est rétablie à la déconnexion.</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>Copier l’URL</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Copié</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>Afficher le QR</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

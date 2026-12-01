@@ -270,11 +270,23 @@ private slots:
         QCOMPARE(caps.probedPixelHeight, 1080);
         QCOMPARE(selectRenderBackend(RenderBackend::Auto, caps), RenderBackend::KittyShm);
 
-        const QByteArray wtReply = "\x1b[4;720;1280t\x1b[?61;4;6;7;14;21;22;23;24;28;32;42c";
+        const QByteArray wtReply = "\x1b[4;720;1280t\x1b[?1016;0$y\x1b[?61;4;6;7;14;21;22;23;24;28;32;42c";
         const TerminalCapabilities wtCaps = parseProbeResponses(wtReply, false);
         QVERIFY(!wtCaps.kittyGraphics);
         QVERIFY(wtCaps.sixel);
+        QVERIFY(!wtCaps.sgrPixelMouse);
         QCOMPARE(selectRenderBackend(RenderBackend::Auto, wtCaps), RenderBackend::Sixel);
+
+        // DECRPM 1016;0$y must override Kitty keyboard presence (e.g. Alacritty / iTerm2).
+        const QByteArray alacrittyReply = "\x1b[?0u\x1b[?1016;0$y\x1b[?6c";
+        const TerminalCapabilities alacrittyCaps = parseProbeResponses(alacrittyReply, false);
+        QVERIFY(alacrittyCaps.kittyKeyboard);
+        QVERIFY(!alacrittyCaps.sgrPixelMouse);
+
+        // Authoritative DECRPM 1016;1$y enables SGR-pixel mouse even without Kitty graphics.
+        const QByteArray footReply = "\x1b[?1016;1$y\x1b[?62;4c";
+        const TerminalCapabilities footCaps = parseProbeResponses(footReply, false);
+        QVERIFY(footCaps.sgrPixelMouse);
 
         const TerminalCapabilities plainCaps = parseProbeResponses("\x1b[?1;2c", false);
         QCOMPARE(selectRenderBackend(RenderBackend::Auto, plainCaps), RenderBackend::HalfBlock);
@@ -358,6 +370,65 @@ private slots:
         QCOMPARE(sink.events[1].b, 1);
         QCOMPARE(sink.events[3].b, 0);
 
+        // KDE Konsole ?1016h release emits `ESC [ < 3 ; x ; y m` (code == 3 on release)
+        // followed by unheld hover `ESC [ < 35 ; x ; y M`. Must release BUTTON_LEFT cleanly!
+        sink.events.clear();
+        parser.feed("\x1b[<0;200;150M\x1b[<32;240;170M\x1b[<3;240;170m\x1b[<35;400;300M");
+        int leftDownCount = 0, leftUpCount = 0;
+        for (const auto& ev : sink.events) {
+            if (ev.kind == QStringLiteral("btn") && ev.a == BUTTON_LEFT) {
+                if (ev.b == 1) ++leftDownCount;
+                else if (ev.b == 0) ++leftUpCount;
+            }
+        }
+        QCOMPARE(leftDownCount, 1);
+        QCOMPARE(leftUpCount, 1);
+
+        // Konsole right-button & side-button release (`<3;x;ym` / `<131;x;ym`)
+        sink.events.clear();
+        parser.feed("\x1b[<2;200;150M\x1b[<3;200;150m\x1b[<128;210;160M\x1b[<131;210;160m");
+        int rightUp = 0, x1Up = 0;
+        for (const auto& ev : sink.events) {
+            if (ev.kind == QStringLiteral("btn") && ev.a == BUTTON_RIGHT && ev.b == 0) ++rightUp;
+            if (ev.kind == QStringLiteral("btn") && ev.a == BUTTON_X1 && ev.b == 0) ++x1Up;
+        }
+        QCOMPARE(rightUp, 1);
+        QCOMPARE(x1Up, 1);
+
+        // Dropped release safety net: unheld ?1003h motion (`cb == 35`) releases stale buttons
+        sink.events.clear();
+        parser.feed("\x1b[<0;120;80M\x1b[<35;300;200M");
+        int autoReleased = 0;
+        for (const auto& ev : sink.events) {
+            if (ev.kind == QStringLiteral("btn") && ev.a == BUTTON_LEFT && ev.b == 0) ++autoReleased;
+        }
+        QCOMPARE(autoReleased, 1);
+
+        // Dragging onto bottom status bar and releasing there must still release the button
+        sink.events.clear();
+        parser.feed("\x1b[<0;101;51M\x1b[<32;101;495M\x1b[<0;101;495m");
+        int statusBarReleased = 0;
+        for (const auto& ev : sink.events) {
+            if (ev.kind == QStringLiteral("btn") && ev.a == BUTTON_LEFT && ev.b == 0) ++statusBarReleased;
+        }
+        QCOMPARE(statusBarReleased, 1);
+
+        // Cell-mode SGR mouse auto-upgrades to pixel mode if coordinates exceed cell grid
+        sink.events.clear();
+        parser.setViewport(1000, 500, 100, 24, 25, false);
+        parser.feed("\x1b[<0;250;150M\x1b[<3;250;150m");
+        QVERIFY(sink.events.size() >= 4);
+        QCOMPARE(sink.events[0].kind, QStringLiteral("move"));
+        QCOMPARE(sink.events[0].a, 249);
+        QCOMPARE(sink.events[0].b, 149);
+        QCOMPARE(sink.events[1].kind, QStringLiteral("btn"));
+        QCOMPARE(sink.events[1].a, BUTTON_LEFT);
+        QCOMPARE(sink.events[1].b, 1);
+        QCOMPARE(sink.events[3].kind, QStringLiteral("btn"));
+        QCOMPARE(sink.events[3].a, BUTTON_LEFT);
+        QCOMPARE(sink.events[3].b, 0);
+        parser.setViewport(1000, 500, 100, 24, 25, true);
+
         // Scroll up
         sink.events.clear();
         parser.feed("\x1b[<64;20;20M");
@@ -382,12 +453,18 @@ private slots:
         QCOMPARE(sink.events.size(), 2);
         QCOMPARE(sink.events[0].text + sink.events[1].text, cjk);
 
-        // Escape prefix Ctrl+] m (mute), Ctrl+] Ctrl+] (quit)
+        // Escape prefix Ctrl+] m (mute), Ctrl+] s (data saver), Ctrl+] Ctrl+] (quit)
         sink.events.clear();
         parser.feed("\x1dm");
         QVERIFY(!parser.prefixArmed());
         QCOMPARE(sink.events.size(), 1);
         QCOMPARE(sink.events[0].a, int(LocalAction::ToggleMute));
+
+        sink.events.clear();
+        parser.feed("\x1ds");
+        QVERIFY(!parser.prefixArmed());
+        QCOMPARE(sink.events.size(), 1);
+        QCOMPARE(sink.events[0].a, int(LocalAction::ToggleDataSaver));
 
         sink.events.clear();
         parser.feed("\x1b[93;5u\x1b[93;5:3u\x1b[93;5u");

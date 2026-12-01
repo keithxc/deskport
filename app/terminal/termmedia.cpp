@@ -277,16 +277,34 @@ bool queryServerWithRetry(const DeskPortCli::ResolvedHost& host, const QString& 
     return true;
 }
 
+void computeTerminalRatePlan(int width, int height, int fps, bool dataSaver,
+                             bool /*liveRateSupported*/, int* outStreamBitrateKbps,
+                             int* outRateCapKbps) {
+    // Negotiate the target bitrate directly at launch/resume so --data-saver starts
+    // at its low-bandwidth ceiling immediately without triggering a startup fallback
+    // reconnect on fixed-rate encoders (e.g. AMD VAAPI).
+    const int streamBitrate = DeskPortStream::sessionBitrate(
+        true, dataSaver, 0, width, height, fps, false);
+    if (outStreamBitrateKbps) *outStreamBitrateKbps = streamBitrate;
+    if (outRateCapKbps) *outRateCapKbps = 0;
+}
+
 bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHost& host,
                         const ServerSnapshot& snap, int width, int height, int fps,
-                        bool enableAudio, bool resume, QString* error) {
+                        bool enableAudio, bool dataSaver, bool liveRateSupported,
+                        bool resume, bool* outHostSessionSettings, QString* error) {
     s_Active = state;
+    int streamBitrateKbps = 0;
+    int rateCapKbps = 0;
+    computeTerminalRatePlan(width, height, fps, dataSaver, liveRateSupported,
+                            &streamBitrateKbps, &rateCapKbps);
+
     STREAM_CONFIGURATION sc {};
     LiInitializeStreamConfiguration(&sc);
     sc.width = width;
     sc.height = height;
     sc.fps = fps;
-    sc.bitrate = DeskPortStream::automaticBitrate(width, height, fps, false);
+    sc.bitrate = streamBitrateKbps;
     sc.packetSize = 896;
     sc.streamingRemotely = STREAM_CFG_REMOTE;
     sc.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
@@ -310,7 +328,8 @@ bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHo
         try {
             http.startApp(useResume ? QStringLiteral("resume") : QStringLiteral("launch"),
                           snap.isNvidia, snap.appId, &sc, false, false, 0, false, rtspUrl,
-                          useResume ? 15000 : 30000, enableAudio, true, true, false, 0, &hostSettings);
+                          useResume ? 15000 : 30000, enableAudio, true, true,
+                          dataSaver, rateCapKbps, &hostSettings);
             break;
         } catch (const GfeHttpResponseException& e) {
             const QString msg = e.toQString();
@@ -338,6 +357,11 @@ bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHo
             return false;
         }
     }
+
+    const auto mediaSettings = DeskPortStream::sessionMediaSettings(dataSaver, enableAudio, true, hostSettings);
+    state->audioWanted = mediaSettings.remoteAudio;
+    state->bitrateKbps.store(rateCapKbps > 0 ? rateCapKbps : sc.bitrate);
+    if (outHostSessionSettings) *outHostSessionSettings = hostSettings;
 
     QByteArray addrBytes = snap.resolvedHost.toLatin1();
     QByteArray appVerBytes = snap.appVersion.toLatin1();

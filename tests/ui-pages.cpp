@@ -769,8 +769,12 @@ QtObject {
  property bool tailnetListening: true
  property bool tailnetIdentity: true
  property string qrSource: ""
+ property string qrSelected: ""
+ property string copied: ""
  property string errorString: ""
  property var urls: []
+ function qrForUrl(url) { qrSelected = url; return "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxIDEnLz4=" }
+ function copyText(text) { copied = text; return true }
  property var pairedBrowsers: [{id: "one", name: "Chrome fixture"}, {id: "two", name: "Safari fixture"}]
  property string removed: ""
  property bool writable: false
@@ -782,7 +786,7 @@ QtObject {
  }
 })", QUrl());
         QScopedPointer<QObject> browser(fixture.create()); QVERIFY2(browser, qPrintable(fixture.errorString()));
-        browser->setProperty("urls", QStringList{"https://example.invalid:48992/"});
+        browser->setProperty("urls", QStringList{"https://example.invalid:48992/", "https://tailnet.invalid:48992/"});
         engine.rootContext()->setContextProperty("ui", theme.data());
         engine.rootContext()->setContextProperty("hostManager", &host);
         engine.rootContext()->setContextProperty("peerManager", &peers);
@@ -827,6 +831,12 @@ QtObject {
         QTRY_VERIFY(!qr->property("visible").toBool());
         auto state = findVisual(item, "browserAccessState"); QVERIFY(state);
         QVERIFY(state->property("text").toString().contains("Tailscale"));
+        auto copyUrl = findVisual(item, "copyBrowserUrl-1"); QVERIFY(copyUrl);
+        QVERIFY(QMetaObject::invokeMethod(copyUrl, "clicked"));
+        QCOMPARE(browser->property("copied").toString(), QString("https://tailnet.invalid:48992/"));
+        auto switchQr = findVisual(item, "qrBrowserUrl-1"); QVERIFY(switchQr);
+        QVERIFY(QMetaObject::invokeMethod(switchQr, "clicked"));
+        QTRY_COMPARE(browser->property("qrSelected").toString(), QString("https://tailnet.invalid:48992/"));
         auto first = findVisual(item, "revokeBrowserPairing-one"); QVERIFY(first);
         QVERIFY(findVisual(item, "revokeBrowserPairing-two"));
         const auto screenshot = qEnvironmentVariable("DESKPORT_PAIRING_UI_SHOT");

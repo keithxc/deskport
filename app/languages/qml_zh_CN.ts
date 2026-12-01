@@ -2850,6 +2850,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>创建跟随客户端窗口尺寸的虚拟桌面。在客户端选择镜像、独占或扩展；断开连接后恢复原来的屏幕布局。</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>复制网址</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>已复制</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>显示二维码</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

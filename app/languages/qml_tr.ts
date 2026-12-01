@@ -2807,6 +2807,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>İstemci penceresini takip eden bir sanal masaüstü oluşturur. İstemcide yansıtma, özel veya genişletme seçeneğini seçin. Bağlantının kesilmesi önceki ekran düzenini geri yükler.</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>URL’yi kopyala</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Kopyalandı</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>QR göster</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>

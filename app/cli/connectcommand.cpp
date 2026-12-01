@@ -69,24 +69,28 @@ QString defaultClientName() {
     return host.isEmpty() ? QStringLiteral("DeskPort CLI") : host;
 }
 
-int launchNativeWindow(const ResolvedHost& host, const QString& appName) {
+int launchNativeWindow(const ResolvedHost& host, const QString& appName, bool dataSaver) {
     QJsonObject response;
-    if (sendControlRequest({QStringLiteral("open-window"), host.hostId, host.name, host.address}, &response)) {
+    if (!dataSaver && sendControlRequest({QStringLiteral("open-window"), host.hostId, host.name, host.address}, &response)) {
         QTextStream(stdout) << "Opened native DeskPort window for " << host.name << " (" << host.address << ").\n";
         return 0;
     }
     const QString code = response.value(QStringLiteral("code")).toString();
-    if (!code.isEmpty() && code != QStringLiteral("unavailable")) {
+    if (!dataSaver && !code.isEmpty() && code != QStringLiteral("unavailable")) {
         QTextStream(stderr) << response.value(QStringLiteral("error")).toString() << '\n';
         return 1;
     }
-    // No resident GUI running: launch the DeskPort GUI in stream mode directly.
+    // Launch DeskPort GUI in stream mode directly (supports per-session --data-saver without mutating saved preferences).
     const QString exe = QCoreApplication::applicationFilePath();
-    if (!QProcess::startDetached(exe, {QStringLiteral("stream"), host.address, appName})) {
+    QStringList streamArgs {QStringLiteral("stream")};
+    if (dataSaver) streamArgs << QStringLiteral("--data-saver");
+    streamArgs << host.address << appName;
+    if (!QProcess::startDetached(exe, streamArgs)) {
         QTextStream(stderr) << "Could not launch DeskPort native window.\n";
         return 1;
     }
-    QTextStream(stdout) << "Launched DeskPort native window for " << host.name << " (" << host.address << ").\n";
+    QTextStream(stdout) << "Launched DeskPort native window for " << host.name << " (" << host.address << ")"
+                        << (dataSaver ? " [data saver]" : "") << ".\n";
     return 0;
 }
 
@@ -108,7 +112,8 @@ const char* connectHelpText() {
            "  --bind-only         Redeem KEY and save device trust without starting video\n"
            "  --key-stdin         Read KEY from stdin without passing it on the command line\n"
            "  --renderer MODE     Terminal graphics backend: auto|kitty-shm|kitty|sixel|halfblock\n"
-           "  --fps N             Maximum terminal frame rate (5..60, default 30)\n"
+           "  --fps N             Maximum terminal frame rate (5..60, default 30; 8 with --data-saver)\n"
+           "  --data-saver        Low-bandwidth mode (8 fps cadence, capped bitrate, audio off)\n"
            "  --audio             Enable remote audio playback (default)\n"
            "  --no-audio          Disable remote audio playback\n"
            "  --no-resize         Do not resize the remote virtual display to match the terminal\n"
@@ -122,6 +127,7 @@ const char* connectHelpText() {
            "  Ctrl+] Ctrl+]       Disconnect and return to your local shell\n"
            "  Ctrl+] r            Refresh display size / keyframe\n"
            "  Ctrl+] m            Toggle audio mute\n"
+           "  Ctrl+] s            Toggle data saver mode (low bandwidth)\n"
            "  Ctrl+] b            Toggle bottom status bar\n"
            "  Ctrl+] ]            Send literal Ctrl+] to the remote desktop\n";
 }
@@ -155,6 +161,10 @@ int runConnectCommand(const QStringList& arguments) {
             autoConfirm = true;
         } else if (arg == QStringLiteral("--takeover")) {
             opts.allowTakeover = true;
+        } else if (arg == QStringLiteral("--data-saver")) {
+            opts.dataSaver = true;
+        } else if (arg == QStringLiteral("--no-data-saver")) {
+            opts.dataSaver = false;
         } else if (arg == QStringLiteral("--audio")) {
             opts.enableAudio = true;
         } else if (arg == QStringLiteral("--no-audio")) {
@@ -176,6 +186,7 @@ int runConnectCommand(const QStringList& arguments) {
                 return 2;
             }
             opts.maxFps = fps;
+            opts.fpsExplicit = true;
         } else if (arg == QStringLiteral("--app")) {
             if (i + 1 >= arguments.size() || arguments.at(i + 1).trimmed().isEmpty()) {
                 QTextStream(stderr) << "Missing value for --app.\n";
@@ -279,7 +290,7 @@ int runConnectCommand(const QStringList& arguments) {
     }
 
     if (useWindow) {
-        return launchNativeWindow(host, opts.appName);
+        return launchNativeWindow(host, opts.appName, opts.dataSaver);
     }
 
     const int rc = DeskPortTerm::runTerminalSession(host, clientCert, clientKey, opts, &error);

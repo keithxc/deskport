@@ -14,7 +14,9 @@ namespace DeskPortTerm {
 struct TerminalSessionOptions {
     RenderBackend renderer = RenderBackend::Auto;
     int maxFps = 30;
+    bool fpsExplicit = false;
     bool enableAudio = true;
+    bool dataSaver = false;
     bool enableAdaptiveResize = true;
     bool allowTakeover = false;
     bool showStatusBar = true;

@@ -254,7 +254,7 @@ int printResult(const QJsonObject& result, bool json, bool rawKey = false, int e
 const char* helpText() {
     return "Local SSH control (the DeskPort GUI or daemon must already be running):\n"
            "  deskport key [--address HOST[:PORT]] [--raw] [--json]\n"
-           "  deskport connect [KEY | - | HOST] [--window] [--renderer MODE] [--fps N] [--no-audio]\n"
+           "  deskport connect [KEY | - | HOST] [--window] [--data-saver] [--renderer MODE] [--fps N] [--no-audio]\n"
            "  deskport status [--json]\n"
            "  deskport sharing start|stop [--json]\n"
            "  deskport web info [--json]\n"

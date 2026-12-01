@@ -40,6 +40,8 @@ public:
     Q_INVOKABLE bool resetAuthenticator();
     QStringList urls() const;
     QString qrSource() const;
+    Q_INVOKABLE QString qrForUrl(const QString& url) const;
+    Q_INVOKABLE bool copyText(const QString& text) const;
     QString errorString() const;
     bool listening() const;
     bool tailnetListening() const;
@@ -63,6 +65,15 @@ private:
     void beginMedia(QJsonObject body, quint64 epoch, Completion completion);
     void end(Completion completion = {});
     void resize(const QJsonObject& body, Completion completion);
+    void quality(const QJsonObject& body, Completion completion);
+    bool clipboardAvailable() const;
+    QJsonObject readClipboard() const;
+    QJsonObject writeClipboard(const QString& text) const;
+    struct ClipboardHooks {
+        std::function<bool()> available;
+        std::function<QJsonObject()> read;
+        std::function<QJsonObject(const QString&)> write;
+    };
     void dropResize() {
         auto pending = std::move(m_Resize.done); m_Resize = {};
         if (pending) pending(QJsonObject{{"version", 1}, {"status", false}, {"code", "cancelled"}});
@@ -84,4 +95,5 @@ private:
     struct PendingResize { QJsonObject body; Completion done; } m_Resize;
     QTimer m_Poll;
     QVector<Completion> m_EndWaiters;
+    ClipboardHooks m_Clipboard;
 };

@@ -1,3 +1,11 @@
+## Browser mode usability, clipboard and live quality — 2026-12-01
+
+- [x] Improve direct browser access and transport: same-port `http://` -> `https://` `308` redirect for permitted hosts, RFC 1952 `gzip` static assets, `/manifest.webmanifest` standalone home-screen support, low-latency WebRTC receiver hints (`playoutDelayHint`/`jitterBufferTarget`), 2 MiB video buffer + 1024-packet NACK responder in `RtcSession`, connected-epoch audio timestamp resync, and live Mbps/RTT telemetry.
+- [x] Improve desktop/touch browser control: per-frame mouse coalescing + dedup (preventing 500 pkt/s flood resets), automatic local cursor hiding over active video, macOS `Meta` chord key-up release, averaged two-finger scroll, fullscreen `navigator.keyboard.lock()` + top-center-only toolbar trigger + fullscreen Disconnect, sticky modifier toggles + expanded shortcuts, IME-safe `Enter` text submission, pasted access-code normalization, and user-changed preference persistence.
+- [x] Add explicit bidirectional text clipboard (`GET`/`POST /api/session/clipboard`, 128 KiB UTF-8 bound, active session owner only, disabled on offscreen hosts) and in-session live quality switching (`POST /api/session/quality`, updating encoder bitrate without dropping WebRTC/audio/input).
+- [x] Add URL one-click copy and multi-address LAN/Tailscale QR switching in `HostView.qml`, with 22-locale catalog updates pinned in `deskport-core` (`93e78be`). See [browser access](BROWSER_ACCESS.md#browser-usability-clipboard-and-live-quality--2026-12-01).
+- [ ] Live verification after packaging/activation: real Chrome/Safari/iPad streaming, fullscreen `keyboard.lock()`, bidirectional clipboard round-trip, and live bitrate switching on physical macOS/Linux hosts.
+
 ## Mouse latency optimization — 2026-11-21
 
 Batch 1 (implemented):

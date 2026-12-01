@@ -303,6 +303,53 @@ private slots:
         QCOMPARE(host.events.last(), QString("heartbeat")); QVERIFY(host.complete("heartbeat"));
         send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
     }
+    void liveQualityForwardsBoundedBitrateAndRejectsInvalid() {
+        QTemporaryDir directory; FakeBrowserHost host(directory.path()); BrowserHost browser(&host, nullptr, directory.filePath("browser")); QJsonObject started, result;
+        QVERIFY(browser.state().value("capabilities").toObject().value("liveQuality").toBool());
+        establish(browser, host, started);
+        send(browser, {{"action", "quality"}, {"id", id}, {"bitrateKbps", 25000}, {"fps", 60}}, result);
+        QCOMPARE(host.events.last(), QString("quality"));
+        QCOMPARE(host.operations.last().body.value("bitrateKbps").toInt(), 14000);
+        QCOMPARE(host.operations.last().body.value("fps").toInt(), 60);
+        QVERIFY(host.complete("quality")); QVERIFY(result.value("status").toBool());
+        send(browser, {{"action", "quality"}, {"id", id}, {"bitrateKbps", 500}}, result);
+        QCOMPARE(result.value("code").toString(), QString("invalid-request"));
+        send(browser, {{"action", "quality"}, {"id", "browser-another-client-0002"}, {"bitrateKbps", 8000}}, result);
+        QCOMPARE(result.value("code").toString(), QString("not-owner"));
+        send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
+    }
+    void explicitClipboardGuardsOffscreenAndOwnership() {
+        QTemporaryDir directory; FakeBrowserHost host(directory.path()); BrowserHost browser(&host, nullptr, directory.filePath("browser")); QJsonObject started, result;
+        // Offscreen platform must never touch native OS clipboard by default.
+        QVERIFY(!browser.state().value("capabilities").toObject().value("clipboard").toBool());
+        establish(browser, host, started);
+        send(browser, {{"action", "clipboard-read"}, {"id", id}}, result);
+        QCOMPARE(result.value("code").toString(), QString("clipboard-unavailable"));
+        QString stored;
+        browser.m_Clipboard = {
+            [] { return true; },
+            [&stored] {
+                if (stored.isEmpty()) return QJsonObject{{"version", 1}, {"status", false}, {"code", "clipboard-empty"}};
+                return QJsonObject{{"version", 1}, {"status", true}, {"text", stored}};
+            },
+            [&stored](const QString& text) { stored = text; return QJsonObject{{"version", 1}, {"status", true}}; }
+        };
+        QVERIFY(browser.state().value("capabilities").toObject().value("clipboard").toBool());
+        send(browser, {{"action", "clipboard-read"}, {"id", id}}, result);
+        QCOMPARE(result.value("code").toString(), QString("clipboard-empty"));
+        send(browser, {{"action", "clipboard-write"}, {"id", id}, {"text", "hello deskport"}}, result);
+        QVERIFY(result.value("status").toBool()); QCOMPARE(stored, QString("hello deskport"));
+        send(browser, {{"action", "clipboard-read"}, {"id", id}}, result);
+        QVERIFY(result.value("status").toBool()); QCOMPARE(result.value("text").toString(), QString("hello deskport"));
+        send(browser, {{"action", "clipboard-write"}, {"id", id}, {"text", QString(131073, QChar('a'))}}, result);
+        QCOMPARE(result.value("code").toString(), QString("too-large"));
+        send(browser, {{"action", "clipboard-read"}, {"id", "browser-another-client-0002"}}, result);
+        QCOMPARE(result.value("code").toString(), QString("not-owner"));
+        QVERIFY(browser.copyText("https://127.0.0.1:48992/"));
+        QCOMPARE(stored, QString("https://127.0.0.1:48992/"));
+        QVERIFY(browser.qrForUrl("https://evil.invalid/").isEmpty());
+        send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
+    }
 };
 QTEST_MAIN(BrowserHostTests)
 #include "browser-host.moc"

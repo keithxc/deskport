@@ -2807,6 +2807,18 @@
             <source>Creates a virtual desktop that follows the client window. Choose mirror, exclusive, or extend on the client. Disconnecting restores the previous display layout.</source>
             <translation>एक वर्चुअल डेस्कटॉप बनाता है जो क्लाइंट विंडो का अनुसरण करता है। मिरर, एक्सक्लूसिव या क्लाइंट पर एक्सटेंड चुनें। डिस्कनेक्ट करने से पिछला डिस्प्ले लेआउट पुनर्स्थापित हो जाता है।</translation>
         </message>
+        <message>
+            <source>Copy URL</source>
+            <translation>URL कॉपी करें</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>कॉपी किया गया</translation>
+        </message>
+        <message>
+            <source>Show QR</source>
+            <translation>QR दिखाएं</translation>
+        </message>
     </context>
     <context>
         <name>BindView</name>
