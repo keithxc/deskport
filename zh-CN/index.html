@@ -66,6 +66,20 @@
   <div class="bento-grid"><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></div><h3>观看端与共享端合一</h3><p>在 macOS、Linux 或 Windows 安装同一款免费开源桌面端即可互相连接与共享，无需另装原版 Sunshine 或旧式 PIN 配对。</p></article><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M9 8h6m-6 4h4"/></svg></div><h3>最高 5K 自适应虚拟显示器</h3><p>原生支持 macOS、Linux KDE Wayland（KWin）与 Windows 虚拟显示器，随客户端窗口或手机屏幕自动适配，断开后自动清理恢复。</p></article><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01M9 6h6"/></svg></div><h3>移动端单手操控与 PC 键盘</h3><p>悬浮球 5 槽扇形菜单、双层 5/6 行 PC 全键盘（含 Esc/Tab/Ctrl/Alt/⌘/方向键）、直接触控与触控板切换，随时切回系统输入法。</p></article><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/></svg></div><h3>隐藏窗口与一键召回</h3><p>桌面端关闭或隐藏观看窗口时会话仍在后台保活，按下全局快捷键（如 ⌘&#x27;）即可瞬间回到远端工作区。</p></article><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>本机设备绑定与安全接管</h3><p>每次新设备接入均需在主机本机批准；当已有其他客户端在线时，先弹出明确接管确认再切换，不强制绑定云账号。</p></article><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></div><h3>临时 HTTPS 浏览器访问</h3><p>临时借用无客户端的电脑？在共享页开启浏览器访问，凭 30 秒有效一次性验证码即可通过 HTTPS 安全接入。</p></article><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div><h3>按需剪贴板与流量预算</h3><p>剪贴板按需发送同步，每台主机保存独立画质/音频/输入配置，并支持每日流量上限与自动省流模式。</p></article><article class="feature-card reveal-card"><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-6-6-6m8 14h8"/></svg></div><h3>22 语离线手册与脚本 CLI</h3><p>内置 22 种语言离线手册，Linux/macOS 提供 SSH 友好的 deskport status / sharing / devices / doctor 命令行工具。</p></article></div>
 </section>
 
+<section id="terminal" class="section-block" aria-labelledby="term-heading">
+  <p class="section-eyebrow">终端零安装直连 · SSH 一次性密钥</p>
+  <h2 id="term-heading" class="section-title">在任意终端一条命令打开远程桌面。</h2>
+  <p class="section-lead">只需被控端安装完整 DeskPort。通过 SSH 在被控端运行 <code>deskport key</code> 生成 5 分钟单次密钥，客户端无需安装即可自动拉取经 SHA-256 校验的客户端并在终端内打开远程桌面。</p>
+  <div class="honest-box">
+    <pre class="term-pre"><code># macOS (arm64) 与 Linux (x86_64)
+curl -fsSL https://keithxc.github.io/deskport/connect.sh | sh -s -- dpk1.&lt;KEY&gt;
+
+# Windows (x64 PowerShell)
+&amp; ([scriptblock]::Create((irm https://keithxc.github.io/deskport/connect.ps1))) dpk1.&lt;KEY&gt;</code></pre>
+    <p style="margin-top:12px"><small>运行前强制校验发布包 SHA-256 并缓存到本地，自动选择 Kitty Graphics、Sixel 或 24-bit 真彩半块渲染，按 <code>Ctrl+] Ctrl+]</code> 退出并恢复终端；追加 <code>--window</code> 可改用原生 GUI 窗口。该能力随 2.9.3 之后的桌面发布版提供。</small></p>
+  </div>
+</section>
+
 <section id="platforms" class="section-block" aria-labelledby="mat-heading">
   <p class="section-eyebrow">全平台下载与透明授权</p>
   <h2 id="mat-heading" class="section-title">桌面端免费开源，移动端独立原生应用。</h2>

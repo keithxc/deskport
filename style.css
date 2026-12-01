@@ -384,3 +384,4 @@ footer {
   align-items: center;
 }
 body.page-doc footer { max-width: 860px; }
+.term-pre{margin:16px 0 0;padding:16px 18px;border-radius:12px;overflow-x:auto;background:light-dark(#eef3fb,#121926);border:1px solid #8894;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
