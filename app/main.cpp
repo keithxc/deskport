@@ -30,6 +30,7 @@ int runCanvasSelfTest(int argc, char** argv);
 #include "cli/hostcontrol.h"
 #include "cli/hostsetup.h"
 #include "cli/hostdaemon.h"
+#include "cli/connectcommand.h"
 #include "version.h"
 #ifdef Q_OS_MACOS
 #include "backend/macdock.h"
@@ -402,15 +403,14 @@ int main(int argc, char *argv[])
     const QStringList hostOptions = optionEnd < 0 ? commandArguments : commandArguments.mid(0, optionEnd);
     const bool hostHelp = commandArguments.value(1) == "host" &&
         (hostOptions.contains("--help") || hostOptions.contains("-h"));
-    if (basicQuery || hostHelp || DeskPortCli::isControlCommand(commandArguments) || DeskPortCli::isSetupCommand(commandArguments)) {
+    if (basicQuery || hostHelp || DeskPortCli::isControlCommand(commandArguments) ||
+        DeskPortCli::isSetupCommand(commandArguments) || DeskPortCli::isConnectCommand(commandArguments)) {
 #ifdef Q_OS_WIN
-        const HANDLE cliOut = GetStdHandle(STD_OUTPUT_HANDLE);
-        const HANDLE cliErr = GetStdHandle(STD_ERROR_HANDLE);
+        const HANDLE cliIn = GetStdHandle(STD_INPUT_HANDLE), cliOut = GetStdHandle(STD_OUTPUT_HANDLE), cliErr = GetStdHandle(STD_ERROR_HANDLE);
         if (AttachConsole(ATTACH_PARENT_PROCESS)) {
-            if (!cliOut || cliOut == INVALID_HANDLE_VALUE)
-                freopen("CONOUT$", "w", stdout);
-            if (!cliErr || cliErr == INVALID_HANDLE_VALUE)
-                freopen("CONOUT$", "w", stderr);
+            if (!cliIn || cliIn == INVALID_HANDLE_VALUE) freopen("CONIN$", "r", stdin);
+            if (!cliOut || cliOut == INVALID_HANDLE_VALUE) freopen("CONOUT$", "w", stdout);
+            if (!cliErr || cliErr == INVALID_HANDLE_VALUE) freopen("CONOUT$", "w", stderr);
         }
 #endif
         QCoreApplication cli(argc, argv);
@@ -428,6 +428,7 @@ int main(int argc, char *argv[])
         }
         if (DeskPortCli::isControlCommand(commandArguments)) return DeskPortCli::runControlCommand(commandArguments);
         if (DeskPortCli::isSetupCommand(commandArguments)) return DeskPortCli::runSetupCommand(commandArguments);
+        if (DeskPortCli::isConnectCommand(commandArguments)) return DeskPortCli::runConnectCommand(commandArguments);
         GlobalCommandLineParser parser;
         parser.parse(cli.arguments());
         return 0;
@@ -1051,14 +1052,12 @@ int main(int argc, char *argv[])
     BrowserHost browserHost(&hostManager, nullptr, inputTestProfile.isEmpty() ? QString() : inputTestProfile + "/data/browser");
     if (resident && inputTestProfile.isEmpty() && !app.arguments().contains("--no-web-server")) browserHost.start();
     controlServer.setBrowserInfo([&browserHost] { return browserHost.localInfo(); });
-    controlServer.setBrowserAuthenticator([&browserHost] { return browserHost.listening() ? browserHost.authenticatorUri() : QString(); },
-                                    [&browserHost] { return browserHost.resetAuthenticator(); });
-    controlServer.setBrowserPairings([&browserHost] { return QJsonArray::fromVariantList(browserHost.pairedBrowsers()); },
-                                    [&browserHost](const QString& id) { return browserHost.revokeBrowser(id); });
-    if (resident && !controlServer.listen())
-        qWarning() << "Cannot open the local CLI endpoint:" << controlServer.errorString();
+    controlServer.setBrowserAuthenticator([&browserHost] { return browserHost.listening() ? browserHost.authenticatorUri() : QString(); }, [&browserHost] { return browserHost.resetAuthenticator(); });
+    controlServer.setBrowserPairings([&browserHost] { return QJsonArray::fromVariantList(browserHost.pairedBrowsers()); }, [&browserHost](const QString& id) { return browserHost.revokeBrowser(id); });
+    if (resident && !controlServer.listen()) qWarning() << "Cannot open the local CLI endpoint:" << controlServer.errorString();
     qmlRegisterType<SessionCanvas>("DeskPort.Canvas", 1, 0, "SessionCanvas");
     MultiSessions managedSessions(&peerManager, IdentityManager::get()->getCertificate(), IdentityManager::get()->getPrivateKey());
+    controlServer.setWindowOpener([&managedSessions](const QString& id, const QString& name, const QString& addr) { managedSessions.open(id, name, addr); return true; });
     GlobalShortcut globalShortcut;
     QObject::connect(&globalShortcut, &GlobalShortcut::fallbackAvailabilityChanged, &managedSessions, [&managedSessions, &globalShortcut](bool enabled) {
         ShortcutState::configure(enabled, globalShortcut.sequence());

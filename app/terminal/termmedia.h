@@ -1,0 +1,79 @@
+#pragma once
+
+#include "cli/inviteclient.h"
+
+#include <QString>
+#include <atomic>
+#include <condition_variable>
+#include <cstdint>
+#include <mutex>
+#include <vector>
+
+struct AVCodecContext;
+struct AVFrame;
+struct AVPacket;
+struct SwsContext;
+struct OpusMSDecoder;
+class IAudioRenderer;
+
+namespace DeskPortTerm {
+
+struct ServerSnapshot {
+    uint16_t httpsPort = 0;
+    int currentGameId = 0;
+    int codecSupport = 0;
+    bool isNvidia = false;
+    bool paired = false;
+    QString appVersion;
+    QString gfeVersion;
+    int appId = 0;
+    QString resolvedHost;
+};
+
+struct DecodedFrameMailbox {
+    std::mutex mutex;
+    std::condition_variable cv;
+    std::vector<uint8_t> rgb24;
+    int width = 0;
+    int height = 0;
+    bool ready = false;
+};
+
+struct TerminalMediaState {
+    AVCodecContext* codecCtx = nullptr;
+    AVFrame* frame = nullptr;
+    AVPacket* pkt = nullptr;
+    SwsContext* sws = nullptr;
+    int swsSrcW = 0, swsSrcH = 0, swsSrcFmt = -1;
+    int swsDstW = 0, swsDstH = 0;
+    std::vector<uint8_t> decodeBuf;
+
+    DecodedFrameMailbox mailbox;
+    std::atomic<int> targetRenderW{800};
+    std::atomic<int> targetRenderH{480};
+    std::atomic<int> minFrameIntervalMs{33};
+    std::atomic<int> streamWidth{0};
+    std::atomic<int> streamHeight{0};
+    std::atomic<uint64_t> decodedFrames{0};
+    std::atomic<int> terminatedCode{0};
+    qint64 lastScaledMs = 0;
+
+    bool audioWanted = true;
+    std::atomic<bool> audioMuted{false};
+    OpusMSDecoder* opus = nullptr;
+    IAudioRenderer* audioRenderer = nullptr;
+    int audioChannels = 2;
+    int audioSamplesPerFrame = 240;
+};
+
+bool queryServerWithRetry(const DeskPortCli::ResolvedHost& host, const QString& appName,
+                          ServerSnapshot* out, QString* error);
+
+bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHost& host,
+                        const ServerSnapshot& snap, int width, int height, int fps,
+                        bool enableAudio, bool resume, QString* error);
+
+void stopTerminalMedia();
+void quitTerminalApp(const DeskPortCli::ResolvedHost& host, const ServerSnapshot& snap);
+
+} // namespace DeskPortTerm

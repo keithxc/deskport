@@ -233,8 +233,8 @@ void AdaptiveDisplay::run() {
         if (connected && (!DPDisplayPolicyValid(m_Policy) || (!policySupported && m_Policy != DP_DISPLAY_PRIMARY_MIRROR))) {
             QMutexLocker lock(&m_Mutex); m_TopologyError = "policy-unsupported";
             connected = false;
+            qWarning() << "The host does not support the selected virtual screen policy";
         }
-        if (!connected) qWarning() << "The host does not support the selected virtual screen policy";
     }
     int sequence = 0, videoSequence = 0, rateSequence = 0, rateSent = 0;
     bool rateSaverSent = false;
@@ -350,11 +350,15 @@ void AdaptiveDisplay::run() {
             } else connected = socket.state() == QAbstractSocket::ConnectedState;
         }
     }
+    bool sendRelease = false;
     { QMutexLocker lock(&m_Mutex);
-      if (m_Release && m_Lifecycle && socket.state() == QAbstractSocket::ConnectedState) {
-          send({{"type", DP_MESSAGE_SESSION_RELEASE}});
-          socket.waitForBytesWritten(250);
-      }
+      sendRelease = m_Release && m_Lifecycle;
+    }
+    if (sendRelease && socket.state() == QAbstractSocket::ConnectedState) {
+        send({{"type", DP_MESSAGE_SESSION_RELEASE}});
+        socket.waitForBytesWritten(250);
+        socket.disconnectFromHost();
+        if (socket.state() != QAbstractSocket::UnconnectedState) socket.waitForDisconnected(250);
     }
     socket.abort();
     QMutexLocker lock(&m_Mutex); m_Failed = true; m_Wake.wakeAll();

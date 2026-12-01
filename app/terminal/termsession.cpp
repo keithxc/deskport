@@ -1,0 +1,358 @@
+#include "termsession.h"
+#include "termmedia.h"
+
+#include "backend/adaptivedisplay.h"
+#include "backend/workspaceresolution.h"
+#include "../../host/common/keyrepeat.h"
+
+#include <Limelight.h>
+#include <SDL.h>
+
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QSslCertificate>
+#include <QtGlobal>
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+namespace DeskPortTerm {
+namespace {
+
+void quietQtMessages(QtMsgType, const QMessageLogContext&, const QString&) {}
+
+struct ScopedQuietLogs {
+    QtMessageHandler prev = nullptr;
+    bool installed = false;
+    ScopedQuietLogs() {
+        if (qEnvironmentVariableIsEmpty("DESKPORT_TERM_LOG")) {
+            prev = qInstallMessageHandler(quietQtMessages);
+            installed = true;
+        }
+    }
+    ~ScopedQuietLogs() {
+        if (installed) qInstallMessageHandler(prev);
+    }
+};
+
+class LimelightInputSink final : public TerminalInputSink {
+public:
+    std::atomic<bool> quitRequested{false};
+    std::atomic<bool> refreshRequested{false};
+    std::atomic<bool> muteToggled{false};
+    std::atomic<bool> statusBarToggled{false};
+    std::atomic<bool> connected{false};
+    std::atomic<int> reportedPxW{0};
+    std::atomic<int> reportedPxH{0};
+
+    void sendKey(short vkCode, bool down, char modifiers, bool repeat) override {
+        if (!connected.load()) return;
+        const char flags = repeat ? char(deskport::key_repeat::kClientDriven) : 0;
+        LiSendKeyboardEvent2(short(0x8000 | vkCode), down ? KEY_ACTION_DOWN : KEY_ACTION_UP, modifiers, flags);
+    }
+    void sendText(const QByteArray& utf8) override {
+        if (!connected.load() || utf8.isEmpty()) return;
+        LiSendUtf8TextEvent(utf8.constData(), static_cast<unsigned int>(utf8.size()));
+    }
+    void sendMouseMove(int x, int y, int refW, int refH) override {
+        if (!connected.load() || refW <= 0 || refH <= 0) return;
+        LiSendMousePositionEvent(short(x), short(y), short(refW), short(refH));
+    }
+    void sendMouseButton(int button, bool down) override {
+        if (!connected.load()) return;
+        LiSendMouseButtonEvent(down ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE, button);
+    }
+    void sendMouseScroll(int verticalDelta, int horizontalDelta) override {
+        if (!connected.load()) return;
+        if (verticalDelta != 0) LiSendHighResScrollEvent(short(qBound(-32767, verticalDelta, 32767)));
+        if (horizontalDelta != 0) LiSendHighResHScrollEvent(short(qBound(-32767, horizontalDelta, 32767)));
+    }
+    void onPixelSizeReport(int width, int height) override {
+        reportedPxW.store(width);
+        reportedPxH.store(height);
+    }
+    void onLocalAction(LocalAction action) override {
+        if (action == LocalAction::Quit) quitRequested.store(true);
+        else if (action == LocalAction::RefreshDisplay) refreshRequested.store(true);
+        else if (action == LocalAction::ToggleMute) muteToggled.store(true);
+        else if (action == LocalAction::ToggleStatusBar) statusBarToggled.store(true);
+    }
+};
+
+QSize computeDesktopRequest(RenderBackend backend, const TerminalGeometry& geom, int statusRows) {
+    int rw = 0, rh = 0, vrows = 0;
+    targetFrameSize(backend, geom, statusRows, &rw, &rh, &vrows);
+    if (backend == RenderBackend::HalfBlock) {
+        const double aspect = double(qMax(1, rw)) / double(qMax(1, rh));
+        const int h = 540;
+        const int w = qBound(640, int(h * aspect) & ~3, 1920);
+        return AdaptiveDisplay::boundedSize(QSize(w, h));
+    }
+    const auto ws = DeskPortDisplay::forClient(QSize(rw, rh), 1.0);
+    if (!ws.pixels.isEmpty()) return AdaptiveDisplay::boundedSize(ws.pixels);
+    return AdaptiveDisplay::boundedSize(QSize(rw, rh));
+}
+
+} // namespace
+
+int runTerminalSession(const DeskPortCli::ResolvedHost& host,
+                       const QByteArray& clientCertPem,
+                       const QByteArray& clientKeyPem,
+                       const TerminalSessionOptions& options,
+                       QString* error) {
+    if (options.enableAudio) {
+        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_APP_NAME, "DeskPort");
+        SDL_InitSubSystem(SDL_INIT_AUDIO);
+    }
+
+    TtyPlatform tty;
+    if (!tty.enterRawMode(error)) return 1;
+    ScopedQuietLogs quietLogs;
+
+    const TerminalCapabilities caps = tty.probeCapabilities();
+    const RenderBackend backend = selectRenderBackend(options.renderer, caps);
+    TerminalRenderer renderer(backend);
+    TerminalGeometry geom = tty.queryGeometry();
+    bool showBar = options.showStatusBar;
+    const int fpsCap = qBound(5, options.maxFps, 60);
+
+    if (showBar) {
+        tty.writeAll(encodeStatusBar(
+            geom.rows, geom.cols,
+            QStringLiteral(" DeskPort | Connecting to %1 (%2) | Renderer: %3 | Ctrl+] Ctrl+] quit")
+                .arg(host.name, host.address, renderBackendName(backend))));
+    }
+
+    std::unique_ptr<AdaptiveDisplay> adaptive;
+    QSize negotiatedSize = computeDesktopRequest(backend, geom, showBar ? 1 : 0);
+    if (!host.bindingCertPem.isEmpty()) {
+        adaptive.reset(new AdaptiveDisplay(host.address, host.bindingPort,
+                                           QSslCertificate(host.bindingCertPem),
+                                           clientCertPem, clientKeyPem));
+        bool sawTakeoverPrompt = false;
+        const bool ok = adaptive->resize(negotiatedSize, 1, {}, [&] {
+            sawTakeoverPrompt = true;
+            return options.allowTakeover;
+        });
+        if (!ok && adaptive->admissionRequired() && adaptive->failed()) {
+            const QString topo = adaptive->topologyError();
+            adaptive.reset();
+            tty.leaveRawMode();
+            if (error) {
+                if (sawTakeoverPrompt && !options.allowTakeover) {
+                    *error = QStringLiteral("Another client currently controls this host (use --takeover to replace the active session).");
+                } else if (topo.isEmpty()) {
+                    *error = QStringLiteral("Host session admission was declined or is busy (use --takeover to replace an active session).");
+                } else {
+                    *error = QStringLiteral("Host session admission failed (%1).").arg(topo);
+                }
+            }
+            return 1;
+        }
+        if (ok && !adaptive->negotiatedSize().isEmpty()) {
+            negotiatedSize = adaptive->negotiatedSize();
+        }
+    }
+
+    ServerSnapshot snap;
+    if (!queryServerWithRetry(host, options.appName, &snap, error)) {
+        if (adaptive) adaptive->release();
+        tty.leaveRawMode();
+        return 1;
+    }
+
+    TerminalMediaState media;
+    media.audioWanted = options.enableAudio;
+    media.minFrameIntervalMs.store(1000 / fpsCap);
+
+    int rw = 0, rh = 0, videoRows = 0;
+    targetFrameSize(backend, geom, showBar ? 1 : 0, &rw, &rh, &videoRows);
+    media.targetRenderW.store(rw);
+    media.targetRenderH.store(rh);
+
+    if (!startTerminalMedia(&media, host, snap, negotiatedSize.width(), negotiatedSize.height(),
+                            fpsCap, options.enableAudio, snap.currentGameId != 0, error)) {
+        if (adaptive) adaptive->release();
+        tty.leaveRawMode();
+        return 1;
+    }
+
+    LimelightInputSink sink;
+    sink.connected.store(true);
+    TerminalInputParser inputParser(&sink);
+    inputParser.setViewport(geom.effectivePixelWidth(), geom.effectivePixelHeight(),
+                            geom.cols, videoRows, geom.rows, caps.sgrPixelMouse);
+
+    std::atomic<bool> stopRender{false};
+    std::atomic<int> displayedFps{0};
+    std::mutex geomMutex;
+    TerminalGeometry renderGeom = geom;
+    bool renderShowBar = showBar;
+    bool renderPrefixArmed = false;
+
+    std::thread renderThread([&] {
+        QElapsedTimer fpsClock;
+        fpsClock.start();
+        int framesInWindow = 0;
+        while (!stopRender.load()) {
+            std::vector<uint8_t> localRgb;
+            int w = 0, h = 0;
+            {
+                std::unique_lock<std::mutex> lock(media.mailbox.mutex);
+                media.mailbox.cv.wait_for(lock, std::chrono::milliseconds(50), [&] {
+                    return media.mailbox.ready || stopRender.load();
+                });
+                if (stopRender.load()) break;
+                if (!media.mailbox.ready) continue;
+                localRgb.swap(media.mailbox.rgb24);
+                w = media.mailbox.width;
+                h = media.mailbox.height;
+                media.mailbox.ready = false;
+            }
+
+            TerminalGeometry gCopy;
+            bool barCopy = true, prefixCopy = false;
+            {
+                std::lock_guard<std::mutex> lock(geomMutex);
+                gCopy = renderGeom;
+                barCopy = renderShowBar;
+                prefixCopy = renderPrefixArmed;
+            }
+            ++framesInWindow;
+            if (fpsClock.elapsed() >= 1000) {
+                displayedFps.store(int((framesInWindow * 1000) / qMax<qint64>(1, fpsClock.elapsed())));
+                framesInWindow = 0;
+                fpsClock.restart();
+            }
+
+            const QString barText = prefixCopy
+                ? QStringLiteral(" [Ctrl+]]  Ctrl+]/q=quit  r=refresh  m=mute  b=toggle bar  ]=send Ctrl+]")
+                : QStringLiteral(" DeskPort | %1 | %2x%3 | %4 fps | %5%6 | Ctrl+] Ctrl+] quit")
+                      .arg(host.name)
+                      .arg(media.streamWidth.load()).arg(media.streamHeight.load())
+                      .arg(displayedFps.load())
+                      .arg(renderBackendName(backend))
+                      .arg(media.audioMuted.load() ? QStringLiteral(" | muted") : QString());
+
+            const QByteArray payload = renderer.render(localRgb.data(), w, h, gCopy,
+                                                       barCopy ? 1 : 0, barText, prefixCopy);
+            if (!payload.isEmpty() && !tty.writeAll(payload)) {
+                sink.quitRequested.store(true);
+                break;
+            }
+        }
+    });
+
+    qint64 pendingResizeAt = 0;
+    QElapsedTimer escTimer;
+    char inBuf[512];
+    int exitCode = 0;
+    bool takenOver = false;
+
+    while (!tty.interrupted() && !sink.quitRequested.load() && media.terminatedCode.load() == 0) {
+        if (adaptive && adaptive->wasTakenOver(0)) {
+            takenOver = true;
+            if (error) *error = QStringLiteral("Session was taken over by another DeskPort client.");
+            break;
+        }
+
+        const int n = tty.readInput(inBuf, sizeof(inBuf), 25);
+        if (n < 0) break;
+        if (n > 0) {
+            inputParser.feed(inBuf, n);
+            if (inputParser.hasPendingEscape()) escTimer.start();
+        } else if (inputParser.hasPendingEscape() && escTimer.isValid() && escTimer.elapsed() >= 25) {
+            inputParser.flushPendingEscape();
+        }
+
+        const int repW = sink.reportedPxW.exchange(0);
+        const int repH = sink.reportedPxH.exchange(0);
+        if (repW > 0 && repH > 0) {
+            tty.updateProbedPixels(repW, repH);
+            pendingResizeAt = QDateTime::currentMSecsSinceEpoch() + 250;
+        }
+        if (tty.takeResized()) {
+            tty.requestPixelSizeQuery();
+            pendingResizeAt = QDateTime::currentMSecsSinceEpoch() + 350;
+        }
+        if (sink.muteToggled.exchange(false)) media.audioMuted.store(!media.audioMuted.load());
+        if (sink.statusBarToggled.exchange(false)) {
+            showBar = !showBar;
+            pendingResizeAt = QDateTime::currentMSecsSinceEpoch();
+        }
+        {
+            std::lock_guard<std::mutex> lock(geomMutex);
+            if (renderPrefixArmed != inputParser.prefixArmed()) {
+                renderPrefixArmed = inputParser.prefixArmed();
+                const QString text = renderPrefixArmed
+                    ? QStringLiteral(" [Ctrl+]]  Ctrl+]/q=quit  r=refresh  m=mute  b=toggle bar  ]=send Ctrl+]")
+                    : QStringLiteral(" DeskPort | %1 | Ctrl+] Ctrl+] quit").arg(host.name);
+                if (showBar) tty.writeAll(encodeStatusBar(geom.rows, geom.cols, text, renderPrefixArmed));
+            }
+        }
+
+        const bool forceRefresh = sink.refreshRequested.exchange(false);
+        if (forceRefresh || (pendingResizeAt > 0 && QDateTime::currentMSecsSinceEpoch() >= pendingResizeAt)) {
+            pendingResizeAt = 0;
+            geom = tty.queryGeometry();
+            targetFrameSize(backend, geom, showBar ? 1 : 0, &rw, &rh, &videoRows);
+            media.targetRenderW.store(rw);
+            media.targetRenderH.store(rh);
+            {
+                std::lock_guard<std::mutex> lock(geomMutex);
+                renderGeom = geom;
+                renderShowBar = showBar;
+            }
+            inputParser.setViewport(geom.effectivePixelWidth(), geom.effectivePixelHeight(),
+                                    geom.cols, videoRows, geom.rows, caps.sgrPixelMouse);
+
+            const QSize desiredDesktop = computeDesktopRequest(backend, geom, showBar ? 1 : 0);
+            if (options.enableAdaptiveResize && adaptive && !adaptive->failed() &&
+                (forceRefresh || desiredDesktop != negotiatedSize)) {
+                inputParser.releaseAll();
+                sink.connected.store(false);
+                stopTerminalMedia();
+                if (adaptive->resize(desiredDesktop, 1)) {
+                    if (!adaptive->negotiatedSize().isEmpty()) negotiatedSize = adaptive->negotiatedSize();
+                    else negotiatedSize = desiredDesktop;
+                }
+                QString resumeErr;
+                if (!startTerminalMedia(&media, host, snap, negotiatedSize.width(), negotiatedSize.height(),
+                                        fpsCap, options.enableAudio, true, &resumeErr)) {
+                    if (error) *error = resumeErr;
+                    exitCode = 1;
+                    break;
+                }
+                sink.connected.store(true);
+            }
+        }
+    }
+
+    inputParser.releaseAll();
+    sink.connected.store(false);
+    stopRender.store(true);
+    media.mailbox.cv.notify_all();
+    if (renderThread.joinable()) renderThread.join();
+
+    stopTerminalMedia();
+    renderer.cleanup();
+    if (!takenOver && media.terminatedCode.load() == 0) {
+        quitTerminalApp(host, snap);
+    }
+    if (adaptive) {
+        adaptive->release();
+        adaptive.reset();
+    }
+    tty.leaveRawMode();
+    if (options.enableAudio) SDL_QuitSubSystem(SDL_INIT_AUDIO);
+
+    if (media.terminatedCode.load() != 0 && error && error->isEmpty()) {
+        *error = QStringLiteral("Remote session ended (code %1).").arg(media.terminatedCode.load());
+    }
+    return exitCode;
+}
+
+} // namespace DeskPortTerm

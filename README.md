@@ -181,6 +181,40 @@ or a network tunnel.
 and fullscreen. See the [browser guide](docs/BROWSER_ACCESS.md) for capabilities
 and acceptance limits. This connects to the DeskPort host.
 
+### Terminal quick connect (SSH key & zero-install launcher)
+
+From any DeskPort desktop host (macOS, Linux, or Windows), generate a
+single-use, five-minute connect key over SSH or a local terminal:
+
+```sh
+deskport key
+```
+
+Then open the remote desktop directly inside your local terminal (or add
+`--window` for a native DeskPort GUI window). Only the host needs a full
+DeskPort installation — a client without DeskPort installed can pull a
+SHA-256-verified binary automatically via the launcher script:
+
+```sh
+# If DeskPort is already installed locally:
+deskport connect dpk1.<KEY>
+ssh user@host deskport key --raw | deskport connect -
+
+# Zero-install on macOS (arm64) & Linux (x86_64):
+curl -fsSL https://keithxc.github.io/deskport/connect.sh | sh -s -- dpk1.<KEY>
+```
+
+```powershell
+# Zero-install on Windows (x64 PowerShell):
+& ([scriptblock]::Create((irm https://keithxc.github.io/deskport/connect.ps1))) dpk1.<KEY>
+```
+
+Terminal mode auto-selects Kitty Graphics (shared memory or compressed direct),
+Sixel, or 24-bit Unicode half-blocks, forwards mouse and keyboard input, resizes
+the remote virtual display with your terminal, and exits cleanly with
+`Ctrl+] Ctrl+]`. See [CLI & terminal connect docs](docs/CLI.md#terminal-remote-desktop-deskport-key-and-deskport-connect)
+(available in source builds; included in the next desktop release after 2.9.3).
+
 <details>
 <summary>Historical desktop release notes and verification</summary>
 

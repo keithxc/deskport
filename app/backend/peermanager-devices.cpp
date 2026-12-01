@@ -161,3 +161,61 @@ void PeerManager::beginRevocation(const QString& fp) {
     m_Host->updatePeerTrust(trustId(fp), QString(), QSslCertificate(), true);
     emit changed();
 }
+
+QJsonObject PeerManager::mergedPeerEntry(const QString& fp, const QJsonObject& incoming) const {
+    if (incoming.value("role").toString() == QStringLiteral("client")) {
+        const QJsonObject existing = m_Peers.value(fp).toObject();
+        if (!existing.isEmpty() && existing.value("role").toString() != QStringLiteral("client") &&
+            !existing.value("hostId").toString().isEmpty()) {
+            QJsonObject preserved = existing;
+            if (incoming.value("granted").toBool()) preserved["granted"] = true;
+            if (incoming.value("ready").toBool()) preserved["ready"] = true;
+            return preserved;
+        }
+    }
+    return incoming;
+}
+
+bool PeerManager::importBoundPeer(const QString& fp, const QJsonObject& incoming) {
+    if (!m_Healthy || busy() || fp.size() != 64) return false;
+    const QString hostId = incoming.value("hostId").toString();
+    const QSslCertificate hostCert(incoming.value("hostCert").toString().toUtf8());
+    const QSslCertificate clientCert(incoming.value("clientCert").toString().toUtf8());
+    const int hostPort = incoming.value("hostPort").toInt();
+    const int bindingPort = incoming.value("bindingPort").toInt();
+    if (QUuid(hostId).isNull() || hostCert.isNull() || clientCert.isNull() ||
+        fingerprint(clientCert) != fp || hostPort < 1024 || hostPort > 65514 ||
+        bindingPort < 1 || bindingPort > 65535 || incoming.value("address").toString().isEmpty()) {
+        return false;
+    }
+    // Never overwrite a differently pinned saved record for the same hostId.
+    for (auto it = m_Peers.constBegin(); it != m_Peers.constEnd(); ++it) {
+        if (it.value().toObject().value("hostId").toString().compare(hostId, Qt::CaseInsensitive) == 0 &&
+            it.key() != fp) {
+            return false;
+        }
+    }
+    QJsonObject merged = incoming;
+    const QJsonObject previous = m_Peers.value(fp).toObject();
+    if (!previous.isEmpty()) {
+        const QString prevHostId = previous.value("hostId").toString();
+        if (!prevHostId.isEmpty() && prevHostId.compare(hostId, Qt::CaseInsensitive) != 0) return false;
+        if (previous.value("customName").toBool()) {
+            merged["name"] = previous["name"];
+            merged["customName"] = true;
+        }
+        QStringList addrs = peerAddresses(incoming);
+        for (const QString& oldAddr : peerAddresses(previous)) {
+            if (!addrs.contains(oldAddr, Qt::CaseInsensitive)) addrs.append(oldAddr);
+        }
+        setPeerAddresses(merged, addrs);
+    }
+    merged["ready"] = true;
+    merged["granted"] = true;
+    const auto old = m_Peers;
+    m_Peers[fp] = merged;
+    if (!save()) { m_Peers = old; return false; }
+    emit changed();
+    emit peerBound(merged.toVariantMap(), true);
+    return true;
+}

@@ -37,10 +37,13 @@ HEADERS += backend/browsergateway.h backend/browserhost.h
 RESOURCES += browser/browser.qrc
 # Browser JavaScript is delivered verbatim to WebKit/Chromium, not to QML.
 QTQUICK_COMPILER_SKIPPED_RESOURCES += browser/browser.qrc
-SOURCES += cli/hostcontrol.cpp cli/hostsetup.cpp cli/hostdaemon.cpp
+SOURCES += cli/hostcontrol.cpp cli/hostsetup.cpp cli/hostdaemon.cpp cli/connectkey.cpp cli/inviteclient.cpp cli/connectcommand.cpp
+SOURCES += terminal/ttyplatform.cpp terminal/termrenderer.cpp terminal/terminput.cpp terminal/termmedia.cpp terminal/termsession.cpp
 SOURCES += ../third_party/qrcodegen/qrcodegen.cpp
 HEADERS += ../third_party/qrcodegen/qrcodegen.hpp cli/terminalqr.h backend/pairinginvite.h
-HEADERS += cli/hostcontrol.h cli/hostsetup.h cli/hostdaemon.h
+HEADERS += cli/hostcontrol.h cli/hostsetup.h cli/hostdaemon.h cli/controlclient.h cli/connectkey.h cli/inviteclient.h cli/connectcommand.h
+HEADERS += terminal/ttyplatform.h terminal/termrenderer.h terminal/terminput.h terminal/termmedia.h terminal/termsession.h
+unix:!macx: LIBS += -lrt
 HEADERS += backend/windowframe.h backend/multisessions.h backend/sessionworker.h backend/trafficbudget.h backend/trafficaccount.h
 SOURCES += backend/diagnostics.cpp
 HEADERS += backend/diagnostics.h

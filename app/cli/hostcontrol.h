@@ -38,6 +38,9 @@ public:
         m_BrowserAuthenticator = std::move(uri); m_ResetBrowserCode = std::move(reset);
     }
     void setStatusExtension(std::function<QJsonObject()> status) { m_StatusExtension = std::move(status); }
+    void setWindowOpener(std::function<bool(const QString&, const QString&, const QString&)> opener) {
+        m_OpenWindow = std::move(opener);
+    }
 private:
     void acceptConnections();
     void dispatch(QObject* request, const QStringList& arguments);
@@ -56,6 +59,7 @@ private:
     std::function<QString()> m_BrowserAuthenticator;
     std::function<bool()> m_ResetBrowserCode;
     std::function<QJsonObject()> m_StatusExtension;
+    std::function<bool(const QString&, const QString&, const QString&)> m_OpenWindow;
 };
 
 }

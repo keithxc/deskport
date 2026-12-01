@@ -56,8 +56,9 @@ with tempfile.TemporaryDirectory(prefix="deskport-cli-") as temporary:
     command("--version")
     assert "host run" in command("--help")
     command("host", "run", "--help")
-    for verb in ("status", "sharing", "devices", "config", "web", "doctor", "service"):
+    for verb in ("key", "connect", "status", "sharing", "devices", "config", "web", "doctor", "service"):
         command(verb, "--help")
+    command("connect", "--bind-only", "not-a-valid-key", code=2)
     assert not json.loads(command("status", "--json", code=1))["ok"]
     assert not list((work / "config").rglob("*.conf")), "Read-only commands created settings"
     assert not list((work / "data").rglob("*.pem")), "Read-only commands created credentials"
@@ -114,6 +115,12 @@ with tempfile.TemporaryDirectory(prefix="deskport-cli-") as temporary:
             assert json.loads(command("config", "set", "name", "CLI fixture", "--json"))["ok"]
             assert json.loads(command("config", "get", "--json"))["data"]["name"] == "CLI fixture"
             assert json.loads(command("devices", "list", "--json"))["data"]["devices"] == []
+            key_resp = json.loads(command("key", "--address", "127.0.0.1", "--json"))["data"]
+            assert key_resp["connectKey"].startswith("dpk1.") and key_resp["entry"] == f"127.0.0.1:{binding_port}"
+            assert key_resp["command"] == f'deskport connect {key_resp["connectKey"]}'
+            raw_key = command("key", "--address", "127.0.0.1", "--raw").strip()
+            assert raw_key.startswith("dpk1.") and "\n" not in raw_key and " " not in raw_key
+            assert json.loads(command("devices", "revoke-invite", "--json"))["data"]["revoked"] is True
             assert not json.loads(command("devices", "pending", "--json"))["data"]["requestId"]
             assert not json.loads(command("devices", "approve", "stale", "--json", code=1))["ok"]
             command("config", "set", "port", "22", "--json", code=2)

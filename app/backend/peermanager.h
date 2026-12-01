@@ -42,6 +42,7 @@ public:
     QJsonObject sessionPeer(const QString& hostId) const;
     QJsonObject createInvitation(const QString& address, int lifetimeSeconds = 300);
     bool revokeInvitation();
+    bool importBoundPeer(const QString& fingerprint, const QJsonObject& peer);
     void setSeamlessAvailable(bool available);
     Q_INVOKABLE bool setConnectionPort(int port);
     Q_INVOKABLE void request(const QString& address);
@@ -81,6 +82,7 @@ private:
     void grant(Link* link);
     void granted(bool success);
     void finish(Link* link);
+    QJsonObject mergedPeerEntry(const QString& fp, const QJsonObject& incoming) const;
     QJsonObject metadata() const;
     bool save();
     bool consumeInvitation(const QJsonValue& token);

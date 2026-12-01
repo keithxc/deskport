@@ -1,5 +1,7 @@
 #include "../backend/inputtestprofile.h"
 #include "hostcontrol.h"
+#include "connectkey.h"
+#include "controlclient.h"
 #include "backend/hostmanager.h"
 #include "backend/peermanager.h"
 #include "backend/pairinginvite.h"
@@ -32,7 +34,6 @@ namespace {
 constexpr int MaxRequest = 8192;
 constexpr int MaxResponse = 1024 * 1024;
 constexpr int OperationTimeout = 65000;
-constexpr int ClientTimeout = OperationTimeout + 5000;
 
 bool privateEndpoint(const QString& name, bool create) {
 #ifdef Q_OS_UNIX
@@ -66,6 +67,15 @@ QString validate(const QStringList& args) {
         args == QStringList{"web", "reset-code"}) return {};
     if (args.size() == 3 && args[0] == "web" && args[1] == "remove" &&
         !args[2].isEmpty() && args[2].size() <= 128) return {};
+    if (args.size() == 3 && args[0] == "key" && args[1] == "--address") {
+        if (!PairingInvite::entry(args[2], 48991).isEmpty()) return {};
+        return QStringLiteral("Use --address HOST[:PORT] or [IPv6]:PORT with a reachable connection entry.");
+    }
+    if (args.size() == 2 && args[0] == "import-peer" && !args[1].isEmpty() && args[1].size() <= MaxRequest - 128)
+        return {};
+    if (args.size() == 4 && args[0] == "open-window" && !args[1].isEmpty() && args[1].size() <= 128 &&
+        !args[2].isEmpty() && args[2].size() <= 128 && !args[3].isEmpty() && args[3].size() <= 320)
+        return {};
     if (args.size() == 4 && args[0] == "devices" && args[1] == "invite" && args[2] == "--address") {
         if (!PairingInvite::entry(args[3], 48991).isEmpty()) return {};
         return QStringLiteral("Use --address HOST[:PORT] or [IPv6]:PORT with a reachable connection entry.");
@@ -191,6 +201,14 @@ void printHuman(const QJsonObject& result) {
                   "your authenticator app again with 'deskport web authenticator'.\n";
         return;
     }
+    if (data.contains("connectKey")) {
+        output << "Connect key (single-use, expires "
+               << QDateTime::fromSecsSinceEpoch(qint64(data["expiresAt"].toDouble())).toUTC().toString(Qt::ISODate)
+               << "):\n" << data["connectKey"].toString() << "\n\n";
+        output << "Run on another computer:\n  " << data["command"].toString() << "\n";
+        output << "This key grants one client access. Do not paste it into logs or public chats.\n";
+        return;
+    }
     if (data.contains("uri")) {
         int columns = 0;
         const auto qr = terminalQr(data["uri"].toString(), &columns);
@@ -224,9 +242,10 @@ void printHuman(const QJsonObject& result) {
         if (data.isEmpty()) output << "Done.\n";
     }
 }
-int printResult(const QJsonObject& result, bool json, int errorCode = 1) {
+int printResult(const QJsonObject& result, bool json, bool rawKey = false, int errorCode = 1) {
     if (json) QTextStream(stdout) << QJsonDocument(result).toJson(QJsonDocument::Compact) << '\n';
     else if (!result["ok"].toBool()) QTextStream(stderr) << printable(result["error"].toString()) << '\n';
+    else if (rawKey) QTextStream(stdout) << result["data"].toObject()["connectKey"].toString() << '\n';
     else printHuman(result);
     return result["ok"].toBool() ? 0 : errorCode;
 }
@@ -234,6 +253,8 @@ int printResult(const QJsonObject& result, bool json, int errorCode = 1) {
 
 const char* helpText() {
     return "Local SSH control (the DeskPort GUI or daemon must already be running):\n"
+           "  deskport key [--address HOST[:PORT]] [--raw] [--json]\n"
+           "  deskport connect [KEY | - | HOST] [--window] [--renderer MODE] [--fps N] [--no-audio]\n"
            "  deskport status [--json]\n"
            "  deskport sharing start|stop [--json]\n"
            "  deskport web info [--json]\n"
@@ -251,61 +272,53 @@ const char* helpText() {
            "  deskport config set port PORT [--json]\n"
            "Use the same OS user and configuration as the running instance.\n"
            "Approve/reject requires the exact request ID shown by devices pending.\n"
-           "An invitation expires after five minutes and is consumed only on client confirmation.\n"
+           "An invitation or connect key expires after five minutes and is consumed once.\n"
            "The connection port accepts 1024..65535; stop sharing before renaming.\n";
 }
 bool isControlCommand(const QStringList& arguments) {
-    return arguments.size() > 1 && QStringList{"status", "sharing", "devices", "config", "web"}.contains(arguments[1]);
+    return arguments.size() > 1 && QStringList{"key", "status", "sharing", "devices", "config", "web"}.contains(arguments[1]);
 }
 QString socketName(const QString& directory) {
-    const auto path = directory.isEmpty() ? (InputTestProfile::root().isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) : InputTestProfile::root()) : directory;
-    const auto hash = QString::fromLatin1(QCryptographicHash::hash(QDir(path).absolutePath().toUtf8(), QCryptographicHash::Sha256).toHex().left(32));
-#ifdef Q_OS_UNIX
-    // Keep below sockaddr_un's macOS limit even for very long config paths.
-    // /tmp is stable across GUI and SSH sessions with different TMPDIR values.
-    return QString("/tmp/deskport-control-%1-%2/control.sock").arg(qulonglong(::getuid())).arg(hash);
-#else
-    return "deskport-control-" + hash;
-#endif
+    return controlSocketName(directory);
 }
 int runControlCommand(const QStringList& arguments) {
     auto args = arguments.mid(1);
     const bool json = args.removeAll("--json") > 0;
+    const bool raw = args.removeAll("--raw") > 0;
     if (args.contains("--help") || args.contains("-h") || args == QStringList{"help"}) {
         QTextStream(stdout) << helpText();
         return 0;
     }
-    const auto error = validate(args);
-    if (!error.isEmpty()) return printResult(failure("usage", error), json, 2);
-    QJsonArray values;
-    for (const auto& value : args) values.append(value);
-    const auto frame = QJsonDocument(QJsonObject{{"version", 1}, {"args", values}}).toJson(QJsonDocument::Compact) + '\n';
-    if (frame.size() > MaxRequest) return printResult(failure("usage", "Command exceeds the local control limit."), json, 2);
-    QLocalSocket socket;
-    socket.setReadBufferSize(MaxResponse + 1);
-    const auto name = socketName();
-    if (!privateEndpoint(name, false))
-        return printResult(failure("unavailable", "DeskPort has no secure local endpoint for this user and configuration. Start the GUI or configured daemon first."), json);
-    socket.connectToServer(name);
-    if (!socket.waitForConnected(2000))
-        return printResult(failure("unavailable", "DeskPort is not running for this user and configuration. Start the GUI or configured daemon first."), json);
-    if (socket.write(frame) != frame.size() || (socket.bytesToWrite() && !socket.waitForBytesWritten(2000)))
-        return printResult(failure("transport", "Could not send the command to DeskPort."), json);
-    QElapsedTimer deadline;
-    deadline.start();
-    while (!socket.canReadLine() && socket.bytesAvailable() <= MaxResponse && deadline.elapsed() < ClientTimeout) {
-        if (socket.state() == QLocalSocket::UnconnectedState) break;
-        socket.waitForReadyRead(qMin(1000, ClientTimeout - int(deadline.elapsed())));
+    if (raw && (json || args.value(0) != QStringLiteral("key")))
+        return printResult(failure("usage", "--raw is supported only with `deskport key` (without --json)."), json, false, 2);
+    if (args == QStringList{"key"}) {
+        const QString detected = detectDefaultConnectAddress();
+        if (detected.isEmpty())
+            return printResult(failure("usage", "Could not detect a reachable SSH, Tailscale, or LAN address. Pass --address HOST[:PORT]."), json, false, 2);
+        args << QStringLiteral("--address") << detected;
     }
-    if (socket.bytesAvailable() > MaxResponse)
-        return printResult(failure("protocol", "DeskPort returned an oversized response."), json);
-    if (!socket.canReadLine())
-        return printResult(failure("timeout", "DeskPort did not complete the command; inspect status before retrying."), json);
-    QJsonParseError parseError;
-    const auto result = QJsonDocument::fromJson(socket.readLine(MaxResponse + 1), &parseError).object();
-    if (parseError.error != QJsonParseError::NoError || result["version"].toInt() != 1 || !result["ok"].isBool())
-        return printResult(failure("protocol", "DeskPort returned an invalid control response."), json);
-    return printResult(result, json);
+    const auto error = validate(args);
+    if (!error.isEmpty()) return printResult(failure("usage", error), json, false, 2);
+    QJsonObject result;
+    sendControlRequest(args, &result);
+    if (!result["ok"].toBool() && result["code"].toString() == QStringLiteral("usage") &&
+        args.size() == 3 && args[0] == QStringLiteral("key") && args[1] == QStringLiteral("--address")) {
+        QJsonObject fallback;
+        if (sendControlRequest({QStringLiteral("devices"), QStringLiteral("invite"),
+                                QStringLiteral("--address"), args[2]}, &fallback) &&
+            fallback["ok"].toBool()) {
+            auto data = fallback["data"].toObject();
+            const ConnectKey parsed = connectKeyFromInvitation(data);
+            const QString compact = encodeConnectKey(parsed);
+            if (!compact.isEmpty()) {
+                data["connectKey"] = compact;
+                data["command"] = QStringLiteral("deskport connect ") + compact;
+                fallback["data"] = data;
+                result = fallback;
+            }
+        }
+    }
+    return printResult(result, json, raw);
 }
 
 ControlServer::ControlServer(HostManager* host, PeerManager* peers, QObject* parent,
@@ -430,6 +443,29 @@ void ControlServer::dispatch(QObject* context, const QStringList& args) {
     }
     if (args == QStringList{"devices", "revoke-invite"}) {
         request->finish(success({{"revoked", m_Peers->revokeInvitation()}})); return;
+    }
+    if (args.size() == 3 && args[0] == "key" && args[1] == "--address") {
+        auto invitation = m_Peers->createInvitation(args[2]);
+        if (invitation.isEmpty()) { request->finish(failure("invite-failed", m_Peers->status())); return; }
+        const ConnectKey parsed = connectKeyFromInvitation(invitation);
+        const QString compact = encodeConnectKey(parsed);
+        if (compact.isEmpty()) { request->finish(failure("invite-failed", "Could not encode the connect key.")); return; }
+        invitation["connectKey"] = compact;
+        invitation["command"] = QStringLiteral("deskport connect ") + compact;
+        request->finish(success(invitation)); return;
+    }
+    if (args.size() == 2 && args[0] == "import-peer") {
+        const auto doc = QJsonDocument::fromJson(args[1].toUtf8());
+        const auto obj = doc.object();
+        const bool ok = doc.isObject() && m_Peers->importBoundPeer(obj["fingerprint"].toString(), obj["peer"].toObject());
+        request->finish(ok ? success({{"imported", true}}) : failure("import-failed", "Could not save the bound device in the running DeskPort instance."));
+        return;
+    }
+    if (args.size() == 4 && args[0] == "open-window") {
+        if (!m_OpenWindow) { request->finish(failure("unavailable", "Window presentation is unavailable in this headless host.")); return; }
+        const bool ok = m_OpenWindow(args[1], args[2], args[3]);
+        request->finish(ok ? success({{"opened", true}}) : failure("open-failed", "Could not open a native window for this device."));
+        return;
     }
     if (args.size() == 4 && args[0] == "devices" && args[1] == "invite") {
         const auto invitation = m_Peers->createInvitation(args[3]);

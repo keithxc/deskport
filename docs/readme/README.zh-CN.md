@@ -159,6 +159,32 @@ DeskPort 不提供账号服务、托管桌面、中继
 **浏览器访问：** DeskPort 桌面主机提供 HTTPS 远程桌面，支持 30 秒登录码、可选的七天浏览器配对、
 自适应尺寸和全屏。功能与验收限制见[浏览器使用指南](../BROWSER_ACCESS.md)。浏览器连接的也是 DeskPort 主机。
 
+### 终端直连（SSH 密钥与零安装启动脚本）
+
+在任意已安装并开启共享的 DeskPort 桌面主机（macOS、Linux、Windows）上，通过 SSH 或本地终端生成 5 分钟有效的单次连接密钥：
+
+```sh
+deskport key
+```
+
+随后即可在另一台电脑的终端中直接打开远程桌面（追加 `--window` 可改用原生 GUI 窗口）。**只需被控端（Host）安装完整 DeskPort**，客户端若未安装，可直接通过 `curl` / PowerShell 脚本自动拉取经 SHA-256 校验的客户端并连接：
+
+```sh
+# 本地已安装 DeskPort 时：
+deskport connect dpk1.<KEY>
+ssh user@host deskport key --raw | deskport connect -
+
+# macOS (arm64) 与 Linux (x86_64) 零安装直连：
+curl -fsSL https://keithxc.github.io/deskport/connect.sh | sh -s -- dpk1.<KEY>
+```
+
+```powershell
+# Windows (x64 PowerShell) 零安装直连：
+& ([scriptblock]::Create((irm https://keithxc.github.io/deskport/connect.ps1))) dpk1.<KEY>
+```
+
+终端模式会自动协商 Kitty Graphics（共享内存 / 压缩直传）、Sixel 或 24-bit 真彩半块字符渲染，转发键鼠输入、跟随终端缩放调整虚拟屏，按 `Ctrl+] Ctrl+]` 退出并完整恢复终端状态。详见 [CLI 与终端直连文档](../CLI.md#terminal-remote-desktop-deskport-key-and-deskport-connect)（当前源码已实现，将随 2.9.3 之后的桌面发布版提供）。
+
 **历史版本：** 原始变更、测试身份与限制保留在各自的发行说明中：
 [2.9.2](../releases/RELEASE_2.9.2.md)、[2.9.1](../releases/RELEASE_2.9.1.md)、[2.9.0](../releases/RELEASE_2.9.0.md)、[0.7.8](../releases/RELEASE_0.7.8.md)、[0.7.3](../releases/RELEASE_0.7.3.md)、
 [0.7.2](../releases/RELEASE_0.7.2.md)、[0.7.2-rc.1](../releases/RELEASE_0.7.2-rc.1.md)、

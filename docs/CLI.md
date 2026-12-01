@@ -67,6 +67,77 @@ Their exit codes are `0` for success, `1` for an unavailable/rejected/failed
 operation, and `2` for invalid arguments. The setup diagnostic JSON schema below
 is separate because it reports multiple prerequisite checks.
 
+## Terminal remote desktop (`deskport key` and `deskport connect`)
+
+On any desktop host running DeskPort (Linux, macOS, or Windows), generate a
+single-use, five-minute connect key from SSH or a local shell:
+
+```sh
+deskport key
+deskport key --address 192.168.1.20:48991
+deskport key --raw
+```
+
+When `--address` is omitted, `deskport key` checks `$SSH_CONNECTION` (the server
+IP reached by the active SSH session), then any Tailscale/Headscale address,
+then a private LAN IPv4 address. It never guesses a public/NAT IP.
+
+On another computer (macOS, Linux, or Windows), connect directly from a terminal:
+
+```sh
+deskport connect dpk1.<...>
+ssh myhost deskport key --raw | deskport connect -
+deskport connect my-saved-host
+deskport connect --window dpk1.<...>
+```
+
+By default, `deskport connect` renders the remote desktop inside the current
+terminal emulator (auto-selecting Kitty Graphics POSIX shared memory, Kitty
+Graphics compressed direct transfer, Sixel, or 24-bit Unicode half-blocks),
+forwards pixel-accurate SGR mouse and Kitty/VT keyboard input, plays Opus audio
+unless `--no-audio` is passed, and dynamically resizes the remote virtual
+display when the terminal resizes (`--no-resize` disables resizing). Press
+`Ctrl+] Ctrl+]` (or `Ctrl+] q`) to disconnect; focus loss and exit always
+release all remote keys and mouse buttons. Pass `--window` to open a native
+DeskPort GUI window instead.
+
+- **Linux**: `deskport` is on `PATH` in Nix and native packages.
+- **macOS**: invoke `/Applications/DeskPort.app/Contents/MacOS/DeskPort`, or
+  symlink it to `/usr/local/bin/deskport`.
+- **Windows**: invoke `<install-dir>\bin\deskport.exe` (console launcher that
+  blocks synchronously and forwards stdio/VT handles for PowerShell, cmd,
+  Windows Terminal, WezTerm, and OpenSSH), or add `<install-dir>\bin` to `PATH`.
+
+### Zero-install client launcher (`connect.sh` / `connect.ps1`)
+
+Only the remote **host** needs a full DeskPort installation. On a fresh client
+machine without DeskPort installed, fetch and run the launcher script directly:
+
+- **macOS (arm64) & Linux (x86_64):**
+  ```sh
+  curl -fsSL https://keithxc.github.io/deskport/connect.sh | sh -s -- dpk1.<...>
+  ```
+  Or in one command over SSH:
+  ```sh
+  KEY=$(ssh user@host deskport key --raw) && curl -fsSL https://keithxc.github.io/deskport/connect.sh | sh -s -- "$KEY"
+  ```
+- **Windows (x64 PowerShell):**
+  ```powershell
+  & ([scriptblock]::Create((irm https://keithxc.github.io/deskport/connect.ps1))) dpk1.<...>
+  ```
+  Or using an environment variable:
+  ```powershell
+  $env:DESKPORT_KEY = 'dpk1.<...>'; irm https://keithxc.github.io/deskport/connect.ps1 | iex
+  ```
+
+The launcher reuses an already-installed `deskport` binary when present, or
+downloads the matching release package, verifies its SHA-256 digest against the
+release `SHA256SUMS.txt` before extracting, caches it under the user's local
+cache directory, and launches `deskport connect` with all forwarded options
+(`--window`, `--renderer`, `--fps`, `--no-audio`, `--no-resize`, `--takeover`,
+`-y`). Set `DESKPORT_VERSION`, `DESKPORT_DOWNLOAD_BASE_URL`, or `DESKPORT_BIN`
+to pin a version, mirror, or local binary.
+
 ## Invite a mobile client from SSH
 
 With the GUI or host supervisor running, create a short-lived invitation:

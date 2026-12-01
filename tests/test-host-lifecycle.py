@@ -216,7 +216,7 @@ else:
     extra_sources = f'"{root}/app/backend/peermanager.cpp" "{root}/app/backend/peermanager-session.cpp" "{root}/app/backend/peermanager-devices.cpp" "{root}/app/backend/adaptivedisplay.cpp"' if binding else ""
     extra_headers = f'"{root}/app/backend/peermanager.h"' if binding else ""
     if "--cli" in sys.argv:
-        extra_sources += f' "{root}/app/cli/hostcontrol.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp" "{root}/app/backend/seamlesshostmanager.cpp"'
+        extra_sources += f' "{root}/app/cli/hostcontrol.cpp" "{root}/app/cli/connectkey.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp" "{root}/app/backend/seamlesshostmanager.cpp"'
         extra_headers += f' "{root}/app/backend/seamlesshostmanager.h"'
     if "--ui" in sys.argv:
         extra_sources += f' "{root}/app/gui/hostlayout.cpp" "{root}/app/gui/manual.cpp" "{root}/app/backend/trafficbudget.cpp"'

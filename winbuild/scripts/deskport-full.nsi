@@ -76,6 +76,7 @@ FunctionEnd
 ; direct the user to Windows Security instead of weakening protection.
 Function VerifyPayload
   IfFileExists "$INSTDIR\DeskPort.exe" +1 payloadMissing
+  IfFileExists "$INSTDIR\bin\deskport.exe" +1 payloadMissing
   IfFileExists "$INSTDIR\deskport-maintenance.exe" +1 payloadMissing
   IfFileExists "$INSTDIR\deskport-driver-setup.exe" +1 payloadMissing
   IfFileExists "$INSTDIR\host\deskport-host.exe" +1 payloadMissing
@@ -294,6 +295,7 @@ Section "Uninstall"
   Delete "$INSTDIR\deskport-driver-setup.exe"
   RMDir /r "$INSTDIR\host"
   RMDir /r "$INSTDIR\driver"
+  RMDir /r "$INSTDIR\bin"
   Delete "$DESKTOP\${APPNAME}.lnk"
   Delete "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk"
   Delete "$SMPROGRAMS\${APPNAME}\Uninstall ${APPNAME}.lnk"

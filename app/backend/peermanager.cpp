@@ -1014,7 +1014,7 @@ void PeerManager::granted(bool success) {
     if (!success) { fail(link, tr("Host authorization could not be saved. Binding is incomplete.")); return; }
     link->localReady = true;
     link->peer["granted"] = true;
-    m_Peers[link->fingerprint] = link->peer;
+    m_Peers[link->fingerprint] = mergedPeerEntry(link->fingerprint, link->peer);
     if (!save()) { fail(link, tr("Access was approved but device metadata could not be saved. Binding is incomplete.")); return; }
     if (!m_SeamlessHost && !m_Host->running()) m_Host->start(2560, 1440);
     link->hostReadyRequired = !m_ClientOnly && !m_SeamlessHost &&
@@ -1039,7 +1039,7 @@ void PeerManager::finish(Link* link) {
         (link->hostReadyRequired && !link->hostReadySent)) return;
     link->peer["ready"] = true; link->peer["granted"] = true;
     const auto previous = m_Peers;
-    m_Peers[link->fingerprint] = link->peer;
+    m_Peers[link->fingerprint] = mergedPeerEntry(link->fingerprint, link->peer);
     if (!save()) {
         m_Peers = previous;
         fail(link, tr("Could not persist completed binding")); return;
