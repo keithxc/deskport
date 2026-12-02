@@ -84,7 +84,7 @@
 
 | 平台 | 角色 | 發布狀態 | 下載 |
 | --- | --- | --- | --- |
-| macOS Apple Silicon，macOS 26+ | 檢視端 + 主機端 + 原生虛擬顯示器 | **2.9.3 正式版**；須完成 Developer ID 簽署與 Apple 公證 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon，macOS 26+ | 檢視端 + 主機端 + 原生虛擬顯示器 | **2.9.3 正式版**；須完成 Developer ID 簽署與 Apple 公證 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | 檢視端 + 主機端；符合條件的 KWin、Mutter 與 Hyprland 主機支援自動調整的虛擬工作區 | **2.9.3 正式版**：DEB、RPM、Arch、AppImage、可攜式封存檔與 Nix | [發布頁面](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [安裝指南](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | 僅檢視端 | **2.9.3 正式版**，Freedesktop Platform 25.08 | [發布頁面](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad，iOS/iPadOS 15+ | 僅用戶端 | 已在 App Store 上架；較新的版本另於 TestFlight 測試 | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -105,7 +105,7 @@ AppImage 與可攜版會在開始分享時自動註冊目前顯示輔助程式�
 
 ## 安裝
 
-**macOS：** 開啟[DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)，
+**macOS：** 可透過 Homebrew Cask 一鍵安裝（`brew install --cask keithxc/tap/deskport`，同步安裝 `DeskPort.app` 與 `deskport` CLI），或開啟[DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)，
 把 DeskPort 拖進「應用程式」後開啟。若要使用主機端功能，請授予「螢幕錄製」與
 「輔助使用」權限。不需要 Nix 或 Homebrew。
 

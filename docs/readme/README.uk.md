@@ -90,7 +90,7 @@
 
 | Платформа | Роль | Стан випуску | Завантаження |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Переглядач + хост + нативний віртуальний дисплей | **2.9.3 стабільна**; потрібні підпис Developer ID і нотаризація Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Переглядач + хост + нативний віртуальний дисплей | **2.9.3 стабільна**; потрібні підпис Developer ID і нотаризація Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Переглядач + хост; адаптивний простір на придатних хостах KWin, Mutter і Hyprland | **2.9.3 стабільна**: DEB, RPM, Arch, AppImage, портативний архів і Nix | [Випуск](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [посібник зі встановлення](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Лише переглядач | **2.9.3 стабільна**, Freedesktop Platform 25.08 | [Випуск](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Лише клієнт | App Store; новіші збірки окремо тестуються в TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -113,7 +113,7 @@ AppImage і портативні збірки автоматично реєст�
 
 ## Встановлення
 
-**macOS:** відкрийте [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Установіть через Homebrew Cask (`brew install --cask keithxc/tap/deskport`, включно з CLI `deskport`) або відкрийте [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 перетягніть DeskPort у «Програми» й запустіть. Для функцій хоста надайте дозволи «Запис екрана» та
 «Універсальний доступ». Nix і Homebrew не потрібні.
 

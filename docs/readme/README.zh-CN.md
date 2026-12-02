@@ -96,7 +96,7 @@ macOS 客户端连接到一台 Windows 11 专业版测试机，显示 Windows「
 
 | 平台 | 角色 | 发布状态 | 下载 |
 | --- | --- | --- | --- |
-| macOS Apple Silicon，macOS 26+ | 查看端 + 主机端 + 原生虚拟显示器 | **2.9.3**；须完成 Developer ID 签名与 Apple 公证 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon，macOS 26+ | 查看端 + 主机端 + 原生虚拟显示器 | **2.9.3**；须完成 Developer ID 签名与 Apple 公证 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | 查看端 + 主机端；符合条件的 KWin、Mutter 和 Hyprland 主机支持自适应工作区 | **2.9.3**：DEB、RPM、Arch、AppImage、便携包与 Nix | [发布页](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [安装指南](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | 仅查看端 | **2.9.3**，Freedesktop Platform 25.08 | [发布页](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad，iOS/iPadOS 15+ | 仅客户端 | 已上架 App Store；较新的版本另在 TestFlight 测试 | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -130,7 +130,7 @@ AppImage 与便携版会在开始共享时自动注册当前显示助手的路�
 下载适合你平台的安装包。设备列表、连接控制与远程桌面共用一个常驻窗口。
 在「设置」中配置全局唤回快捷键。安装包检查及其范围见[发行说明](../releases/RELEASE_2.9.3.md)。
 
-**macOS：** 打开 [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)，
+**macOS：** 可通过 Homebrew Cask 一键安装（`brew install --cask keithxc/tap/deskport`，同步安装 `DeskPort.app` 与 `deskport` CLI），或打开 [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)，
 把 DeskPort 拖入「应用程序」后打开。如需使用主机端功能，请授予「屏幕录制」和
 「辅助功能」权限。无需 Nix 或 Homebrew。
 

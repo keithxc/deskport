@@ -90,7 +90,7 @@ De exacte macOS-pakketten van 2.9.0 zijn gecontroleerd op Developer ID, Apple-no
 
 | Platform | Rol | Releasestatus | Download |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Viewer + host + native virtueel scherm | **2.9.3 stabiel**; Developer ID-ondertekening en Apple-notarisatie vereist | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Viewer + host + native virtueel scherm | **2.9.3 stabiel**; Developer ID-ondertekening en Apple-notarisatie vereist | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Viewer + host; adaptieve werkruimte op geschikte KWin-, Mutter- en Hyprland-hosts | **2.9.3 stabiel**: DEB, RPM, Arch, AppImage, draagbaar archief en Nix | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [installatiegids](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Alleen viewer | **2.9.3 stabiel**, Freedesktop Platform 25.08 | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Alleen client | App Store; nieuwere builds apart getest in TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -112,7 +112,7 @@ Een brondefinitie of geslaagde compilatie alleen maakt een platform niet onderst
 
 ## Installatie
 
-**macOS:** open de [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Installeer via Homebrew Cask (`brew install --cask keithxc/tap/deskport`, incl. `deskport` CLI) of open de [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 sleep DeskPort naar Programma's en open het. Geef machtigingen voor Schermopname en
 Toegankelijkheid om hostfuncties te gebruiken. Nix en Homebrew zijn niet nodig.
 

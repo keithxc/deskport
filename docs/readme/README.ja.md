@@ -87,7 +87,7 @@
 
 | プラットフォーム | 役割 | リリース状況 | ダウンロード |
 | --- | --- | --- | --- |
-| macOS Apple Silicon、macOS 26+ | ビューア＋ホスト＋ネイティブ仮想ディスプレイ | **2.9.3 正式版**。Developer ID 署名と Apple 公証が必要 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon、macOS 26+ | ビューア＋ホスト＋ネイティブ仮想ディスプレイ | **2.9.3 正式版**。Developer ID 署名と Apple 公証が必要 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | ビューア＋ホスト。条件を満たす KWin・Mutter・Hyprland ホストではアダプティブな仮想ワークスペース | **2.9.3 正式版**：DEB、RPM、Arch、AppImage、ポータブルアーカイブ、Nix | [リリース](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [インストールガイド](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | ビューアのみ | **2.9.3 正式版**、Freedesktop Platform 25.08 | [リリース](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad、iOS/iPadOS 15+ | クライアントのみ | App Store で公開中。新しいビルドは TestFlight で別途テスト | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -109,7 +109,7 @@ AppImage とポータブル版は共有開始時に現在のディスプレイ�
 
 ## インストール
 
-**macOS：** [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) を開き、
+**macOS：** Homebrew Cask（`brew install --cask keithxc/tap/deskport`、`DeskPort.app` と `deskport` CLI を一括導入）でインストールするか、[DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) を開き、
 DeskPort を「アプリケーション」にドラッグして起動します。ホスト機能を使うには「画面収録」と
 「アクセシビリティ」の権限を許可してください。Nix や Homebrew は不要です。
 

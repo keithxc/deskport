@@ -90,7 +90,7 @@
 
 | प्लेटफ़ॉर्म | भूमिका | रिलीज़ स्थिति | डाउनलोड |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | व्यूअर + होस्ट + नेटिव वर्चुअल डिस्प्ले | **2.9.3 स्थिर**; Developer ID हस्ताक्षर और Apple नोटराइज़ेशन आवश्यक | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | व्यूअर + होस्ट + नेटिव वर्चुअल डिस्प्ले | **2.9.3 स्थिर**; Developer ID हस्ताक्षर और Apple नोटराइज़ेशन आवश्यक | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | व्यूअर + होस्ट; सक्षम KWin, Mutter और Hyprland होस्ट पर अनुकूली वर्कस्पेस | **2.9.3 स्थिर**: DEB, RPM, Arch, AppImage, पोर्टेबल आर्काइव और Nix | [रिलीज़](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [इंस्टॉलेशन गाइड](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | केवल व्यूअर | **2.9.3 स्थिर**, Freedesktop Platform 25.08 | [रिलीज़](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | केवल क्लाइंट | App Store; नए बिल्ड TestFlight में अलग से परखे जाते हैं | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -112,7 +112,7 @@
 
 ## इंस्टॉल करें
 
-**macOS:** [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) खोलें,
+**macOS:** Homebrew Cask (`brew install --cask keithxc/tap/deskport`, `deskport` CLI सहित) से इंस्टॉल करें या [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) खोलें,
 DeskPort को Applications में खींचें और खोलें। होस्ट सुविधाओं के लिए Screen Recording और Accessibility
 अनुमतियाँ दें। Nix और Homebrew की ज़रूरत नहीं है।
 

@@ -90,7 +90,7 @@ Dokładne pakiety macOS 2.9.0 przeszły kontrole Developer ID, notaryzacji Apple
 
 | Platforma | Rola | Stan wydania | Pobieranie |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Przeglądarka + host + natywny ekran wirtualny | **2.9.3 stabilna**; wymaga podpisu Developer ID i notaryzacji Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Przeglądarka + host + natywny ekran wirtualny | **2.9.3 stabilna**; wymaga podpisu Developer ID i notaryzacji Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Przeglądarka + host; adaptacyjna przestrzeń na obsługiwanych hostach KWin, Mutter i Hyprland | **2.9.3 stabilna**: DEB, RPM, Arch, AppImage, archiwum przenośne i Nix | [Wydanie](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [instrukcja instalacji](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Tylko przeglądarka | **2.9.3 stabilna**, Freedesktop Platform 25.08 | [Wydanie](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Tylko klient | App Store; nowsze kompilacje testowane osobno w TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -113,7 +113,7 @@ Sama definicja źródeł lub udana kompilacja nie czyni platformy obsługiwaną.
 
 ## Instalacja
 
-**macOS:** otwórz [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Zainstaluj przez Homebrew Cask (`brew install --cask keithxc/tap/deskport`, wraz z CLI `deskport`) lub otwórz [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 przeciągnij DeskPort do folderu Aplikacje i uruchom. Aby korzystać z funkcji hosta, nadaj uprawnienia
 Nagrywanie ekranu i Dostępność. Nix ani Homebrew nie są potrzebne.
 

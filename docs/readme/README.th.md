@@ -87,7 +87,7 @@
 
 | แพลตฟอร์ม | บทบาท | สถานะรุ่นเผยแพร่ | ดาวน์โหลด |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | ตัวแสดงผล + โฮสต์ + จอเสมือนแบบเนทีฟ | **2.9.3 เสถียร**; ต้องมีลายเซ็น Developer ID และการรับรองจาก Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | ตัวแสดงผล + โฮสต์ + จอเสมือนแบบเนทีฟ | **2.9.3 เสถียร**; ต้องมีลายเซ็น Developer ID และการรับรองจาก Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | ตัวแสดงผล + โฮสต์; พื้นที่ทำงานปรับขนาดได้บนโฮสต์ KWin, Mutter และ Hyprland ที่รองรับ | **2.9.3 เสถียร**: DEB, RPM, Arch, AppImage, ไฟล์พกพา และ Nix | [รุ่นเผยแพร่](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [คู่มือการติดตั้ง](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | ตัวแสดงผลเท่านั้น | **2.9.3 เสถียร**, Freedesktop Platform 25.08 | [รุ่นเผยแพร่](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | ไคลเอนต์เท่านั้น | App Store; รุ่นใหม่กว่าทดสอบแยกใน TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -107,7 +107,7 @@ AppImage มีรันไทม์ส่วนตัวสำหรับเ�
 
 ## การติดตั้ง
 
-**macOS:** เปิด [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)
+**macOS:** ติดตั้งผ่าน Homebrew Cask (`brew install --cask keithxc/tap/deskport` พร้อม `deskport` CLI) หรือ เปิด [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)
 ลาก DeskPort ไปที่ Applications แล้วเปิด ให้สิทธิ์ Screen Recording และ Accessibility เพื่อใช้ฟีเจอร์โฮสต์
 ไม่ต้องใช้ Nix หรือ Homebrew
 

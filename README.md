@@ -107,7 +107,7 @@ does not certify every feature on every GPU or OS session. For 2.9.3, see the
 
 | Platform | Role | Release status | Download |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Viewer + host + native virtual display | **2.9.3**; Developer ID signing and Apple notarization required | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Viewer + host + native virtual display | **2.9.3**; Developer ID signing and Apple notarization required | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Viewer + host; adaptive workspace on capable KWin, Mutter and Hyprland hosts | **2.9.3**: DEB, RPM, Arch, AppImage, portable archive and Nix | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [installation guide](docs/LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Viewer only | **2.9.3**, Freedesktop Platform 25.08 | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Client only | App Store; newer builds tested separately in TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -147,9 +147,12 @@ The device list, connection controls and remote desktop share one persistent
 window. Configure its global recall shortcut in Settings. See the
 [release notes](docs/releases/RELEASE_2.9.3.md) for package scope and verification records.
 
-**macOS:** Open the [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Install with Homebrew Cask (`brew install --cask keithxc/tap/deskport`,
+installs `DeskPort.app` and the `deskport` CLI) or open the
+[DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 drag DeskPort into Applications and open it. Grant Screen Recording and
-Accessibility permissions to use host features. Nix and Homebrew are not required.
+Accessibility permissions to use host features. Nix and Homebrew are not required
+for the direct DMG/ZIP download.
 
 **Linux:** Choose the [2.9.3 package](https://github.com/keithxc/deskport/releases/tag/v2.9.3)
 for your system and follow the [distribution-specific steps below](#linux-installation-by-distribution),

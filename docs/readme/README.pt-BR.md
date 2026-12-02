@@ -90,7 +90,7 @@ Os pacotes exatos do macOS 2.9.0 passaram pelas verificações Developer ID, not
 
 | Plataforma | Função | Status da versão | Download |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Visualizador + host + tela virtual nativa | **2.9.3 estável**; exige assinatura Developer ID e notarização da Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Visualizador + host + tela virtual nativa | **2.9.3 estável**; exige assinatura Developer ID e notarização da Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Visualizador + host; espaço de trabalho virtual adaptativo em hosts KWin, Mutter e Hyprland compatíveis | **2.9.3 estável**: DEB, RPM, Arch, AppImage, arquivo portátil e Nix | [Versão](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [guia de instalação](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Somente visualizador | **2.9.3 estável**, Freedesktop Platform 25.08 | [Versão](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Somente cliente | App Store; builds mais recentes testados separadamente no TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -113,7 +113,7 @@ Uma definição de código-fonte ou uma compilação bem-sucedida, por si só, n
 
 ## Instalação
 
-**macOS:** Abra o [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Instale via Homebrew Cask (`brew install --cask keithxc/tap/deskport`, inclui CLI `deskport`) ou Abra o [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 arraste o DeskPort para Aplicativos e abra-o. Conceda as permissões de Gravação de Tela e
 Acessibilidade para usar os recursos de host. Nix e Homebrew não são necessários.
 

@@ -26,8 +26,10 @@ the matching `CFBundleIconName`/`CFBundleIconFile` entries. Full Xcode 26+ is
 required, selected per command through `DEVELOPER_DIR`. See
 [Application icon](APP_ICON.md) for the shared vector source and regeneration.
 
-Public macOS packages target Apple Silicon and macOS 26 or newer. Download the
-current signed and notarized package from the [stable release page](https://github.com/keithxc/deskport/releases/latest).
+Public macOS packages target Apple Silicon and macOS 26 or newer. Install via
+Homebrew Cask (`brew install --cask keithxc/tap/deskport`, which installs
+`DeskPort.app` and the `deskport` CLI) or download the current signed and
+notarized package from the [stable release page](https://github.com/keithxc/deskport/releases/latest).
 Each release includes its SHA-256 checksums and verification report. The release
 workflow verifies nested Developer ID signatures, Apple acceptance, app/DMG
 stapled tickets and Gatekeeper after ZIP extraction. Package verification is

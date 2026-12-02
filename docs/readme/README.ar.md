@@ -89,7 +89,7 @@
 
 | المنصة | الدور | حالة الإصدار | التنزيل |
 | --- | --- | --- | --- |
-| macOS Apple Silicon، macOS 26+ | عارض + مضيف + شاشة افتراضية أصلية | **2.9.3 مستقر**; يلزم توقيع Developer ID وتوثيق Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon، macOS 26+ | عارض + مضيف + شاشة افتراضية أصلية | **2.9.3 مستقر**; يلزم توقيع Developer ID وتوثيق Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | عارض + مضيف؛ مساحة عمل تكيّفية على مضيفات KWin وMutter وHyprland المؤهلة | **2.9.3 مستقر**: DEB وRPM وArch وAppImage وأرشيف محمول وNix | [الإصدار](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [دليل التثبيت](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | عارض فقط | **2.9.3 مستقر**، Freedesktop Platform 25.08 | [الإصدار](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad، iOS/iPadOS 15+ | عميل فقط | App Store؛ تُختبر الإصدارات الأحدث بشكل منفصل في TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -110,7 +110,7 @@
 
 ## التثبيت
 
-**macOS:** افتح [ملف DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)،
+**macOS:** ثبّت عبر Homebrew Cask (`brew install --cask keithxc/tap/deskport`، يشمل أداة `deskport` CLI) أو افتح [ملف DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)،
 واسحب DeskPort إلى مجلد التطبيقات ثم افتحه. امنح أذونات تسجيل الشاشة وإمكانية الوصول لاستخدام ميزات
 المضيف. لا حاجة إلى Nix أو Homebrew.
 

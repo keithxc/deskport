@@ -88,7 +88,7 @@ Các gói macOS 2.9.0 chính xác đã vượt qua kiểm tra Developer ID, côn
 
 | Nền tảng | Vai trò | Trạng thái phát hành | Tải xuống |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Trình xem + máy chủ + màn hình ảo gốc | **2.9.3 ổn định**; yêu cầu chữ ký Developer ID và công chứng Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Trình xem + máy chủ + màn hình ảo gốc | **2.9.3 ổn định**; yêu cầu chữ ký Developer ID và công chứng Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Trình xem + máy chủ; không gian làm việc thích ứng trên máy chủ KWin, Mutter và Hyprland đủ điều kiện | **2.9.3 ổn định**: DEB, RPM, Arch, AppImage, gói di động và Nix | [Bản phát hành](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [hướng dẫn cài đặt](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Chỉ trình xem | **2.9.3 ổn định**, Freedesktop Platform 25.08 | [Bản phát hành](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Chỉ thiết bị khách | App Store; bản mới hơn được thử riêng trên TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -109,7 +109,7 @@ Chỉ có định nghĩa mã nguồn hoặc biên dịch thành công không có
 
 ## Cài đặt
 
-**macOS:** mở [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Cài bằng Homebrew Cask (`brew install --cask keithxc/tap/deskport`, kèm CLI `deskport`) hoặc mở [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 kéo DeskPort vào Applications rồi mở. Cấp quyền Ghi màn hình và Trợ năng để dùng tính năng máy chủ. Không cần Nix
 hay Homebrew.
 

@@ -90,7 +90,7 @@
 
 | 플랫폼 | 역할 | 릴리스 상태 | 다운로드 |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | 뷰어 + 호스트 + 네이티브 가상 디스플레이 | **2.9.3 정식 버전**; Developer ID 서명 및 Apple 공증 필요 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | 뷰어 + 호스트 + 네이티브 가상 디스플레이 | **2.9.3 정식 버전**; Developer ID 서명 및 Apple 공증 필요 | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | 뷰어 + 호스트, 지원 KWin·Mutter·Hyprland 호스트에서 적응형 가상 작업 공간 | **2.9.3 정식 버전**: DEB, RPM, Arch, AppImage, 포터블 아카이브, Nix | [릴리스](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [설치 가이드](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | 뷰어 전용 | **2.9.3 정식 버전**, Freedesktop Platform 25.08 | [릴리스](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | 클라이언트 전용 | App Store, 최신 빌드는 TestFlight에서 별도 테스트 | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -112,7 +112,7 @@ AppImage와 포터블 빌드는 공유를 시작할 때 현재 디스플레이 �
 
 ## 설치
 
-**macOS:** [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)를 열고,
+**macOS:** Homebrew Cask(`brew install --cask keithxc/tap/deskport`, `DeskPort.app` 및 `deskport` CLI 함께 설치)로 설치하거나 [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg)를 열고,
 DeskPort를 응용 프로그램 폴더로 끌어다 놓은 뒤 실행합니다. 호스트 기능을 사용하려면 화면 기록과
 손쉬운 사용 권한을 허용하세요. Nix와 Homebrew는 필요하지 않습니다.
 

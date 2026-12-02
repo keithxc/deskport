@@ -90,7 +90,7 @@ Les paquets exacts 2.9.0 pour macOS ont passé les contrôles Developer ID, nota
 
 | Plateforme | Rôle | État de la version | Téléchargement |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Visualiseur + hôte + écran virtuel natif | **2.9.3 stable** ; signature Developer ID et notarisation Apple requises | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Visualiseur + hôte + écran virtuel natif | **2.9.3 stable** ; signature Developer ID et notarisation Apple requises | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Visualiseur + hôte ; espace de travail virtuel adaptatif sur les hôtes KWin, Mutter et Hyprland compatibles | **2.9.3 stable** : DEB, RPM, Arch, AppImage, archive portable et Nix | [Version](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [guide d'installation](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Visualiseur uniquement | **2.9.3 stable**, Freedesktop Platform 25.08 | [Version](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Client uniquement | App Store ; les builds plus récents sont testés séparément dans TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -113,7 +113,7 @@ Une définition de source ou une compilation réussie ne constitue pas à elle s
 
 ## Installation
 
-**macOS :** Ouvrez le [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS :** Installez via Homebrew Cask (`brew install --cask keithxc/tap/deskport`, incluant le CLI `deskport`) ou Ouvrez le [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 faites glisser DeskPort dans Applications et ouvrez-le. Accordez les autorisations Enregistrement de l'écran et
 Accessibilité pour utiliser les fonctions d'hôte. Nix et Homebrew ne sont pas nécessaires.
 

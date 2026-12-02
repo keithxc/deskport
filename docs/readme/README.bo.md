@@ -88,7 +88,7 @@
 
 | སྟེགས་བུ | འགན | འགྲེམས་སྤེལ་གནས་སྟངས | ཕབ་ལེན |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Viewer + host + རང་བཞིན་རྟོག་བཟོའི་བརྙན་ཡོལ | **2.9.3 བརྟན་པོ**; Developer ID ཡི་མིང་རྟགས་དང་ Apple ར་སྤྲོད་དགོས། | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Viewer + host + རང་བཞིན་རྟོག་བཟོའི་བརྙན་ཡོལ | **2.9.3 བརྟན་པོ**; Developer ID ཡི་མིང་རྟགས་དང་ Apple ར་སྤྲོད་དགོས། | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Viewer + host; ནུས་ལྡན་ KWin, Mutter དང་ Hyprland host ཐོག་རང་འགྱུར་ལས་ཀའི་ས་ཁུལ | **2.9.3 བརྟན་པོ**: DEB, RPM, Arch, AppImage, འཁྱེར་བདེའི་ཡིག་སྣོད་དང་ Nix | [འགྲེམས་སྤེལ](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [སྒྲིག་འཇུག་ལམ་སྟོན](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Viewer ཙམ | **2.9.3 བརྟན་པོ**, Freedesktop Platform 25.08 | [འགྲེམས་སྤེལ](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Client ཙམ | App Store; པར་གཞི་གསར་པ་ TestFlight ནང་ལོགས་སུ་ཚོད་ལྟ | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -109,7 +109,7 @@ AppImage དང་འཁྱེར་བདེའི་པར་གཞིས་�
 
 ## སྒྲིག་འཇུག
 
-**macOS:** [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) ཁ་ཕྱེ།
+**macOS:** Homebrew Cask (`brew install --cask keithxc/tap/deskport`) བརྒྱུད་ནས་སྒྲིག་འཇུག་བྱེད་པའམ་ [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) ཁ་ཕྱེ།
 DeskPort དེ་ Applications ནང་འཐེན་ནས་ཁ་ཕྱེ། host ཁྱད་ཆོས་སྤྱོད་པར་ Screen Recording དང་ Accessibility ཆོག་མཆན་སྤྲོད།
 Nix དང་ Homebrew མི་དགོས།
 

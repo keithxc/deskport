@@ -90,7 +90,7 @@ Die exakten macOS-Pakete von 2.9.0 bestanden Developer-ID-, Apple-Notarisierungs
 
 | Plattform | Rolle | Release-Status | Download |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Viewer + Host + native virtuelle Anzeige | **2.9.3 stabil**; Developer-ID-Signaturen und Apple-Notarisierung erforderlich | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Viewer + Host + native virtuelle Anzeige | **2.9.3 stabil**; Developer-ID-Signaturen und Apple-Notarisierung erforderlich | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Viewer + Host; adaptiver virtueller Arbeitsbereich auf geeigneten KWin-, Mutter- und Hyprland-Hosts | **2.9.3 stabil**: DEB, RPM, Arch, AppImage, portables Archiv und Nix | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [Installationsanleitung](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Nur Viewer | **2.9.3 stabil**, Freedesktop Platform 25.08 | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Nur Client | App Store; neuere Builds werden separat in TestFlight getestet | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -113,7 +113,7 @@ Eine Quelldefinition oder eine erfolgreiche Kompilierung allein ist keine unters
 
 ## Installation
 
-**macOS:** Öffnen Sie das [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Installieren Sie über Homebrew Cask (`brew install --cask keithxc/tap/deskport`, inkl. `deskport` CLI) oder Öffnen Sie das [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 ziehen Sie DeskPort in „Programme“ und öffnen Sie es. Erteilen Sie die Berechtigungen für Bildschirmaufnahme und
 Bedienungshilfen, um Host-Funktionen zu nutzen. Nix und Homebrew werden nicht benötigt.
 

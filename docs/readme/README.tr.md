@@ -90,7 +90,7 @@ Tam macOS 2.9.0 paketleri Developer ID, Apple noter onayı ve ZIP çıkarıldık
 
 | Platform | Rol | Sürüm durumu | İndirme |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Görüntüleyici + ana bilgisayar + yerel sanal ekran | **2.9.3 kararlı**; Developer ID imzası ve Apple onayı gerekir | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Görüntüleyici + ana bilgisayar + yerel sanal ekran | **2.9.3 kararlı**; Developer ID imzası ve Apple onayı gerekir | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Görüntüleyici + ana bilgisayar; uygun KWin, Mutter ve Hyprland ana bilgisayarlarında uyarlanabilir çalışma alanı | **2.9.3 kararlı**: DEB, RPM, Arch, AppImage, taşınabilir arşiv ve Nix | [Sürüm](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [kurulum kılavuzu](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Yalnızca görüntüleyici | **2.9.3 kararlı**, Freedesktop Platform 25.08 | [Sürüm](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Yalnızca istemci | App Store; yeni derlemeler TestFlight'ta ayrıca test edilir | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -112,7 +112,7 @@ Yalnızca bir kaynak tanımı veya başarılı bir derleme, bir platformu destek
 
 ## Kurulum
 
-**macOS:** [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) dosyasını açın,
+**macOS:** Homebrew Cask (`brew install --cask keithxc/tap/deskport`, `deskport` CLI dahil) ile kurun veya [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) dosyasını açın,
 DeskPort'u Uygulamalar klasörüne sürükleyip başlatın. Ana bilgisayar özellikleri için Ekran Kaydı ve
 Erişilebilirlik izinlerini verin. Nix ve Homebrew gerekmez.
 

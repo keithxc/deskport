@@ -90,7 +90,7 @@ Pakej macOS 2.9.0 yang tepat telah lulus pemeriksaan Developer ID, penotarian Ap
 
 | Platform | Peranan | Status keluaran | Muat turun |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Pemapar + hos + paparan maya asli | **2.9.3 stabil**; memerlukan tandatangan Developer ID dan notari Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) |
+| macOS Apple Silicon, macOS 26+ | Pemapar + hos + paparan maya asli | **2.9.3 stabil**; memerlukan tandatangan Developer ID dan notari Apple | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
 | Linux x86_64 | Pemapar + hos; ruang kerja adaptif pada hos KWin, Mutter dan Hyprland yang menyokong | **2.9.3 stabil**: DEB, RPM, Arch, AppImage, arkib mudah alih dan Nix | [Keluaran](https://github.com/keithxc/deskport/releases/tag/v2.9.3) · [panduan pemasangan](../LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Pemapar sahaja | **2.9.3 stabil**, Freedesktop Platform 25.08 | [Keluaran](https://github.com/keithxc/deskport/releases/tag/v2.9.3) |
 | iPhone / iPad, iOS/iPadOS 15+ | Klien sahaja | App Store; binaan lebih baharu diuji berasingan dalam TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
@@ -112,7 +112,7 @@ Definisi kod sumber atau kompilasi yang berjaya semata-mata tidak menjadikan ses
 
 ## Pemasangan
 
-**macOS:** buka [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
+**macOS:** Pasang melalui Homebrew Cask (`brew install --cask keithxc/tap/deskport`, termasuk CLI `deskport`) atau buka [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.3/DeskPort-2.9.3-macos-arm64.dmg),
 seret DeskPort ke Applications dan bukanya. Berikan kebenaran Rakaman Skrin dan Kebolehcapaian untuk menggunakan
 ciri hos. Nix dan Homebrew tidak diperlukan.
 
