@@ -280,24 +280,52 @@ textarea {
   max-height: 3.2em;
   overflow: auto;
 }
-.notice {
+.notice-region {
   position: fixed;
   z-index: 10;
+  inset: auto;
+  top: max(64px, calc(env(safe-area-inset-top) + 60px));
   left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(560px, calc(100% - 32px));
-  padding: 14px 18px;
+  margin: 0;
+  width: min(560px, calc(100vw - 24px));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px 12px 18px;
   border: 1px solid #56637a;
-  background: #253346;
+  background: #253346f2;
   color: #fff;
   border-radius: 12px;
   box-shadow: 0 8px 32px #0006;
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.55;
   overflow-wrap: anywhere;
+  transition: opacity .18s ease, display .18s ease, overlay .18s ease;
+  transition-behavior: allow-discrete;
 }
-.notice[data-error="true"] { border-color: #ae766d; background: #462e2e; }
+.notice-region[hidden] { display: none; }
+.notice-region[popover]:not([hidden]):is(:popover-open, .\:popover-open) { display: flex; }
+@starting-style {
+  .notice-region[popover]:not([hidden]):is(:popover-open, .\:popover-open) { opacity: 0; }
+}
+.notice-region[data-error="true"] { border-color: #ae766d; background: #462e2ef2; }
+.notice-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.notice-dismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+  padding: 4px;
+  border-radius: 8px;
+  border-color: transparent;
+  background: transparent;
+  color: #cbd5e1;
+}
+.notice-dismiss:hover { background: #ffffff1a; color: #fff; }
+.notice-dismiss[hidden] { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fullscreen-only { display: none; }
 #session-panel:fullscreen { background: #000; padding: 0; max-width: none; position: relative; }
@@ -368,6 +396,7 @@ textarea {
 }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }
+  .notice-region { transition: none; }
 }
 @media (forced-colors: active) {
   button[aria-pressed="true"], button[aria-expanded="true"] {
@@ -398,7 +427,7 @@ button, .toolbar > *, .option-grid > * { min-width: 0; }
 :lang(bo) { font-family: "Noto Sans Tibetan", "Kailasa", "Microsoft Himalaya", sans-serif; line-height: 1.9; letter-spacing: normal; }
 :lang(ar) { font-family: "Noto Sans Arabic", "Geeza Pro", "Segoe UI", sans-serif; letter-spacing: normal; }
 /* Form errors participate in document flow, including tall Tibetan copy. */
-.login-card .notice { position: static; transform: none; width: 100%; margin: 0 0 24px; }
+.login-card .notice-region { position: static; inset: auto; transform: none; width: 100%; margin: 0 0 24px; padding: 14px 18px; }
 /* A connecting placeholder can need more height than the video. The session
    scrolls until video replaces it; streaming keeps the original fitted area. */
 .viewport:has(.video-placeholder:not([hidden])) { flex: 1 0 auto; }

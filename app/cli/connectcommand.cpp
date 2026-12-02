@@ -24,6 +24,7 @@
 #include <unistd.h>
 #else
 #define WIN32_LEAN_AND_MEAN
+#include <io.h>
 #include <windows.h>
 #endif
 
@@ -253,17 +254,26 @@ int runConnectCommand(const QStringList& arguments) {
                 QTextStream(stderr) << error << '\n';
                 return 1;
             }
+            const QString summary = QStringLiteral("Verified host: %1%2\nAddress:       %3\nFingerprint:   %4\n")
+                .arg(preview.hostName,
+                     preview.hostOs.isEmpty() ? QString() : QStringLiteral(" (") + preview.hostOs + QStringLiteral(")"),
+                     preview.entry,
+                     shortFingerprint(preview.fingerprint));
             QTextStream errOut(stderr);
-            errOut << "Verified host: " << preview.hostName
-                   << (preview.hostOs.isEmpty() ? QString() : QStringLiteral(" (") + preview.hostOs + QStringLiteral(")"))
-                   << '\n'
-                   << "Address:       " << preview.entry << '\n'
-                   << "Fingerprint:   " << shortFingerprint(preview.fingerprint) << '\n';
+            errOut << summary;
             errOut.flush();
 
             if (!autoConfirm) {
-                const QString answer = DeskPortTerm::TtyPlatform::readInteractiveLine(
-                    QStringLiteral("Authorize and connect to this host? [Y/n]: "));
+#ifdef Q_OS_WIN
+                const bool stderrIsTty = _isatty(_fileno(stderr)) != 0;
+#else
+                const bool stderrIsTty = ::isatty(STDERR_FILENO) != 0;
+#endif
+                // When stderr is redirected (e.g. 2>log), also print the verified host
+                // details directly to the interactive TTY right above the [Y/n] prompt.
+                const QString prompt = (stderrIsTty ? QString() : summary)
+                    + QStringLiteral("Authorize and connect to this host? [Y/n]: ");
+                const QString answer = DeskPortTerm::TtyPlatform::readInteractiveLine(prompt);
                 if (!answer.isEmpty() && !answer.startsWith('y', Qt::CaseInsensitive)) {
                     errOut << "Cancelled; invitation was not consumed.\n";
                     return 1;

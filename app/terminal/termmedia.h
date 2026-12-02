@@ -72,12 +72,14 @@ void computeTerminalRatePlan(int width, int height, int fps, bool dataSaver,
                              int* outRateCapKbps);
 
 bool queryServerWithRetry(const DeskPortCli::ResolvedHost& host, const QString& appName,
-                          ServerSnapshot* out, QString* error);
+                          ServerSnapshot* out, QString* error,
+                          const std::atomic<bool>* cancel = nullptr);
 
 bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHost& host,
                         const ServerSnapshot& snap, int width, int height, int fps,
                         bool enableAudio, bool dataSaver, bool liveRateSupported,
-                        bool resume, bool* outHostSessionSettings, QString* error);
+                        bool resume, bool* outHostSessionSettings, QString* error,
+                        const std::atomic<bool>* cancel = nullptr);
 
 void stopTerminalMedia();
 void quitTerminalApp(const DeskPortCli::ResolvedHost& host, const ServerSnapshot& snap);

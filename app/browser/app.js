@@ -13,7 +13,7 @@
     'right-click', 'keyboard-toggle', 'clipboard-toggle', 'clipboard-panel', 'clipboard-text',
     'clipboard-pull', 'clipboard-push', 'shortcuts-toggle', 'shortcuts-panel', 'text-panel',
     'remote-text', 'paste-text', 'sound-toggle', 'fullscreen-toggle', 'fullscreen-disconnect',
-    'input-hint', 'stream-info', 'notice', 'login-intro', 'credential-fields',
+    'input-hint', 'stream-info', 'notice-region', 'notice', 'notice-dismiss', 'login-intro', 'credential-fields',
     'remember-browser', 'device-name', 'device-name-label', 'paired-ready', 'paired-name',
     'forget-pairing', 'retry-pairing', 'display-mode', 'desktop-zoom', 'session-zoom',
     'session-quality', 'show-controls'
@@ -103,16 +103,87 @@
   };
 
   let currentNotice = '';
+  let noticePersistent = false;
+  let noticeReturnFocus = null;
   let reportedHostName = '';
   let streamFps = 0;
+
+  function noticeHost() {
+    return ui['notice-region'] || ui.notice;
+  }
+
+  function syncNoticePopover(open) {
+    const host = ui['notice-region'];
+    if (!host || typeof host.showPopover !== 'function') return;
+    const hasPopover = typeof host.getAttribute === 'function' && host.getAttribute('popover') === 'manual';
+    if (!hasPopover) return;
+    try {
+      if (open) host.showPopover();
+      else host.hidePopover();
+    } catch {}
+  }
+
+  function scheduleNoticeDismiss() {
+    clearTimeout(noticeTimer);
+    if (!currentNotice || noticePersistent) return;
+    const host = noticeHost();
+    if (document.activeElement && host && typeof host.contains === 'function' && host.contains(document.activeElement)) return;
+    noticeTimer = setTimeout(() => { hideNotice(false); }, 7000);
+  }
+
+  function hideNotice(restoreFocus = false) {
+    clearTimeout(noticeTimer);
+    currentNotice = '';
+    noticePersistent = false;
+    ui.notice.textContent = '';
+    ui.notice.hidden = true;
+    if (ui['notice-region']) ui['notice-region'].hidden = true;
+    if (ui['notice-dismiss']) ui['notice-dismiss'].hidden = true;
+    syncNoticePopover(false);
+    const target = restoreFocus ? noticeReturnFocus : null;
+    noticeReturnFocus = null;
+    if (target && typeof target.focus === 'function') target.focus();
+  }
 
   function notice(message, error = false, persistent = false) {
     clearTimeout(noticeTimer);
     currentNotice = message;
-    ui.notice.textContent = renderMessage(message);
+    noticePersistent = Boolean(persistent);
+    const rendered = renderMessage(message);
+    ui.notice.textContent = rendered;
     ui.notice.dataset.error = String(error);
     ui.notice.hidden = !message;
-    if (message && !persistent) noticeTimer = setTimeout(() => { ui.notice.hidden = true; }, 7000);
+    const host = noticeHost();
+    if (host && host !== ui.notice) {
+      host.dataset.error = String(error);
+      host.hidden = !message;
+    }
+    const floating = phase === 'connecting' || phase === 'streaming';
+    if (ui['notice-dismiss']) ui['notice-dismiss'].hidden = !message || !floating;
+    if (message) {
+      if (document.activeElement && (!host || typeof host.contains !== 'function' || !host.contains(document.activeElement))) {
+        noticeReturnFocus = document.activeElement;
+      }
+      if (floating) syncNoticePopover(true);
+      if (rendered && typeof document.ariaNotify === 'function') {
+        try { document.ariaNotify(rendered); } catch {}
+      }
+      scheduleNoticeDismiss();
+    } else {
+      syncNoticePopover(false);
+      noticeReturnFocus = null;
+    }
+  }
+
+  if (typeof document.ariaNotify === 'function' && ui.notice) {
+    ui.notice.setAttribute('aria-live', 'off');
+  }
+  if (ui['notice-dismiss']) {
+    ui['notice-dismiss'].addEventListener('click', () => hideNotice(true));
+  }
+  if (ui['notice-region']) {
+    ui['notice-region'].addEventListener('focusin', () => clearTimeout(noticeTimer));
+    ui['notice-region'].addEventListener('focusout', () => scheduleNoticeDismiss());
   }
 
   function setPointerHidden(hidden) {
@@ -125,9 +196,22 @@
     phase = next;
     ui['connection-status'].dataset.state = next;
     const sessionVisible = next === 'connecting' || next === 'streaming';
-    // Login feedback must not cover a translated form's actions.
-    if (sessionVisible) ui['session-panel'].after(ui.notice);
-    else ui['login-form'].before(ui.notice);
+    const host = noticeHost();
+    // Login feedback must not cover a translated form's actions; session toasts
+    // float in the top layer at top-center so they never cover toolbars or drawers.
+    if (sessionVisible) {
+      ui['session-panel'].after(host);
+      if (ui['notice-region']) ui['notice-region'].setAttribute('popover', 'manual');
+      if (ui['notice-dismiss']) ui['notice-dismiss'].hidden = !currentNotice;
+      if (currentNotice) syncNoticePopover(true);
+    } else {
+      syncNoticePopover(false);
+      if (ui['notice-region'] && typeof ui['notice-region'].removeAttribute === 'function') {
+        ui['notice-region'].removeAttribute('popover');
+      }
+      if (ui['notice-dismiss']) ui['notice-dismiss'].hidden = true;
+      ui['login-form'].before(host);
+    }
     ui['login-panel'].hidden = sessionVisible;
     ui['session-panel'].hidden = !sessionVisible;
     ui.disconnect.hidden = !sessionVisible;

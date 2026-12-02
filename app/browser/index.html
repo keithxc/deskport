@@ -103,7 +103,10 @@
       </form>
       <footer class="session-footer"><span id="input-hint"><span data-i18n="One finger to move · tap to click · two fingers to scroll · hold to drag">One finger to move · tap to click · two fingers to scroll · hold to drag</span></span><span id="stream-info"></span></footer>
     </section>
-    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="notice-region" class="notice-region" role="region" aria-label="DeskPort" hidden>
+      <div id="notice" class="notice-text" role="status" aria-live="polite" hidden></div>
+      <button id="notice-dismiss" type="button" class="notice-dismiss" aria-label="Close" data-i18n-aria-label="Close" popovertarget="notice-region" popovertargetaction="hide" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
     <noscript>Enable JavaScript to connect to DeskPort.</noscript>
   </main>
 </body>

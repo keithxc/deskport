@@ -212,20 +212,45 @@ void clLogMessage(const char*, ...) {}
 
 } // namespace
 
+namespace {
+
+bool sleepInterruptible(int totalMs, const std::atomic<bool>* cancel) {
+    int remaining = totalMs;
+    while (remaining > 0) {
+        if (cancel && cancel->load()) return false;
+        const int slice = qMin(remaining, 25);
+        QThread::msleep(static_cast<unsigned long>(slice));
+        remaining -= slice;
+    }
+    return !(cancel && cancel->load());
+}
+
+} // namespace
+
 bool queryServerWithRetry(const DeskPortCli::ResolvedHost& host, const QString& appName,
-                          ServerSnapshot* out, QString* error) {
+                          ServerSnapshot* out, QString* error,
+                          const std::atomic<bool>* cancel) {
     const QSslCertificate cert(host.streamCertPem);
     const QString endpoint = resolveNumericAddress(host.address);
-    NvHTTP http(NvAddress(endpoint, host.hostPort), 0, cert);
     QElapsedTimer deadline;
     deadline.start();
 
     QString serverInfo;
     while (true) {
+        if (cancel && cancel->load()) {
+            if (error) *error = QStringLiteral("Connection cancelled.");
+            return false;
+        }
         try {
+            NvHTTP http(NvAddress(endpoint, host.hostPort), 0, cert);
+            if (cancel) http.setCancellationFlag(cancel);
             serverInfo = http.getServerInfo(NvHTTP::NVLL_ERROR, false);
             break;
         } catch (const QtNetworkReplyException& e) {
+            if (cancel && cancel->load()) {
+                if (error) *error = QStringLiteral("Connection cancelled.");
+                return false;
+            }
             const bool retryable = e.getError() == QNetworkReply::ConnectionRefusedError ||
                                    e.getError() == QNetworkReply::RemoteHostClosedError ||
                                    e.getError() == QNetworkReply::TimeoutError;
@@ -234,7 +259,10 @@ bool queryServerWithRetry(const DeskPortCli::ResolvedHost& host, const QString& 
                                         .arg(endpoint).arg(host.hostPort).arg(e.toQString());
                 return false;
             }
-            QThread::msleep(250);
+            if (!sleepInterruptible(250, cancel)) {
+                if (error) *error = QStringLiteral("Connection cancelled.");
+                return false;
+            }
         } catch (const std::exception& e) {
             if (error) *error = QString::fromUtf8(e.what());
             return false;
@@ -256,8 +284,9 @@ bool queryServerWithRetry(const DeskPortCli::ResolvedHost& host, const QString& 
         return false;
     }
 
-    http.setHttpsPort(out->httpsPort);
     try {
+        NvHTTP http(NvAddress(endpoint, host.hostPort), out->httpsPort, cert);
+        if (cancel) http.setCancellationFlag(cancel);
         const QVector<NvApp> apps = http.getAppList();
         if (apps.isEmpty()) {
             if (error) *error = QStringLiteral("Host advertised no streamable desktop applications.");
@@ -292,7 +321,8 @@ void computeTerminalRatePlan(int width, int height, int fps, bool dataSaver,
 bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHost& host,
                         const ServerSnapshot& snap, int width, int height, int fps,
                         bool enableAudio, bool dataSaver, bool liveRateSupported,
-                        bool resume, bool* outHostSessionSettings, QString* error) {
+                        bool resume, bool* outHostSessionSettings, QString* error,
+                        const std::atomic<bool>* cancel) {
     s_Active = state;
     int streamBitrateKbps = 0;
     int rateCapKbps = 0;
@@ -321,17 +351,32 @@ bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHo
                                           int(sizeof(sc.remoteInputAesIv) / sizeof(quint32)));
 
     QString rtspUrl;
-    NvHTTP http(NvAddress(snap.resolvedHost, host.hostPort), snap.httpsPort, QSslCertificate(host.streamCertPem));
+    const QSslCertificate cert(host.streamCertPem);
     bool hostSettings = true;
     bool useResume = resume;
     for (int attempt = 0;; ++attempt) {
+        if (cancel && cancel->load()) {
+            s_Active = nullptr;
+            if (error) *error = QStringLiteral("Connection cancelled.");
+            return false;
+        }
         try {
+            // Use a fresh NvHTTP instance per attempt: reusing a QNetworkAccessManager
+            // across clearAccessCache() after an HTTP 503 can trigger spurious
+            // SslHandshakeFailedError on macOS Qt6 TLS backends.
+            NvHTTP http(NvAddress(snap.resolvedHost, host.hostPort), snap.httpsPort, cert);
+            if (cancel) http.setCancellationFlag(cancel);
             http.startApp(useResume ? QStringLiteral("resume") : QStringLiteral("launch"),
                           snap.isNvidia, snap.appId, &sc, false, false, 0, false, rtspUrl,
                           useResume ? 15000 : 30000, enableAudio, true, true,
                           dataSaver, rateCapKbps, &hostSettings);
             break;
         } catch (const GfeHttpResponseException& e) {
+            if (cancel && cancel->load()) {
+                s_Active = nullptr;
+                if (error) *error = QStringLiteral("Connection cancelled.");
+                return false;
+            }
             const QString msg = e.toQString();
             if (useResume && e.getStatusCode() == 503 &&
                 msg.startsWith(QStringLiteral("No running app to resume"))) {
@@ -344,8 +389,12 @@ bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHo
             const bool transientPrevStream =
                 e.getStatusCode() == 409 &&
                 msg.contains(QStringLiteral("previous stream is still active"), Qt::CaseInsensitive);
-            if (attempt < 4 && (transientCapture || transientPrevStream)) {
-                QThread::msleep(250);
+            if (attempt < 6 && (transientCapture || transientPrevStream)) {
+                if (!sleepInterruptible(250 * (attempt + 1), cancel)) {
+                    s_Active = nullptr;
+                    if (error) *error = QStringLiteral("Connection cancelled.");
+                    return false;
+                }
                 continue;
             }
             s_Active = nullptr;
@@ -353,9 +402,18 @@ bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHo
             return false;
         } catch (const std::exception& e) {
             s_Active = nullptr;
+            if (cancel && cancel->load()) {
+                if (error) *error = QStringLiteral("Connection cancelled.");
+                return false;
+            }
             if (error) *error = QStringLiteral("Failed to start remote stream: %1").arg(QString::fromUtf8(e.what()));
             return false;
         }
+    }
+    if (cancel && cancel->load()) {
+        s_Active = nullptr;
+        if (error) *error = QStringLiteral("Connection cancelled.");
+        return false;
     }
 
     const auto mediaSettings = DeskPortStream::sessionMediaSettings(dataSaver, enableAudio, true, hostSettings);

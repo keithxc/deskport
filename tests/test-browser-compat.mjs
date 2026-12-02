@@ -8,16 +8,21 @@ const source = await readFile(new URL('../app/browser/app.js', import.meta.url),
 const checks = [];
 const check = (name, value) => { assert.ok(value, name); checks.push(name); };
 const tick = () => new Promise(resolve => setImmediate(resolve));
-async function fixture({ audio = true, play = async () => {}, codecs, capabilities = { resize: true, liveQuality: true, clipboard: true, zoomChoices: [1] }, paired: initialPaired = true, clipboardApi } = {}) {
+async function fixture({ audio = true, play = async () => {}, codecs, capabilities = { resize: true, liveQuality: true, clipboard: true, zoomChoices: [1] }, paired: initialPaired = true, clipboardApi, supportsAriaNotify = false } = {}) {
+  const announcements = [];
   class Element extends EventTarget {
-    constructor() { super(); this.dataset = {}; this.hidden = false; this.value = ''; this.checked = false;
+    constructor(id = '') { super(); this.id = id; this.dataset = {}; this.hidden = false; this.value = ''; this.checked = false;
       this.parentElement = { hidden: false }; this.paused = true; this.muted = false; this.srcObject = null;
-      this.attrs = new Map(); }
+      this.attrs = new Map(); this.popoverOpen = false; this.popoverCalls = []; }
     setAttribute(name, value) { this.attrs.set(name, String(value)); }
     getAttribute(name) { return this.attrs.get(name) ?? null; }
+    removeAttribute(name) { this.attrs.delete(name); }
+    contains(node) { return node === this || (this.id === 'notice-region' && (node?.id === 'notice' || node?.id === 'notice-dismiss')); }
+    showPopover() { this.popoverOpen = true; this.popoverCalls.push('show'); }
+    hidePopover() { this.popoverOpen = false; this.popoverCalls.push('hide'); }
     before() {}
     after() {}
-    focus() {}
+    focus() { document.activeElement = this; this.focusCount = (this.focusCount || 0) + 1; }
     select() { this.selected = true; }
     click() { this.dispatchEvent(new Event('click', { cancelable: true })); }
     setPointerCapture() {}
@@ -36,12 +41,13 @@ async function fixture({ audio = true, play = async () => {}, codecs, capabiliti
     }
   }
   const elements = new Map();
-  const get = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+  const get = id => { if (!elements.has(id)) elements.set(id, new Element(id)); return elements.get(id); };
   get('access-code').value = '123456'; get('request-audio').checked = audio;
   get('display-mode').value = '0'; get('quality').value = 'balanced'; get('session-quality').value = 'balanced';
   get('touch-mode').value = 'trackpad';
   const document = new EventTarget(); Object.assign(document, { body: { dataset: {} }, hidden: false, fullscreenElement: null,
-    getElementById: get, createElement: () => new Element() });
+    activeElement: null, getElementById: get, createElement: () => new Element() });
+  if (supportsAriaNotify) document.ariaNotify = text => announcements.push(text);
   const window = new EventTarget();
   const queries = [], timers = new Map(), intervals = new Map(), requests = [], peers = [], frames = [];
   const storage = new Map();
@@ -111,8 +117,9 @@ async function fixture({ audio = true, play = async () => {}, codecs, capabiliti
   const disconnect = async () => { dispatch(get('disconnect'), 'click'); await tick(); };
   const runResize = async () => { for (const [id, timer] of [...timers]) if (timer.ms <= 800) { timers.delete(id); timer.fn(); } await tick(); };
   const flushFrames = () => { while (frames.length) frames.shift()(); };
-  return { get, document, window, navigator, requests, peers, queries, storage, keyboardCalls,
-    connect, disconnect, dispatch, runResize, flushFrames,
+  const runAllTimers = async () => { for (const [id, timer] of [...timers]) { timers.delete(id); timer.fn(); } await tick(); };
+  return { get, document, window, navigator, requests, peers, queries, storage, keyboardCalls, announcements, timers,
+    connect, disconnect, dispatch, runResize, runAllTimers, flushFrames,
     setRemoteClipboard: v => { remoteClipboard = v; },
     setFailQuality: v => { failQuality = v; },
     runIntervals: async () => { for (const callback of intervals.values()) await callback(); await tick(); },
@@ -321,6 +328,33 @@ for (const audio of [false, true]) {
   const latest = f.requests.filter(r => r.url === '/api/session/resize').at(-1);
   check('closing drawer applies deferred window resize cleanly', resizeCount() === before + 1 && latest?.body.viewport.width === 1200 && latest?.body.viewport.height === 680);
   await f.disconnect();
+}
+{
+  // Session toast notifications use popover="manual", keep #notice text pure,
+  // announce via ariaNotify when available, pause dismissal while focused, and
+  // restore focus when dismissed manually.
+  const f = await fixture({ supportsAriaNotify: true });
+  check('ariaNotify support suppresses duplicate aria-live announcements on #notice', f.get('notice').getAttribute('aria-live') === 'off');
+  check('login phase keeps notice inline without popover="manual"', f.get('notice-region').getAttribute('popover') === null && f.get('notice-dismiss').hidden);
+  await f.connect();
+  check('session phase enables popover="manual" on the toast container', f.get('notice-region').getAttribute('popover') === 'manual');
+  f.get('clipboard-push').focus();
+  f.get('clipboard-text').value = 'toast test';
+  f.dispatch(f.get('clipboard-push'), 'click'); await tick();
+  check('session toast opens in top layer with dismiss button and pure text', f.get('notice-region').popoverOpen && !f.get('notice-region').hidden && !f.get('notice-dismiss').hidden && f.get('notice').textContent === 'Sent to computer.');
+  check('session toast announces visible text via ariaNotify', f.announcements.at(-1) === f.get('notice').textContent);
+  // Focusing inside the toast pauses auto-dismiss; blurring restarts the timer.
+  f.get('notice-dismiss').focus();
+  f.dispatch(f.get('notice-region'), 'focusin');
+  check('focusing inside the toast pauses auto-dismiss timer', ![...f.timers.values()].some(t => t.ms === 7000));
+  f.document.activeElement = f.get('viewport');
+  f.dispatch(f.get('notice-region'), 'focusout');
+  check('leaving toast focus schedules auto-dismiss timer again', [...f.timers.values()].some(t => t.ms === 7000));
+  // Manual dismiss closes popover, hides notice, and restores prior focus.
+  f.dispatch(f.get('notice-dismiss'), 'click');
+  check('manual dismiss hides popover toast and restores prior focus', !f.get('notice-region').popoverOpen && f.get('notice-region').hidden && f.get('notice').hidden && f.document.activeElement === f.get('clipboard-push'));
+  await f.disconnect();
+  check('returning to login removes popover="manual" so inline banners stay in flow', f.get('notice-region').getAttribute('popover') === null);
 }
 console.log(JSON.stringify({ passed: true, count: checks.length, checks,
   scope: 'Deterministic production-JS API doubles only; no native browser/host acceptance.' }, null, 2));

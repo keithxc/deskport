@@ -196,7 +196,9 @@ public:
                 if (!strcmp(interface, "zkde_screencast_unstable_v1") && version >= 2) {
                     self->screencast = static_cast<zkde_screencast_unstable_v1*>(wl_registry_bind(registry, id, &zkde_screencast_unstable_v1_interface, std::min(version, 4u)));
                 } else if (!strcmp(interface, "kde_output_management_v2") && version >= 18) {
-                    self->management = static_cast<kde_output_management_v2*>(wl_registry_bind(registry, id, &kde_output_management_v2_interface, 18));
+                    self->management = static_cast<kde_output_management_v2*>(wl_registry_bind(
+                        registry, id, &kde_output_management_v2_interface,
+                        std::min(version, uint32_t(kde_output_management_v2_interface.version))));
                 } else if (!strcmp(interface, "kde_output_device_registry_v2") && version >= 21 && !self->outputRegistry && self->outputs.empty()) {
                     self->outputRegistry = static_cast<kde_output_device_registry_v2*>(wl_registry_bind(
                         registry, id, &kde_output_device_registry_v2_interface, std::min(version, 23u)));
@@ -517,7 +519,22 @@ public:
             kde_output_configuration_v2_set_custom_modes(config, owned->proxy, modes);
             const bool added = apply(config);
             kde_mode_list_v2_destroy(modes);
-            if (!added || !sync()) return false;
+            if (!added) {
+                const QString customErr = error;
+                if (!broken && outputRegistry && allowReplacement) {
+                    // Newer KWin releases may reject custom-mode requests on older bound
+                    // protocol versions. Replace only our owned virtual output directly
+                    // at the exact requested pixels while keeping the recovery snapshot.
+                    fprintf(stderr, "KWin rejected custom mode (%s); replacing owned output at %dx%d\n",
+                            customErr.toUtf8().constData(), width, height);
+                    error.clear();
+                    if (!restore(baseline) || !removeOutput() || !createOutput(width, height)) return false;
+                    return resize(width, height, scale, false);
+                }
+                error = customErr;
+                return false;
+            }
+            if (!sync()) return false;
             selected = exactMode(width, height);
             if (!selected && outputRegistry && allowReplacement) {
                 // KWin 6.7 generates CVT custom modes (width rounded to eight), but

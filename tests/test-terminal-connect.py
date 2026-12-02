@@ -56,3 +56,28 @@ INCLUDEPATH += "{root}/app" "{root}/app/backend" "{root}/moonlight-common-c/moon
     subprocess.run([os.environ.get('DESKPORT_QMAKE', 'qmake'), 'test.pro'], cwd=work, env=env, check=True)
     subprocess.run(['make', '-j4'], cwd=work, env=env, check=True)
     subprocess.run([str(work / 'terminal-connect-tests')], cwd=work, env=env, check=True)
+
+# Regression invariants for terminal reconnect safety, instant status-bar toggle,
+# TTY trust prompt redirection, and KWin output-management protocol binding.
+termmedia_src = (root / 'app/terminal/termmedia.cpp').read_text()
+assert 'NvHTTP http(NvAddress(snap.resolvedHost, host.hostPort), snap.httpsPort, cert);' in termmedia_src
+assert termmedia_src.index('for (int attempt = 0;; ++attempt)') < termmedia_src.index(
+    'NvHTTP http(NvAddress(snap.resolvedHost, host.hostPort), snap.httpsPort, cert);'
+), 'startTerminalMedia must construct a fresh NvHTTP inside the retry loop'
+assert 'http.setCancellationFlag(cancel)' in termmedia_src
+assert 'sleepInterruptible(' in termmedia_src
+
+termsession_src = (root / 'app/terminal/termsession.cpp').read_text()
+assert 'localLayoutDirty = true;' in termsession_src
+assert 'runCancellableTransition' in termsession_src
+assert 'adaptive->cancel(false)' in termsession_src
+assert 'writeTtySafe(' in termsession_src
+
+connectcmd_src = (root / 'app/cli/connectcommand.cpp').read_text()
+assert 'stderrIsTty' in connectcmd_src
+assert '(stderrIsTty ? QString() : summary)' in connectcmd_src
+
+display_helper_src = (root / 'host/linux/display-helper.cpp').read_text()
+assert 'std::min(version, uint32_t(kde_output_management_v2_interface.version))' in display_helper_src
+assert 'replacing owned output at' in display_helper_src
+print('PASS: terminal reconnect, local bar toggle, trust prompt, and KWin bind regressions')
