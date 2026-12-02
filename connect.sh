@@ -15,7 +15,7 @@
 set -eu
 
 REPO="keithxc/deskport"
-DEFAULT_VERSION="2.9.3"
+DEFAULT_VERSION="2.9.4"
 PAGES_URL="https://keithxc.github.io/deskport/connect.sh"
 
 say() { printf '%s\n' "$*" >&2; }
@@ -37,7 +37,7 @@ Usage:
 One-line SSH flow:
   KEY=\$(ssh user@host deskport key --raw) && curl -fsSL ${PAGES_URL} | sh -s -- "\$KEY"
 
-All extra flags (--renderer, --fps, --no-audio, --no-resize, --window, --takeover, -y)
+All extra flags (--renderer, --fps, --data-saver, --no-audio, --no-resize, --window, --takeover, -y)
 are forwarded directly to \`deskport connect\`.
 EOF
 }
@@ -131,6 +131,7 @@ locate_cached_bin() {
             "$root/deskport-connect" \
             "$root/bin/deskport" \
             "$root/usr/bin/deskport" \
+            "$root/DeskPort.AppDir/AppRun" \
             "$root/AppRun"; do
             if [ -x "$cand" ]; then printf '%s\n' "$cand"; return 0; fi
         done
@@ -236,7 +237,7 @@ download_and_cache() {
 
     rm -rf "$cache_dir"
     mv "$stage" "$cache_dir"
-    for cand in "$cache_dir/deskport-connect" "$cache_dir/bin/deskport" "$cache_dir/DeskPort.app/Contents/MacOS/DeskPort"; do
+    for cand in "$cache_dir/deskport-connect" "$cache_dir/bin/deskport" "$cache_dir/DeskPort.AppDir/AppRun" "$cache_dir/AppRun" "$cache_dir/DeskPort.app/Contents/MacOS/DeskPort"; do
         [ -f "$cand" ] && chmod +x "$cand" 2>/dev/null || true
     done
     trap - EXIT INT TERM
