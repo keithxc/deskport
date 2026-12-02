@@ -7,20 +7,36 @@ format=${DESKPORT_LINUX_FORMAT:-all}
 case "$format" in all|appimage) ;; *) echo "DESKPORT_LINUX_FORMAT must be all or appimage" >&2; exit 2 ;; esac
 version=$(cat "$repo/app/version.txt")
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y --no-install-recommends \
-    build-essential git ca-certificates curl file patch patchelf squashfs-tools zstd python3 \
-    qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-svg-dev qt6-tools-dev-tools qt6-wayland qt6-wayland-dev \
-    qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-    qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
-    libssl-dev libsdl2-dev libsdl2-ttf-dev libopus-dev libavcodec-dev libavformat-dev libavutil-dev \
-    libswscale-dev libva-dev libvdpau-dev libdrm-dev libegl1-mesa-dev libgl1-mesa-dev \
-    libwayland-dev libx11-dev libx11-xcb-dev libxcb-dri3-dev libxkbcommon-dev libxcb-cursor0 libfuse2t64 \
-    libpipewire-0.3-0t64 libpipewire-0.3-dev libpipewire-0.3-modules pipewire-bin desktop-file-utils \
-    cmake ninja-build pkg-config libcap-dev libcurl4-openssl-dev libevdev-dev \
-    libgbm-dev libminiupnpc-dev libnuma-dev libpulse-dev libsystemd-dev libudev-dev \
-    libxcb-shm0-dev libxcb-xfixes0-dev libxfixes-dev libxrandr-dev libxtst-dev \
+apt_opts=(
+    -o Acquire::Retries=5
+    -o Acquire::http::Timeout=30
+    -o Acquire::https::Timeout=30
+    -o Acquire::http::Pipeline-Depth=0
+)
+apt_packages=(
+    build-essential git ca-certificates curl file patch patchelf squashfs-tools zstd python3
+    qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-svg-dev qt6-tools-dev-tools qt6-wayland qt6-wayland-dev
+    qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts
+    qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript
+    libssl-dev libsdl2-dev libsdl2-ttf-dev libopus-dev libavcodec-dev libavformat-dev libavutil-dev
+    libswscale-dev libva-dev libvdpau-dev libdrm-dev libegl1-mesa-dev libgl1-mesa-dev
+    libwayland-dev libx11-dev libx11-xcb-dev libxcb-dri3-dev libxkbcommon-dev libxcb-cursor0 libfuse2t64
+    libpipewire-0.3-0t64 libpipewire-0.3-dev libpipewire-0.3-modules pipewire-bin desktop-file-utils
+    cmake ninja-build pkg-config libcap-dev libcurl4-openssl-dev libevdev-dev
+    libgbm-dev libminiupnpc-dev libnuma-dev libpulse-dev libsystemd-dev libudev-dev
+    libxcb-shm0-dev libxcb-xfixes0-dev libxfixes-dev libxrandr-dev libxtst-dev
     libvulkan-dev libplacebo-dev glslang-tools nodejs npm python3-jinja2
+)
+apt_ok=0
+for attempt in 1 2 3 4 5; do
+    if apt-get "${apt_opts[@]}" update -qq && apt-get "${apt_opts[@]}" install -y --no-install-recommends "${apt_packages[@]}"; then
+        apt_ok=1
+        break
+    fi
+    echo "apt-get attempt ${attempt}/5 failed; retrying with cached archives..." >&2
+    sleep 10
+done
+[ "$apt_ok" = 1 ] || { echo "apt-get install failed after 5 attempts" >&2; exit 100; }
 mkdir -p "$work/build" "$work/cache" "$work/output"
 # Build from one private snapshot and clean only the temporary tree owned by
 # this invocation, on success or failure. Source is recovered from the pinned
