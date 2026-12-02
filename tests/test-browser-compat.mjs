@@ -290,5 +290,37 @@ for (const audio of [false, true]) {
   check('normalized 6-digit code authenticates cleanly', f.requests.some(r => r.url === '/api/login' && r.body.code === '123456'));
   await f.disconnect();
 }
+{
+  // Opening clipboard/shortcuts/text drawers in windowed mode must not resize the remote desktop.
+  const f = await fixture();
+  let vpWidth = 960, vpHeight = 540;
+  f.get('viewport').getBoundingClientRect = () => ({ width: vpWidth, height: vpHeight, left: 0, top: 0 });
+  await f.connect(); await f.runResize();
+  const resizeCount = () => f.requests.filter(r => r.url === '/api/session/resize').length;
+  const before = resizeCount();
+  // Open clipboard drawer -> flex viewport shrinks, window resize fires -> must NOT call /api/session/resize.
+  f.dispatch(f.get('clipboard-toggle'), 'click');
+  vpHeight = 420;
+  f.dispatch(f.window, 'resize');
+  await f.runResize();
+  check('opening windowed clipboard drawer does not trigger remote desktop resize', resizeCount() === before);
+  // Closing drawer restores original viewport -> still zero remote desktop resize.
+  vpHeight = 540;
+  f.dispatch(f.get('clipboard-toggle'), 'click');
+  await f.runResize();
+  check('closing drawer with unchanged window triggers no remote desktop resize', resizeCount() === before);
+  // Resizing the browser window while a drawer is open defers remote resize until the drawer closes.
+  f.dispatch(f.get('shortcuts-toggle'), 'click');
+  vpWidth = 1200; vpHeight = 500;
+  f.dispatch(f.window, 'resize');
+  await f.runResize();
+  check('window resize while drawer is open is deferred until drawer closes', resizeCount() === before);
+  vpHeight = 680;
+  f.dispatch(f.get('shortcuts-toggle'), 'click');
+  await f.runResize();
+  const latest = f.requests.filter(r => r.url === '/api/session/resize').at(-1);
+  check('closing drawer applies deferred window resize cleanly', resizeCount() === before + 1 && latest?.body.viewport.width === 1200 && latest?.body.viewport.height === 680);
+  await f.disconnect();
+}
 console.log(JSON.stringify({ passed: true, count: checks.length, checks,
   scope: 'Deterministic production-JS API doubles only; no native browser/host acceptance.' }, null, 2));

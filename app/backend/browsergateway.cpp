@@ -143,9 +143,11 @@ QList<QHostAddress> lanAddresses() {
     for (const auto& interface : interfaces) {
         if (!(interface.flags() & QNetworkInterface::IsUp) || !(interface.flags() & QNetworkInterface::IsRunning)) continue;
         const bool pointToPoint = interface.flags().testFlag(QNetworkInterface::IsPointToPoint);
+        const bool virtualInterface = interface.type() == QNetworkInterface::Virtual;
         for (const auto& entry : interface.addressEntries()) {
             const auto address = entry.ip();
-            const bool overlay = BrowserGateway::overlayAddress(address, interface.name(), pointToPoint, physical(interface));
+            const bool overlay = BrowserGateway::overlayAddress(address, interface.name(), pointToPoint,
+                physical(interface), interface.humanReadableName(), virtualInterface);
             if (address.protocol() == QAbstractSocket::IPv4Protocol && (localAddress(address) || overlay) &&
                 !addresses.contains(address))
                 addresses.append(address);
@@ -157,10 +159,21 @@ QString tailscaleProgram(const QString& configured) {
     if (!configured.isEmpty()) return QFileInfo(configured).isExecutable() ? configured : QString();
     const auto found = QStandardPaths::findExecutable("tailscale");
     if (!found.isEmpty()) return found;
-    // GUI and launchd sessions often lack the shell PATH.
+    // GUI and service sessions often lack the shell PATH.
+#ifdef Q_OS_WIN
+    QStringList candidates;
+    for (const char* env : {"ProgramFiles", "ProgramFiles(x86)"}) {
+        const auto root = qEnvironmentVariable(env);
+        if (!root.isEmpty()) candidates.append(QDir::fromNativeSeparators(root) + QStringLiteral("/Tailscale/tailscale.exe"));
+    }
+    candidates.append(QStringLiteral("C:/Program Files/Tailscale/tailscale.exe"));
+    for (const auto& path : candidates)
+        if (QFileInfo(path).isExecutable()) return path;
+#else
     for (const char* path : {"/run/current-system/sw/bin/tailscale", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale",
                              "/usr/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"})
         if (QFileInfo(QString::fromLatin1(path)).isExecutable()) return QString::fromLatin1(path);
+#endif
     return {};
 }
 // Runs one bounded local Tailscale query; any failure yields an empty object.
@@ -349,9 +362,15 @@ void BrowserGateway::tailnetOwner(const QHostAddress& peer, std::function<void(b
     });
 }
 bool BrowserGateway::overlayAddress(const QHostAddress& address, const QString& interfaceName,
-                                    bool pointToPoint, bool physical) {
+                                    bool pointToPoint, bool physical,
+                                    const QString& humanReadableName, bool virtualInterface) {
     if (physical || !sharedAddressSpace(address)) return false;
-    return pointToPoint || interfaceName.startsWith("tailscale") || interfaceName.startsWith("utun");
+    const auto matchesTunnelName = [](const QString& name) {
+        return name.startsWith(QLatin1String("tailscale"), Qt::CaseInsensitive) ||
+               name.startsWith(QLatin1String("utun"), Qt::CaseInsensitive);
+    };
+    return pointToPoint || virtualInterface || matchesTunnelName(interfaceName) ||
+           matchesTunnelName(humanReadableName);
 }
 BrowserGateway::BrowserGateway(const Hooks& hooks, QObject* parent) : BrowserGateway(hooks, Options(), parent) {}
 BrowserGateway::BrowserGateway(const Hooks& hooks, const Options& options, QObject* parent)

@@ -16,15 +16,23 @@ int main(int argc, char** argv) {
     QCoreApplication::setApplicationName("DeskPort Browser Isolated Test");
     QCoreApplication::setApplicationVersion("0.7.0-test");
     if (qEnvironmentVariableIsSet("DESKPORT_TEST_CLASSIFY")) {
-        // name, point-to-point, physical, address
-        const QList<std::tuple<QString, bool, bool, QString>> cases{
-            {"tailscale0", true, false, "100.64.0.1"}, {"utun4", true, false, "100.101.2.3"},
-            {"wg0", true, false, "100.127.255.254"}, {"en0", false, true, "100.64.0.1"},
-            {"wwan0", false, false, "100.64.0.1"}, {"tailscale0", true, false, "100.128.0.1"},
-            {"tailscale0", true, false, "203.0.113.4"}};
+        // name, point-to-point, physical, address, humanReadableName, virtualInterface
+        const QList<std::tuple<QString, bool, bool, QString, QString, bool>> cases{
+            {"tailscale0", true, false, "100.64.0.1", "tailscale0", false},
+            {"utun4", true, false, "100.101.2.3", "utun4", false},
+            {"wg0", true, false, "100.127.255.254", "wg0", false},
+            {"en0", false, true, "100.64.0.1", "en0", false},
+            {"wwan0", false, false, "100.64.0.1", "wwan0", false},
+            {"tailscale0", true, false, "100.128.0.1", "tailscale0", false},
+            {"tailscale0", true, false, "203.0.113.4", "tailscale0", false},
+            {"{37217669-42DA-4657-A55B-0D995D328250}", false, false, "100.64.0.2", "Tailscale", true},
+            {"{37217669-42DA-4657-A55B-0D995D328250}", false, false, "100.64.0.2", "Tailscale", false},
+            {"{37217669-42DA-4657-A55B-0D995D328250}", false, false, "100.64.0.2", "Headscale", true},
+            {"{11111111-2222-3333-4444-555555555555}", false, false, "100.64.0.2", "Cellular", false},
+            {"{11111111-2222-3333-4444-555555555555}", false, true, "100.64.0.2", "Tailscale", false}};
         QJsonArray results;
-        for (const auto& [name, pointToPoint, physical, address] : cases)
-            results.append(BrowserGateway::overlayAddress(QHostAddress(address), name, pointToPoint, physical));
+        for (const auto& [name, pointToPoint, physical, address, humanName, virtualIf] : cases)
+            results.append(BrowserGateway::overlayAddress(QHostAddress(address), name, pointToPoint, physical, humanName, virtualIf));
         report({{"overlay", results}});
         return 0;
     }

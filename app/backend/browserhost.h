@@ -2,6 +2,7 @@
 
 #include "browsergateway.h"
 #include <QJsonObject>
+#include <QSize>
 #include <QTimer>
 #include <QVector>
 #include <QVariantList>
@@ -91,6 +92,8 @@ private:
     bool m_DisplayOwned = false, m_Listening = false;
     int m_Sequence = 1000000;
     int m_Policy = 0;
+    QSize m_DisplayPixels;
+    int m_DisplayScale = 0;
     bool m_Resizing = false;
     struct PendingResize { QJsonObject body; Completion done; } m_Resize;
     QTimer m_Poll;

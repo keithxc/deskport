@@ -297,8 +297,8 @@ try:
         "code secret and HTTPS identity survive process restart")
     classify = subprocess.run([str(work / "gateway-test"), str(work / "classify")], cwd=work, capture_output=True, text=True,
         env=dict(os.environ, DESKPORT_TEST_CLASSIFY="1"), timeout=30)
-    check(json.loads(classify.stdout)["overlay"] == [True, True, True, False, False, False, False],
-        "only RFC 6598 addresses on tunnels count as Tailscale; carrier NAT on links does not")
+    check(json.loads(classify.stdout)["overlay"] == [True, True, True, False, False, False, False, True, True, True, False, False],
+        "only RFC 6598 addresses on tunnels (including Windows Wintun/Tailscale) count as Tailscale; carrier NAT on links does not")
     def names(path):
         return set(ssl._ssl._test_decode_cert(str(path))["subjectAltName"])
     status, result, headers = request(info, directory, "POST", "/api/login/tailnet", {"probe": True})

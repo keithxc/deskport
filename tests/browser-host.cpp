@@ -157,21 +157,66 @@ private slots:
         };
         QJsonObject first, second, third; int secondCount = 0;
         send(browser, view(1600, 1000), first);
-        QCOMPARE(host.events.last(), QString("resize")); QCOMPARE(host.lastPolicy, 0);
+        QCOMPARE(host.events.last(), QString("pause-video"));
         send(browser, view(1200, 900), second, &secondCount);
         send(browser, view(1920, 1080), third);
         QCOMPARE(secondCount, 1); QVERIFY(second.value("superseded").toBool());
+        QCOMPARE(host.events.count("resize"), 1);
+        QVERIFY(host.complete("pause-video"));
+        QCOMPARE(host.events.last(), QString("resize")); QCOMPARE(host.lastPolicy, 0);
         QCOMPARE(host.events.count("resize"), 2);
         host.resized();
         QCOMPARE(host.operations.last().body.value("action").toString(), QString("resize"));
         QVERIFY(first.isEmpty());
         QVERIFY(host.complete("resize")); QVERIFY(first.value("status").toBool());
-        QCOMPARE(host.events.count("resize"), 4); QVERIFY(third.isEmpty());
+        QCOMPARE(host.events.last(), QString("pause-video")); QVERIFY(third.isEmpty());
+        QVERIFY(host.complete("pause-video"));
+        QCOMPARE(host.events.count("resize"), 4);
         host.resized(); QVERIFY(host.complete("resize"));
         QVERIFY(third.value("status").toBool());
         QCOMPARE(QSize(third.value("width").toInt(), third.value("height").toInt()), host.lastSize);
         send(browser, {{"action", "resize"}, {"id", "someone-else-session-0001"}}, result);
         QCOMPARE(result.value("code").toString(), QString("not-owner"));
+        send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
+    }
+    void liveResizeResumesVideoWhenDisplayResizeFails() {
+        QTemporaryDir directory; FakeBrowserHost host(directory.path()); BrowserHost browser(&host, nullptr, directory.filePath("browser")); QJsonObject started, result;
+        establish(browser, host, started);
+        const QJsonObject body{{"action", "resize"}, {"id", id}, {"zoom", 1.0},
+                               {"viewport", QJsonObject{{"width", 1600}, {"height", 1000}, {"ratio", 1}}}};
+        send(browser, body, result);
+        QCOMPARE(host.events.last(), QString("pause-video"));
+        QVERIFY(host.complete("pause-video"));
+        host.resized("display busy");
+        QCOMPARE(host.events.last(), QString("resume-video")); QVERIFY(result.isEmpty());
+        QVERIFY(host.complete("resume-video"));
+        QCOMPARE(result.value("code").toString(), QString("display-unavailable"));
+        // Immediate display rejection also resumes capture cleanly.
+        host.acceptResize = false; result = {};
+        send(browser, body, result);
+        QVERIFY(host.complete("pause-video"));
+        QCOMPARE(host.events.last(), QString("resume-video")); QVERIFY(result.isEmpty());
+        QVERIFY(host.complete("resume-video"));
+        QCOMPARE(result.value("code").toString(), QString("display-unavailable"));
+        send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
+    }
+    void liveResizeSkipsUnchangedDisplaySizeAndFallsBackOnOlderHost() {
+        QTemporaryDir directory; FakeBrowserHost host(directory.path()); BrowserHost browser(&host, nullptr, directory.filePath("browser")); QJsonObject started, result;
+        establish(browser, host, started);
+        const int before = host.events.size();
+        // Same 1280x720@1x size as establish(): no display reconfiguration or capture restart.
+        send(browser, {{"action", "resize"}, {"id", id}, {"zoom", 1.0},
+                       {"viewport", QJsonObject{{"width", 1280}, {"height", 720}, {"ratio", 1}}}}, result);
+        QVERIFY(result.value("status").toBool());
+        QCOMPARE(host.events.size(), before);
+        // Older host returning invalid-action to pause-video still resizes display + media.
+        result = {};
+        send(browser, {{"action", "resize"}, {"id", id}, {"zoom", 1.0},
+                       {"viewport", QJsonObject{{"width", 1600}, {"height", 1000}, {"ratio", 1}}}}, result);
+        QVERIFY(host.complete("pause-video", false, "invalid-action"));
+        QCOMPARE(host.events.last(), QString("resize"));
+        host.resized(); QVERIFY(host.complete("resize"));
+        QVERIFY(result.value("status").toBool());
         send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
     }
     void invalidStartAndSharingOffDoNotReserve() {

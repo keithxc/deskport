@@ -278,7 +278,10 @@
     sizeTimer = setTimeout(() => { void resizeDesktop(); }, delay);
   }
   async function resizeDesktop() {
-    if (phase !== 'streaming' || !capabilities.resize || document.hidden) return;
+    // Transient bottom drawers shrink the flex viewport in windowed mode;
+    // avoid reconfiguring the remote desktop just to open clipboard/shortcuts/text.
+    if (phase !== 'streaming' || !capabilities.resize || document.hidden ||
+        (!document.fullscreenElement && auxPanelOpen())) return;
     const options = layoutOptions();
     const key = layoutKey(options);
     if (key === sentSize) return;
@@ -548,11 +551,13 @@
     lastSentMove = null;
   }
 
-  function closeAuxPanels() {
+  function closeAuxPanels(resync = false) {
+    const wasOpen = auxPanelOpen();
     for (const [toggle, panel] of auxPanels) {
       if (ui[panel]) ui[panel].hidden = true;
       ui[toggle]?.setAttribute('aria-expanded', 'false');
     }
+    if (resync && wasOpen && phase === 'streaming') scheduleResize(200);
   }
 
   function clearLocalSession() {
@@ -961,7 +966,7 @@
   ui['remote-text'].addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.isComposing && !composing && event.keyCode !== 229) {
       event.preventDefault();
-      closeAuxPanels();
+      closeAuxPanels(true);
       ui.viewport.focus({ preventScroll: true });
       return;
     }
@@ -991,7 +996,7 @@
   ui['clipboard-text']?.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeAuxPanels();
+      closeAuxPanels(true);
       ui.viewport.focus({ preventScroll: true });
     } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
@@ -1275,7 +1280,7 @@
       setPointerHidden(false);
       releaseInput();
       const willOpen = ui[panel].hidden;
-      closeAuxPanels();
+      closeAuxPanels(!willOpen);
       ui[panel].hidden = !willOpen;
       ui[toggle].setAttribute('aria-expanded', String(willOpen));
       if (willOpen && panel === 'text-panel') ui['remote-text'].focus();
@@ -1368,6 +1373,7 @@
   if (savedAudio === '0' || savedAudio === '1') ui['request-audio'].checked = savedAudio === '1';
   ui['display-mode'].value = localStorageGet('deskport.displayMode') === '2' ? '2' : '0';
   ui['display-mode'].addEventListener('change', () => localStorageSet('deskport.displayMode', ui['display-mode'].value));
+  closeAuxPanels();
   setPhase('idle');
   if (!window.isSecureContext || location.protocol !== 'https:') notice("Use the HTTPS address shown on the computer and trust its certificate in your browser.", true, true);
   else void restorePairing();

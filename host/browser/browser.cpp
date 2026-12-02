@@ -192,18 +192,43 @@ public:
         }
         return true;
     }
+    // Quiesce only video capture/encoding before an external display resize so
+    // ScreenCaptureKit/DXGI reconfiguration cannot interrupt the retiring
+    // capture thread and trip the session-failure watchdog. Audio, input, the
+    // data channel and WebRTC remain connected.
+    bool pauseVideo() {
+        if (stopped || failed || !queues || !rtc) return false;
+        if (videoPaused) return true;
+        ++videoGeneration;
+        queues->mail->event<bool>(mail::shutdown)->raise(true);
+        if (videoCapture.joinable()) videoCapture.join();
+        if (stopped || failed) return false;
+        queues->mail->event<bool>(mail::shutdown)->reset();
+        videoPaused = true;
+        return true;
+    }
+    bool resumeVideo() {
+        if (stopped || failed || !queues || !rtc) return false;
+        if (!videoPaused) return true;
+        videoPaused = false;
+        startVideo();
+        return true;
+    }
     // Restart only video capture/encoding at the size of a resized workspace.
     // Audio, input, the data channel and the WebRTC transport stay connected;
     // the new encoder starts with an IDR frame at the new resolution.
     bool resize(const Json& body) {
         const auto [width, height] = encodedSize(body);
         if (stopped || !queues || !rtc) return false;
-        if (width == streamWidth && height == streamHeight) return true;
-        ++videoGeneration; // The retiring capture thread must not mark the session failed.
-        queues->mail->event<bool>(mail::shutdown)->raise(true);
-        if (videoCapture.joinable()) videoCapture.join();
-        if (stopped) return false;
-        queues->mail->event<bool>(mail::shutdown)->reset();
+        if (!videoPaused && width == streamWidth && height == streamHeight) return true;
+        if (!videoPaused) {
+            ++videoGeneration; // The retiring capture thread must not mark the session failed.
+            queues->mail->event<bool>(mail::shutdown)->raise(true);
+            if (videoCapture.joinable()) videoCapture.join();
+            if (stopped) return false;
+            queues->mail->event<bool>(mail::shutdown)->reset();
+        }
+        videoPaused = false;
         currentVideo.width = width; currentVideo.height = height;
         currentVideo.framerate = streamFps = frameRate(requestedFps, width, height);
 #ifdef DESKPORT_BROWSER_FRAMERATE_X100
@@ -225,17 +250,19 @@ public:
         if (nextBase == baseBitrate && nextFps == streamFps && nextBitrate == streamBitrate) return true;
         baseBitrate = nextBase;
         requestedFps = nextRequestedFps;
-        ++videoGeneration;
-        queues->mail->event<bool>(mail::shutdown)->raise(true);
-        if (videoCapture.joinable()) videoCapture.join();
-        if (stopped) return false;
-        queues->mail->event<bool>(mail::shutdown)->reset();
+        if (!videoPaused) {
+            ++videoGeneration;
+            queues->mail->event<bool>(mail::shutdown)->raise(true);
+            if (videoCapture.joinable()) videoCapture.join();
+            if (stopped) return false;
+            queues->mail->event<bool>(mail::shutdown)->reset();
+        }
         currentVideo.framerate = streamFps = nextFps;
 #ifdef DESKPORT_BROWSER_FRAMERATE_X100
         currentVideo.framerateX100 = streamFps * 100;
 #endif
         currentVideo.bitrate = streamBitrate = nextBitrate;
-        startVideo();
+        if (!videoPaused) startVideo();
         return true;
     }
     void stop() {
@@ -276,7 +303,7 @@ private:
     std::shared_ptr<input::input_t> inputContext;
     std::jthread videoCapture, audioCapture, videoSender, audioSender;
     std::mutex inputMutex;
-    bool inputEnabled = true, platformStarted = false;
+    bool inputEnabled = true, platformStarted = false, videoPaused = false;
     int64_t inputWindow = 0; unsigned inputCount = 0;
     int streamWidth = 0, streamHeight = 0, streamFps = 0, streamBitrate = 0, baseBitrate = 0, requestedFps = 30;
     video::config_t currentVideo{};
@@ -417,6 +444,12 @@ Json request(const Json& body) {
             session->rtc->answer(body.at("sdp").get<std::string>()); session->lastActivity = now_ms();
         } else if (action == "input") {
             if (!session->input(body.at("event"))) return result(false, "input-disabled");
+        } else if (action == "pause-video") {
+            if (!session->pauseVideo()) return result(false, "invalid-state");
+            session->lastActivity = now_ms();
+        } else if (action == "resume-video") {
+            if (!session->resumeVideo()) return result(false, "invalid-state");
+            session->lastActivity = now_ms();
         } else if (action == "resize") {
             if (!session->resize(body)) return result(false, "invalid-state");
             session->lastActivity = now_ms();

@@ -75,7 +75,9 @@ public:
     // A Tailscale/Headscale address: RFC 6598 space on a tunnel, never on a
     // physical Wi-Fi/Ethernet link where the same range means carrier NAT.
     static bool overlayAddress(const QHostAddress& address, const QString& interfaceName,
-                               bool pointToPoint, bool physical);
+                               bool pointToPoint, bool physical,
+                               const QString& humanReadableName = {},
+                               bool virtualInterface = false);
 signals:
     void changed();
 private:

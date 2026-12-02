@@ -74,6 +74,7 @@ BrowserHost::BrowserHost(HostManager* host, QObject* parent, const QString& dire
         if (!m_Host->running() && !m_Id.isEmpty()) {
             ++m_Epoch;
             m_Id.clear(); m_Operation = m_Ending = m_Cancelled = m_Polling = m_DisplayOwned = m_Resizing = false;
+            m_DisplayPixels = {}; m_DisplayScale = 0;
             dropResize();
             const auto waiters = std::move(m_EndWaiters);
             m_EndWaiters.clear();
@@ -231,7 +232,7 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
     }
     if (policy && !m_Host->displayPoliciesAvailable()) { done(failure("policy-unavailable")); return; }
     m_Id = id; m_TakenOver.clear(); m_Operation = true; m_Cancelled = false; m_DisplayOwned = false;
-    m_Policy = policy; m_Resize = {}; m_Resizing = false;
+    m_Policy = policy; m_DisplayPixels = {}; m_DisplayScale = 0; m_Resize = {}; m_Resizing = false;
     const auto epoch = ++m_Epoch;
     QJsonObject body = input;
     // Media encodes this desktop size down to its own transport limit.
@@ -263,7 +264,7 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
         const int sequence = ++m_Sequence;
         auto pending = new QObject(this);
         connect(m_Host, &HostManager::displayResized, pending,
-            [this, pending, sequence, body, epoch, done](int value, int, int, const QString& error) {
+            [this, pending, sequence, body, epoch, done, workspace](int value, int, int, const QString& error) {
             if (value != sequence) return;
             // deleteLater alone leaves the connection active until the event
             // loop resumes; a duplicate acknowledgement must not start twice.
@@ -273,7 +274,10 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
             m_Operation = false;
             if (!error.isEmpty() || m_Cancelled) {
                 end([done, error](QJsonObject) { done(failure(error.isEmpty() ? "cancelled" : "display-unavailable")); });
-            } else beginMedia(body, epoch, done);
+            } else {
+                m_DisplayPixels = workspace.pixels; m_DisplayScale = workspace.scale;
+                beginMedia(body, epoch, done);
+            }
         });
         if (!m_Host->resizeDisplay(body.value("width").toInt(), body.value("height").toInt(), workspace.scale, sequence, m_Policy)) {
             delete pending; m_Operation = false;
@@ -282,8 +286,11 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
     });
 }
 
-// Live viewport changes resize the host desktop first, then restart only the
-// browser's video encoder. A newer request replaces one still waiting.
+// Live viewport changes quiesce video capture first, resize the host desktop,
+// then restart only the browser's video encoder at the new size. Quiescing
+// prevents macOS ScreenCaptureKit reconfiguration errors from tripping the
+// host session watchdog while keeping audio, input and WebRTC connected.
+// A newer request replaces one still waiting.
 void BrowserHost::resize(const QJsonObject& body, Completion done) {
     const auto workspace = browserWorkspace(body);
     if (workspace.pixels.isEmpty()) { done(failure("invalid-session")); return; }
@@ -291,6 +298,12 @@ void BrowserHost::resize(const QJsonObject& body, Completion done) {
     if (m_Resizing) {
         if (m_Resize.done) m_Resize.done(QJsonObject{{"version", 1}, {"status", true}, {"superseded", true}});
         m_Resize = {body, std::move(done)}; return;
+    }
+    if (m_DisplayOwned && m_Host->adaptiveDisplayAvailable() &&
+        !m_DisplayPixels.isEmpty() && workspace.pixels == m_DisplayPixels && workspace.scale == m_DisplayScale) {
+        done(QJsonObject{{"version", 1}, {"status", true},
+                         {"width", workspace.pixels.width()}, {"height", workspace.pixels.height()}});
+        return;
     }
     m_Resizing = true;
     const auto epoch = m_Epoch;
@@ -317,20 +330,39 @@ void BrowserHost::resize(const QJsonObject& body, Completion done) {
         });
     };
     if (!m_DisplayOwned || !m_Host->adaptiveDisplayAvailable()) { media(); return; }
-    const int sequence = ++m_Sequence;
-    auto pending = new QObject(this);
-    connect(m_Host, &HostManager::displayResized, pending,
-        [this, pending, sequence, media, finish, done](int value, int, int, const QString& error) {
-        if (value != sequence) return;
-        QObject::disconnect(m_Host, nullptr, pending, nullptr);
-        pending->deleteLater();
-        if (!error.isEmpty()) finish(failure("display-unavailable"), done);
-        else media();
+    m_Host->browserControl({{"action", "pause-video"}, {"id", id}}, this,
+        [this, id, workspace, epoch, media, finish, done](QJsonObject paused) {
+        if (epoch != m_Epoch || m_Ending) { finish(failure("cancelled"), done); return; }
+        const bool pausedOk = paused.value("status").toBool();
+        const bool unsupported = !pausedOk && paused.value("code").toString() == "invalid-action";
+        if (!pausedOk && !unsupported) { finish(paused, done); return; }
+        const auto failDisplay = [this, id, epoch, pausedOk, finish, done]() {
+            if (pausedOk && epoch == m_Epoch && !m_Ending) {
+                m_Host->browserControl({{"action", "resume-video"}, {"id", id}}, this,
+                    [finish, done](QJsonObject) { finish(failure("display-unavailable"), done); });
+            } else {
+                finish(failure("display-unavailable"), done);
+            }
+        };
+        const int sequence = ++m_Sequence;
+        auto pending = new QObject(this);
+        connect(m_Host, &HostManager::displayResized, pending,
+            [this, pending, sequence, workspace, epoch, media, failDisplay, finish, done](int value, int, int, const QString& error) {
+            if (value != sequence) return;
+            QObject::disconnect(m_Host, nullptr, pending, nullptr);
+            pending->deleteLater();
+            if (epoch != m_Epoch || m_Ending) { finish(failure("cancelled"), done); return; }
+            if (!error.isEmpty()) failDisplay();
+            else {
+                m_DisplayPixels = workspace.pixels; m_DisplayScale = workspace.scale;
+                media();
+            }
+        });
+        if (!m_Host->resizeDisplay(workspace.pixels.width(), workspace.pixels.height(), workspace.scale, sequence, m_Policy)) {
+            delete pending;
+            failDisplay();
+        }
     });
-    if (!m_Host->resizeDisplay(workspace.pixels.width(), workspace.pixels.height(), workspace.scale, sequence, m_Policy)) {
-        delete pending;
-        finish(failure("display-unavailable"), done);
-    }
 }
 
 void BrowserHost::quality(const QJsonObject& body, Completion done) {
@@ -374,7 +406,8 @@ void BrowserHost::end(Completion done) {
     if (m_Operation) { m_Cancelled = true; return; }
     const auto finish = [this](QJsonObject result) {
         m_Id.clear(); m_Operation = m_Ending = m_Cancelled = m_Polling = m_DisplayOwned = m_Resizing = false;
-            dropResize();
+        m_DisplayPixels = {}; m_DisplayScale = 0;
+        dropResize();
         const auto waiters = std::move(m_EndWaiters); m_EndWaiters.clear();
         emit changed();
         for (const auto& waiter : waiters) if (waiter) waiter(result);
