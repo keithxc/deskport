@@ -14,7 +14,7 @@
 
 $ErrorActionPreference = 'Stop'
 $Repo = 'keithxc/deskport'
-$DefaultVersion = '2.9.3'
+$DefaultVersion = '2.9.4'
 $PagesUrl = 'https://keithxc.github.io/deskport/connect.ps1'
 
 function Write-Info([string]$Msg) {
@@ -37,7 +37,7 @@ Usage:
 One-line SSH flow:
   `$k = (ssh user@host deskport key --raw).Trim(); & ([scriptblock]::Create((irm $PagesUrl))) `$k
 
-All extra flags (--renderer, --fps, --no-audio, --no-resize, --window, --takeover, -y)
+All extra flags (--renderer, --fps, --data-saver, --no-audio, --no-resize, --window, --takeover, -y)
 are forwarded directly to `deskport connect`.
 "@
 }
