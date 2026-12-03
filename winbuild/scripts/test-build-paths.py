@@ -105,10 +105,8 @@ class WindowsPaths(unittest.TestCase):
             target = old / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(build_paths.SOURCE / relative, target)
-        lock_path = old / 'flake.lock'
-        lock = json.loads(lock_path.read_text())
-        lock['nodes']['deskport-core']['locked']['rev'] = 'old-application-core'
-        lock_path.write_text(json.dumps(lock))
+        # Changing flake.lock no longer invalidates the self-pinned Windows toolchain.
+        self.assertEqual(build_paths.recipe_key(old), build_paths.recipe_key())
         cache = self.root / 'dependencies' / build_paths.recipe_key(old)
         (cache / 'qt-static/lib').mkdir(parents=True)
         (cache / 'scripts').symlink_to(old / 'winbuild/scripts')
@@ -117,7 +115,20 @@ class WindowsPaths(unittest.TestCase):
         self.assertEqual((initialized['cache'] / 'scripts').resolve(), old / 'winbuild/scripts')
         # The same policy cannot admit a dependency/toolchain change.
         (old / 'winbuild/inputs.json').write_text('{}')
-        self.assertNotEqual(build_paths.paths()['cache'], cache)
+        self.assertNotEqual(build_paths.recipe_key(old), build_paths.recipe_key())
+
+    def test_verified_legacy_qt611_cache_is_reused_unless_override_changes_key(self):
+        key = build_paths.recipe_key()
+        legacy_keys = build_paths.COMPATIBLE_LEGACY_KEYS.get(key)
+        self.assertTrue(legacy_keys)
+        legacy = self.root / 'dependencies' / legacy_keys[0]
+        (legacy / 'qt-static/lib').mkdir(parents=True)
+        (legacy / 'scripts').symlink_to(self.root / 'original-scripts')
+        self.assertEqual(build_paths.paths()['cache'], legacy)
+        override = self.root / 'input.tar'
+        override.write_bytes(b'override')
+        os.environ['S_ZLIB'] = str(override)
+        self.assertNotEqual(build_paths.paths()['cache'], legacy)
 
     def test_existing_placement_keeps_generated_objects(self):
         root = self.root / 'placements'

@@ -1,9 +1,10 @@
 # Linux build-time tools only. None of these are required by Windows users.
+# Pin the cross-compilation host Qt to 6.11.1 (matching winbuild/inputs.json)
+# independently of the Linux NixOS 26.11 / Qt 6.12 pin in ../../flake.lock.
 let
-  locked = (builtins.fromJSON (builtins.readFile ../../flake.lock)).nodes.nixpkgs.locked;
   pkgs = import (builtins.fetchTarball {
-    url = "https://github.com/NixOS/nixpkgs/archive/${locked.rev}.tar.gz";
-    sha256 = locked.narHash;
+    url = "https://github.com/NixOS/nixpkgs/archive/93108a538f079596c9a16c72cf03e9322782b6dd.tar.gz";
+    sha256 = "sha256-J9oC0bKnkXUrMegqRTXVkyDFJ0gn2U/Qpoo9HgGMQmA=";
   }) { system = "x86_64-linux"; };
   cross = pkgs.pkgsCross.mingwW64;
   qtHost = pkgs.buildEnv {

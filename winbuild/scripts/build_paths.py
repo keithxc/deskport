@@ -21,7 +21,7 @@ from host_boost import source_path as boost_source_path
 SCRIPTS = Path(__file__).resolve().parent
 SOURCE = Path(os.environ.get('DESKPORT_WINDOWS_SOURCE_ROOT', SCRIPTS.parents[1])).resolve()
 CACHE_RECIPES = (
-    'flake.lock', 'host/vendor/sunshine.json', 'winbuild/inputs.json',
+    'host/vendor/sunshine.json', 'winbuild/inputs.json',
     'winbuild/scripts/shell.nix', 'winbuild/scripts/env.sh',
     'winbuild/scripts/build-deps.sh', 'winbuild/scripts/build-vulkan-deps.sh',
     'winbuild/scripts/build-qt.sh', 'winbuild/scripts/build-host-deps.sh',
@@ -30,6 +30,12 @@ CACHE_RECIPES = (
     'winbuild/scripts/mingw-host-toolchain.cmake', 'winbuild/scripts/meson-cross.txt',
     'winbuild/scripts/host-vendored-deps.json',
 )
+# Verified pre-decoupling cache keys compiled with the identical Qt 6.11.1 /
+# nixpkgs 93108a53... toolchain and recipes before shell.nix was decoupled from
+# ../../flake.lock. Any recipe or override change alters recipe_key() and misses.
+COMPATIBLE_LEGACY_KEYS = {
+    'd8523d7d3b6f391d393dad0f': ('2f22ad8048c493c54aa06b8b',),
+}
 # These are third-party inputs, their compiled libraries, or toolchain notices.
 # Never add build-app, sunshine-prepared, host-build-prepared or helper EXEs.
 SHARED_DIRECTORIES = (
@@ -66,16 +72,17 @@ def recipe_key(source=SOURCE):
     return digest.hexdigest()[:24]
 
 
-def compatible_cache(cache_base):
-    """Reuse absolute-path caches when only the application core pin changed.
+def compatible_cache(cache_base, current_key=None):
+    """Reuse absolute-path caches compiled from identical toolchain and recipes.
 
     Verify the old recipe identity and every dependency input before reuse.
     The retained scripts/toolchain path is deliberately not moved or replaced.
     """
-    def dependency_lock(source):
-        lock = json.loads((source / 'flake.lock').read_text())
-        lock['nodes'].pop('deskport-core', None)
-        return lock
+    key = current_key or recipe_key()
+    for legacy in COMPATIBLE_LEGACY_KEYS.get(key, ()):
+        candidate = cache_base / legacy
+        if not candidate.is_symlink() and (candidate / 'qt-static/lib').is_dir():
+            return candidate
     for candidate in sorted(cache_base.glob('*')):
         link = candidate / 'scripts'
         if not link.is_symlink() or not (candidate / 'qt-static/lib').is_dir():
@@ -84,10 +91,8 @@ def compatible_cache(cache_base):
         try:
             if recipe_key(old_source) != candidate.name:
                 continue
-            if dependency_lock(old_source) != dependency_lock(SOURCE):
-                continue
             if all((old_source / p).read_bytes() == (SOURCE / p).read_bytes()
-                   for p in CACHE_RECIPES if p != 'flake.lock'):
+                   for p in CACHE_RECIPES):
                 return candidate
         except (OSError, ValueError, KeyError):
             continue
@@ -119,9 +124,8 @@ def paths():
     dist = Path(os.environ.get('PACKAGE_OUT') or common.get('DESKPORT_DIST_DIR') or run / 'dist').resolve()
     logs = Path(os.environ.get('DESKPORT_LOG_DIR') or common.get('DESKPORT_LOG_DIR') or run / 'logs').resolve()
     cache_base = Path(common.get('DESKPORT_DEPENDENCY_CACHE_DIR') or checkout / 'dependencies.noindex/windows').resolve()
-    cache = cache_base / recipe_key()
-    # A shared policy revision cannot change Qt, FFmpeg or the host toolchain.
-    cache = compatible_cache(cache_base) or cache
+    key = recipe_key()
+    cache = compatible_cache(cache_base, key) or (cache_base / key)
     downloads = Path(os.environ.get('DESKPORT_WINDOWS_INPUT_CACHE') or cache_base / 'downloads').resolve()
     for label, path in (('work', work), ('dist', dist), ('logs', logs), ('dependency cache', cache_base), ('input cache', downloads)):
         storage.validate(path)
