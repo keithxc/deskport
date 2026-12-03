@@ -32,7 +32,7 @@ macx {{
 }} else {{
  PKGCONFIG += sdl2
 }}
-SOURCES += "{root}/tests/video-transport.cpp" "{root}/app/streaming/canvasbridge.cpp" "{root}/app/streaming/video/remotedecoder.cpp"
+SOURCES += "{root}/tests/video-transport.cpp" "{root}/app/streaming/canvasbridge.cpp" "{root}/app/streaming/canvasbridge-input.cpp" "{root}/app/streaming/video/remotedecoder.cpp"
 INCLUDEPATH += "{root}/app" "{root}/moonlight-common-c/moonlight-common-c/src"
 ''')
 subprocess.run([os.environ.get('QMAKE', 'qmake'), 'video-transport.pro'], cwd=work, check=True, stdout=subprocess.DEVNULL)

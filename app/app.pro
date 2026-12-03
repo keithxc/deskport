@@ -10,8 +10,8 @@ linux {
 HEADERS += streaming/video/videostatus.h
 SOURCES += gui/sessionpresentation.cpp streaming/video/remotedecoder.cpp
 HEADERS += gui/sessionpresentation.h streaming/video/remotedecoder.h
-SOURCES += gui/sessioncanvas.cpp gui/sessioncanvas-touch.cpp gui/canvastransitioncover.cpp streaming/canvasbridge.cpp
-HEADERS += gui/sessioncanvas.h gui/canvastransitioncover.h streaming/canvasbridge.h
+SOURCES += gui/sessioncanvas.cpp gui/sessioncanvas-touch.cpp gui/canvastransitioncover.cpp streaming/canvasbridge.cpp streaming/canvasbridge-input.cpp
+HEADERS += gui/sessioncanvas.h gui/canvastransitioncover.h streaming/canvasbridge.h streaming/canvasbridge-internal.h
 HEADERS += streaming/video/framesource.h streaming/video/encodedframe.h streaming/video/queuedframesource.h streaming/video/frameloss.h
 HEADERS += streaming/video/ffmpeg-renderers/pacer/pacingclock.h
 SOURCES += streaming/input/inputrelease.cpp
@@ -64,6 +64,7 @@ SOURCES += backend/clipboardchannel.cpp
 HEADERS += backend/serviceconfig.h backend/clipboardchannel.h backend/clipboardprotocol.h
 QT += core quick network quickcontrols2 svg widgets
 SOURCES += backend/hostmanager.cpp backend/hostmanager-startup.cpp backend/hostmanager-trust.cpp backend/hostmanager-display.cpp \
+    backend/hostmanager-tray.cpp backend/hostmanager-control.cpp \
     backend/linuxtouchmapper.cpp backend/peermanager.cpp backend/peermanager-session.cpp backend/peermanager-devices.cpp backend/seamlesshostmanager.cpp
 HEADERS += backend/hostcaretmonitor.h backend/hostmanager.h backend/hostports.h backend/linuxtouchmapper.h backend/peermanager.h backend/peermanager-link.h backend/peerstore.h
 HEADERS += backend/seamlesshostmanager.h backend/sessionmode.h

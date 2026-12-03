@@ -15,6 +15,7 @@ SOURCES += $$PWD/backend-timers.cpp \
     $$PWD/../app/backend/peermanager.cpp $$PWD/../app/backend/peermanager-session.cpp $$PWD/../app/backend/peermanager-devices.cpp \
     $$PWD/../app/backend/hostmanager.cpp $$PWD/../app/backend/hostmanager-startup.cpp \
     $$PWD/../app/backend/hostmanager-trust.cpp $$PWD/../app/backend/hostmanager-display.cpp \
+    $$PWD/../app/backend/hostmanager-tray.cpp $$PWD/../app/backend/hostmanager-control.cpp \
     $$PWD/../app/backend/linuxtouchmapper.cpp \
     $$PWD/../app/backend/diagnostics.cpp $$PWD/../app/backend/nvaddress.cpp \
     $$PWD/../third_party/qrcodegen/qrcodegen.cpp
