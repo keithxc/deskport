@@ -54,6 +54,7 @@ all            script  patch-host-session-takeover.py  {src}
 # Linux display, keyboard and startup integration.
 linux          script  patch-host-linux-display.py   {src}
 linux          script  patch-host-linux-keyboard.py  {src}
+linux          script  patch-host-linux-touch.py     {src}
 linux          script  patch-host-linux-startup.py   {src}
 
 # Encoder policy, input activity and frame cadence.

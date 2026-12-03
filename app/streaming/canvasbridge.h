@@ -3,12 +3,42 @@
 
 #include <QJsonObject>
 #include <QSize>
+#include <cstdint>
 #include <functional>
 class QObject;
 
 // Authenticated shell/worker IPC supplies presentation state. SDL's real
 // window remains hidden and provides only the decoder's platform context.
 namespace CanvasBridge {
+struct TouchGeometry {
+    float areaMajor = 0.0f;
+    float areaMinor = 0.0f;
+    uint16_t rotation = 0xFFFF;
+};
+struct PenEvent {
+    static constexpr uint8_t Hover = 0x00;
+    static constexpr uint8_t Down = 0x01;
+    static constexpr uint8_t Up = 0x02;
+    static constexpr uint8_t Move = 0x03;
+    static constexpr uint8_t Cancel = 0x04;
+    static constexpr uint8_t HoverLeave = 0x06;
+    static constexpr uint8_t ToolUnknown = 0x00;
+    static constexpr uint8_t ToolPen = 0x01;
+    static constexpr uint8_t ToolEraser = 0x02;
+    static constexpr uint16_t RotationUnknown = 0xFFFF;
+    static constexpr uint8_t TiltUnknown = 0xFF;
+
+    uint8_t eventType = Hover;
+    uint8_t toolType = ToolUnknown;
+    uint8_t buttons = 0;
+    float x = 0.0f;
+    float y = 0.0f;
+    float pressureOrDistance = 0.0f;
+    float areaMajor = 0.0f;
+    float areaMinor = 0.0f;
+    uint16_t rotation = RotationUnknown;
+    uint8_t tilt = TiltUnknown;
+};
 // Retain authenticated transport credentials before worker startup clears them
 // from the environment. Decoder recreation uses the same session credentials.
 void setVideoTransport(const QString& endpoint, const QString& token);
@@ -21,9 +51,11 @@ bool requested();
 void registerWindow(SDL_Window* window);
 bool owns(SDL_Window* window);
 void synchronize(SDL_Window* window);
-// Restore owned text and high-res wheel envelopes after SDL polling and before visibility checks.
+// Restore owned text, wheel and pen envelopes after SDL polling and before visibility checks.
 bool decodeTextEvent(SDL_Event& event);
 bool decodeWheelEvent(SDL_Event& event);
+bool decodePenEvent(const SDL_Event& event, PenEvent& out);
+TouchGeometry touchGeometry(SDL_FingerID fingerId);
 bool isTouchCancel(const SDL_Event& event);
 bool isWakeEvent(const SDL_Event& event);
 // Pump Qt IPC and SDL through one wait on the SDL/Qt owner thread.

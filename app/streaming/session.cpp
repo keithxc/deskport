@@ -2494,7 +2494,14 @@ void Session::execInternal()
         CanvasBridge::decodeTextEvent(event);
         CanvasBridge::decodeWheelEvent(event);
         if (CanvasBridge::isTouchCancel(event)) {
-            m_InputHandler->releaseRemoteInput();
+            m_InputHandler->cancelTouchInput();
+            continue;
+        }
+        CanvasBridge::PenEvent penEvent;
+        if (CanvasBridge::decodePenEvent(event, penEvent)) {
+            if (m_ViewerRequested && !screenLocked && !visibility.unavailable()) {
+                m_InputHandler->handlePenEvent(penEvent);
+            }
             continue;
         }
         // Background viewers keep media/transport alive but cannot forward

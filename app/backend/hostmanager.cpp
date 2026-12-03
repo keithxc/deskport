@@ -11,6 +11,7 @@
 #endif
 #include "hostmanager.h"
 #include "hostcaretmonitor.h"
+#include "linuxtouchmapper.h"
 #include <QScreen>
 #ifdef Q_OS_MACOS
 #include <CoreGraphics/CoreGraphics.h>
@@ -89,6 +90,9 @@ HostManager::HostManager(QObject *parent, const QString &directory, bool interac
     connect(&m_Display,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this]{m_CaretMonitor->stop();});
 #endif
     m_Isolated = !directory.isEmpty();
+#ifdef Q_OS_LINUX
+    m_LinuxTouchMapper = new LinuxTouchMapper(m_Isolated, this);
+#endif
 #ifdef Q_OS_LINUX
     // Only our Sunshine children own these ports. A crashed GUI must release
     // them even if the child ignores SIGTERM; the display helper separately
@@ -264,9 +268,14 @@ HostManager::HostManager(QObject *parent, const QString &directory, bool interac
                         if (object.contains("active") && !object["active"].toBool()) {
                             m_DisplayWidth = m_DisplayHeight = 0;
                             QFile::remove(m_Directory + "/virtual-display.json");
-                        } else
+                            syncLinuxTouchOutput();
+                        } else {
 #endif
                         if (!saveLinuxDisplayState()) object["error"] = tr("Cannot save virtual display capture state");
+#ifdef Q_OS_LINUX
+                        syncLinuxTouchOutput();
+                        }
+#endif
                     }
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
                     if(sequence>0 && !object.contains("error")) {
@@ -348,6 +357,7 @@ HostManager::HostManager(QObject *parent, const QString &directory, bool interac
                     beginStop(tr("Invalid virtual display identity")); return;
                 }
                 if (!saveLinuxDisplayState()) { beginStop(tr("Cannot save virtual display capture state")); return; }
+                syncLinuxTouchOutput();
 #endif
                 startServer(object["displayId"].toInt());
             }
@@ -918,9 +928,24 @@ void HostManager::stop() {
     }
     beginStop(available() ? tr("Sharing is off") : tr("The bundled DeskPort host is missing. Repair the installation to enable sharing."));
 }
+void HostManager::syncLinuxTouchOutput() {
+#ifdef Q_OS_LINUX
+    if (!m_LinuxTouchMapper) return;
+    if (m_DisplayWidth <= 0 || m_DisplayHeight <= 0 || !LinuxTouchMapping::validOutputName(m_LinuxOutputName)) {
+        m_LinuxTouchMapper->clear();
+        return;
+    }
+    auto backend = LinuxTouchMapper::Backend::KWin;
+    if (m_LinuxHyprland) backend = LinuxTouchMapper::Backend::Hyprland;
+    else if (m_LinuxX11) backend = LinuxTouchMapper::Backend::X11;
+    else if (m_LinuxGnome) backend = LinuxTouchMapper::Backend::Gnome;
+    m_LinuxTouchMapper->configure(backend, m_LinuxOutputName);
+#endif
+}
 void HostManager::beginStop(const QString &status) {
     unparkDisplay(false);
     if(m_CaretMonitor) m_CaretMonitor->stop();
+    if (m_LinuxTouchMapper) m_LinuxTouchMapper->clear();
     m_DisplaySequence = 0; m_QueuedDisplayRequest = {}; ++m_DisplayGeneration;
     if (m_Stopping) return;
     m_Stopping = true;

@@ -7,7 +7,9 @@
 #include <QInputMethodQueryEvent>
 #include <QQuickWindow>
 #include <QTouchEvent>
+#include <QTabletEvent>
 #include <QPointingDevice>
+#include <cmath>
 #include <QtGui/private/qeventpoint_p.h>
 #include <QSignalSpy>
 #include <QTest>
@@ -193,6 +195,81 @@ private slots:
         QCOMPARE(input.first().first().toJsonObject().value("phase").toString(), QStringLiteral("down"));
         QTouchEvent earlyCancel(QEvent::TouchCancel, &touchscreen);
         QCoreApplication::sendEvent(surface, &earlyCancel);
+        // OS/Qt-synthesized mouse events from touchscreens must not double-fire alongside touch.
+        input.clear();
+        QMouseEvent synthDown(QEvent::MouseButtonPress, QPointF(100, 120), QPointF(100, 120), QPointF(100, 120),
+                              Qt::LeftButton, Qt::LeftButton, Qt::NoModifier, Qt::MouseEventSynthesizedBySystem);
+        QMouseEvent synthUp(QEvent::MouseButtonRelease, QPointF(100, 120), QPointF(100, 120), QPointF(100, 120),
+                            Qt::LeftButton, Qt::NoButton, Qt::NoModifier, Qt::MouseEventSynthesizedByQt);
+        QCoreApplication::sendEvent(surface, &synthDown);
+        QCoreApplication::sendEvent(surface, &synthUp);
+        QCOMPARE(input.size(), 0);
+        // Contact geometry (ellipse/rotation) and 3+ simultaneous contacts route intact.
+        QPointingDevice richTouch("rich-touch", 2, QInputDevice::DeviceType::TouchScreen,
+            QPointingDevice::PointerType::Finger,
+            QInputDevice::Capability::Position | QInputDevice::Capability::Area | QInputDevice::Capability::Rotation,
+            10, 0);
+        auto p0 = QMutableEventPoint::withTimeStamp(10, 100, QEventPoint::State::Pressed,
+                                                    QPointF(160, 240), QPointF(160, 240), QPointF(160, 240));
+        QMutableEventPoint::setEllipseDiameters(p0, QSizeF(32, 12));
+        QMutableEventPoint::setRotation(p0, -45.0);
+        auto p1 = QMutableEventPoint::withTimeStamp(10, 101, QEventPoint::State::Pressed,
+                                                    QPointF(240, 240), QPointF(240, 240), QPointF(240, 240));
+        auto p2 = QMutableEventPoint::withTimeStamp(10, 102, QEventPoint::State::Pressed,
+                                                    QPointF(320, 240), QPointF(320, 240), QPointF(320, 240));
+        QTouchEvent multiDown(QEvent::TouchBegin, &richTouch, Qt::NoModifier, {p0, p1, p2});
+        QCoreApplication::sendEvent(surface, &multiDown);
+        QCOMPARE(input.size(), 3);
+        const auto rich = input.first().first().toJsonObject();
+        QCOMPARE(rich.value("major").toDouble(), 32.0 / 640.0);
+        QCOMPARE(rich.value("minor").toDouble(), 12.0 / 480.0);
+        QCOMPARE(rich.value("rotation").toInt(), 315);
+        QCOMPARE(input.last().first().toJsonObject().value("id").toInt(), 2);
+        QTouchEvent richCancel(QEvent::TouchCancel, &richTouch);
+        QCoreApplication::sendEvent(surface, &richCancel);
+        // Native stylus/pen events forward hover, pressure, tilt/rotation, barrel buttons, eraser, and leave.
+        input.clear();
+        QPointingDevice stylus("stylus", 3, QInputDevice::DeviceType::Stylus,
+            QPointingDevice::PointerType::Pen,
+            QInputDevice::Capability::Position | QInputDevice::Capability::Pressure |
+            QInputDevice::Capability::XTilt | QInputDevice::Capability::YTilt, 1, 3);
+        QTabletEvent penHover(QEvent::TabletMove, &stylus, QPointF(320, 120), QPointF(320, 120),
+                              0.0, 30.0, 20.0, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+        QCoreApplication::sendEvent(surface, &penHover);
+        QVERIFY(penHover.isAccepted());
+        QCOMPARE(input.size(), 1);
+        const auto hoverObj = input.last().first().toJsonObject();
+        QCOMPARE(hoverObj.value("type").toString(), QStringLiteral("pen"));
+        QCOMPARE(hoverObj.value("phase").toString(), QStringLiteral("hover"));
+        QCOMPARE(hoverObj.value("tool").toString(), QStringLiteral("pen"));
+        QCOMPARE(hoverObj.value("x").toDouble(), 0.5);
+        QCOMPARE(hoverObj.value("y").toDouble(), 0.25);
+        // Verify Sunshine inverse tilt reconstruction matches (xTilt=30, yTilt=20).
+        {
+            constexpr double kPi = 3.14159265358979323846;
+            const double rotRad = hoverObj.value("rotation").toInt() * kPi / 180.0;
+            const double tiltRad = hoverObj.value("tilt").toInt() * kPi / 180.0;
+            const double r = std::sin(tiltRad), z = std::cos(tiltRad);
+            const double reconX = std::atan2(std::sin(-rotRad) * r, z) * 180.0 / kPi;
+            const double reconY = std::atan2(std::cos(-rotRad) * r, z) * 180.0 / kPi;
+            QVERIFY(std::fabs(reconX - 30.0) < 1.5);
+            QVERIFY(std::fabs(reconY - 20.0) < 1.5);
+        }
+        QTabletEvent penDown(QEvent::TabletPress, &stylus, QPointF(320, 120), QPointF(320, 120),
+                             0.75, 0.0, 0.0, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::LeftButton, Qt::LeftButton | Qt::RightButton);
+        QCoreApplication::sendEvent(surface, &penDown);
+        const auto downObj = input.last().first().toJsonObject();
+        QCOMPARE(downObj.value("phase").toString(), QStringLiteral("down"));
+        QCOMPARE(downObj.value("buttons").toInt(), 1);
+        QCOMPARE(downObj.value("pressure").toDouble(), 0.75);
+        QTabletEvent penUp(QEvent::TabletRelease, &stylus, QPointF(320, 120), QPointF(320, 120),
+                           0.0, 0.0, 0.0, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::LeftButton, Qt::NoButton);
+        QCoreApplication::sendEvent(surface, &penUp);
+        QCOMPARE(input.last().first().toJsonObject().value("phase").toString(), QStringLiteral("up"));
+        QTabletEvent penLeave(QEvent::TabletLeaveProximity, &stylus, QPointF(320, 120), QPointF(320, 120),
+                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+        QCoreApplication::sendEvent(surface, &penLeave);
+        QCOMPARE(input.last().first().toJsonObject().value("phase").toString(), QStringLiteral("hover-leave"));
         canvas.setProperty("pointerRegion", QJsonObject{{"x", 20}, {"y", 30}, {"width", 400}, {"height", 300}});
         QCOMPARE(pointerConfined, QRect(20, 30, 400, 300));
         canvas.setProperty("pointerRegion", QJsonObject{});

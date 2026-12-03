@@ -300,20 +300,40 @@ void SdlInputHandler::raiseAllKeys()
     m_KeysDown.clear();
 }
 
+void SdlInputHandler::cancelTouchInput()
+{
+    const bool nativePenTouch = m_RemoteInputEnabled && (LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS);
+    if (nativePenTouch) {
+        if (!m_CanvasFingers.isEmpty() && m_AbsoluteTouchMode) {
+            LiSendTouchEvent(LI_TOUCH_EVENT_CANCEL_ALL, 0, 0, 0, 0, 0, 0, LI_ROT_UNKNOWN);
+        }
+        if (m_CanvasPenActive) {
+            LiSendPenEvent(LI_TOUCH_EVENT_CANCEL, LI_TOOL_TYPE_UNKNOWN, 0, 0, 0, 0, 0, 0, LI_ROT_UNKNOWN, LI_TILT_UNKNOWN);
+        }
+    }
+    const bool emulatedTouchTimers = m_DragButton || m_LongPressTimer || m_LeftButtonReleaseTimer || m_RightButtonReleaseTimer;
+    if (emulatedTouchTimers) {
+        SDL_RemoveTimer(m_LongPressTimer); SDL_RemoveTimer(m_DragTimer);
+        SDL_RemoveTimer(m_LeftButtonReleaseTimer); SDL_RemoveTimer(m_RightButtonReleaseTimer);
+        m_LongPressTimer = m_DragTimer = m_LeftButtonReleaseTimer = m_RightButtonReleaseTimer = 0;
+    }
+    if (m_RemoteInputEnabled && (m_EmulatedTouchActive || emulatedTouchTimers)) {
+        LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_LEFT);
+        LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_RIGHT);
+    }
+    if (m_RemoteInputEnabled && m_EmulatedPenButton) {
+        LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, m_EmulatedPenButton);
+    }
+    m_CanvasFingers.clear(); m_NumFingersDown = 0; m_DragButton = 0;
+    m_EmulatedTouchActive = false;
+    m_CanvasPenActive = false; m_CanvasPenDown = false; m_EmulatedPenButton = 0;
+    SDL_zero(m_TouchDownEvent); SDL_zero(m_LastTouchDownEvent); SDL_zero(m_LastTouchUpEvent);
+}
+
 void SdlInputHandler::releaseRemoteInput(bool cancelText)
 {
     if (CanvasBridge::owns(m_Window)) {
-        if (!m_CanvasFingers.isEmpty() && m_AbsoluteTouchMode && (LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS))
-            LiSendTouchEvent(LI_TOUCH_EVENT_CANCEL_ALL, 0, 0, 0, 0, 0, 0, LI_ROT_UNKNOWN);
-        if (!m_CanvasFingers.isEmpty() || m_DragButton || m_LongPressTimer || m_LeftButtonReleaseTimer || m_RightButtonReleaseTimer) {
-            SDL_RemoveTimer(m_LongPressTimer); SDL_RemoveTimer(m_DragTimer);
-            SDL_RemoveTimer(m_LeftButtonReleaseTimer); SDL_RemoveTimer(m_RightButtonReleaseTimer);
-            m_LongPressTimer = m_DragTimer = m_LeftButtonReleaseTimer = m_RightButtonReleaseTimer = 0;
-            LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_LEFT);
-            LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_RIGHT);
-        }
-        m_CanvasFingers.clear(); m_NumFingersDown = 0; m_DragButton = 0;
-        SDL_zero(m_TouchDownEvent); SDL_zero(m_LastTouchDownEvent); SDL_zero(m_LastTouchUpEvent);
+        cancelTouchInput();
     }
     if (cancelText) m_LocalTextInput.setActive(false);
     raiseAllKeys();
@@ -341,7 +361,10 @@ void SdlInputHandler::suspendInput()
         }
     }
     SDL_zero(m_LastTouchDownEvent); SDL_zero(m_LastTouchUpEvent); SDL_zero(m_TouchDownEvent);
+    m_CanvasFingers.clear();
     m_NumFingersDown = 0; m_DragButton = 0;
+    m_EmulatedTouchActive = false;
+    m_CanvasPenActive = false; m_CanvasPenDown = false; m_EmulatedPenButton = 0;
     const int stopped = releaseGamepadInput(m_GamepadState, m_GamepadMask, m_RemoteInputEnabled);
     for (int i=0; i<stopped; ++i) if (auto session = Session::get()) session->notifyMouseEmulationMode(false);
 }
@@ -554,7 +577,7 @@ void SdlInputHandler::handleTouchFingerEvent(SDL_TouchFingerEvent* event)
     if (event->touchId == CanvasBridge::SyntheticTouchId) {
         if (!m_RemoteInputEnabled) return;
         if (event->type == SDL_FINGERDOWN) {
-            if (m_CanvasFingers.contains(event->fingerId) || m_CanvasFingers.size() >= MAX_FINGERS) return;
+            if (m_CanvasFingers.contains(event->fingerId) || m_CanvasFingers.size() >= MAX_CANVAS_FINGERS) return;
             m_CanvasFingers.insert(event->fingerId);
         } else if (!m_CanvasFingers.contains(event->fingerId)) return;
         if (event->type == SDL_FINGERUP) m_CanvasFingers.remove(event->fingerId);

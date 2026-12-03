@@ -10,6 +10,7 @@
 #include "backend/shortcutrecorderinhibitor.h"
 
 class CanvasTransitionCover;
+class QTabletEvent;
 
 class SessionCanvas : public QQuickItem {
     Q_OBJECT
@@ -59,6 +60,9 @@ private:
     void refresh();
     void key(QKeyEvent* event, bool down);
     void mouse(QMouseEvent* event, bool down, bool button);
+    void tablet(QTabletEvent* event);
+    void releasePen(bool cancel);
+    void ensureTouchFeedbackDisabled();
     QPoint position(const QPointF& value) const;
     QPointer<SessionPresentation> m_Presentation;
     QWindow* m_Surface = nullptr;
@@ -86,4 +90,9 @@ private:
     QHash<int, Touch> m_Touches;
     QList<QJsonObject> m_PendingTouches;
     QElapsedTimer m_PendingTouchAge;
+    bool m_TouchFeedbackDisabled = false;
+    bool m_PenDown = false;
+    bool m_PenHovering = false;
+    QString m_PenTool = QStringLiteral("pen");
+    QPointF m_PenPosition;
 };

@@ -16,6 +16,7 @@
 #include <QFileSystemWatcher>
 
 class HostCaretMonitor;
+class LinuxTouchMapper;
 
 class HostManager : public QObject {
     Q_OBJECT
@@ -180,11 +181,13 @@ private:
     void startServer(int displayId);
     void beginStop(const QString &status);
     void finishStop();
+    void syncLinuxTouchOutput();
     QString helperPath() const;
     QString serverPath() const;
     QString m_Directory, m_Password, m_Status, m_StopStatus, m_DisplayWarning;
     QProcess m_Display, m_Server, m_Credentials;
     HostCaretMonitor* m_CaretMonitor = nullptr;
+    LinuxTouchMapper* m_LinuxTouchMapper = nullptr;
     HostPortReservation m_Ports;
     std::unique_ptr<QLockFile> m_HostLock;
     int m_BasePort = DeskPortNetwork::DefaultBasePort;

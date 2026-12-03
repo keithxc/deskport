@@ -1,4 +1,5 @@
 #include "canvasbridge.h"
+#include <array>
 #include <atomic>
 #include <QMutex>
 #include <QMutexLocker>
@@ -7,6 +8,7 @@
 #include <QEventLoop>
 #include <QTimer>
 #include <cmath>
+#include <cstdint>
 
 namespace {
 std::atomic<bool> configured{false}, wanted{false};
@@ -21,6 +23,14 @@ QPair<QString, QString> videoConnection;
 QJsonObject viewport, details;
 QQueue<QJsonObject> pendingInput;
 constexpr int MaxWidth = 16384, MaxHeight = 16384;
+constexpr size_t MaxTouchSlots = 16, PenRingSize = 256;
+std::array<CanvasBridge::TouchGeometry, MaxTouchSlots> touchMeta{};
+struct PenSlot {
+    uint32_t seq = 0;
+    CanvasBridge::PenEvent data{};
+};
+std::array<PenSlot, PenRingSize> penRing{};
+uint32_t nextPenSeq = 0;
 bool previousFocus = false, previousHover = false;
 bool releasePending = false;
 bool acceptsInput = false; // Protected with the queue and release fence by stateMutex.
@@ -32,13 +42,41 @@ constexpr const char* CanvasTag = "deskport-shell-canvas";
 constexpr int CanvasTextCode = 0x44505458;
 constexpr int CanvasTouchCancelCode = 0x44505443;
 constexpr int CanvasWheelCode = 0x44505748;
+constexpr int CanvasPenCode = 0x4450504E;
 constexpr int CanvasWakeCode = 0x4450574B;
 constexpr size_t TextPayloadSize = sizeof(SDL_UserEvent::data1) + sizeof(SDL_UserEvent::data2);
 static_assert(TextPayloadSize >= 5 && TextPayloadSize <= SDL_TEXTINPUTEVENT_TEXT_SIZE);
 static_assert(sizeof(SDL_UserEvent::data1) >= sizeof(float) && sizeof(SDL_UserEvent::data2) >= sizeof(float));
+static_assert(sizeof(SDL_UserEvent::data1) >= sizeof(uint32_t) && sizeof(SDL_UserEvent::data2) >= sizeof(uint32_t));
 int bounded(const QJsonObject& object, const char* key, int maximum) {
     const auto value = object.value(key).toDouble(-1);
     return std::isfinite(value) && value >= 0 && value <= maximum ? int(value) : -1;
+}
+float boundedUnit(const QJsonObject& object, const char* key, float fallback = 0.0f) {
+    if (!object.contains(key)) return fallback;
+    const auto value = object.value(key).toDouble(-1.0);
+    return std::isfinite(value) && value >= 0.0 && value <= 1.0 ? float(value) : fallback;
+}
+uint16_t boundedRotation(const QJsonObject& object) {
+    if (!object.contains("rotation")) return CanvasBridge::PenEvent::RotationUnknown;
+    const auto value = object.value("rotation").toDouble(-1.0);
+    if (!std::isfinite(value)) return CanvasBridge::PenEvent::RotationUnknown;
+    const int degrees = int(std::lround(value));
+    if (degrees == int(CanvasBridge::PenEvent::RotationUnknown)) return CanvasBridge::PenEvent::RotationUnknown;
+    if (degrees < 0 || degrees > 359) return CanvasBridge::PenEvent::RotationUnknown;
+    return uint16_t(degrees);
+}
+uint8_t boundedTilt(const QJsonObject& object) {
+    if (!object.contains("tilt")) return CanvasBridge::PenEvent::TiltUnknown;
+    const auto value = object.value("tilt").toDouble(-1.0);
+    if (!std::isfinite(value)) return CanvasBridge::PenEvent::TiltUnknown;
+    const int degrees = int(std::lround(value));
+    if (degrees == int(CanvasBridge::PenEvent::TiltUnknown)) return CanvasBridge::PenEvent::TiltUnknown;
+    if (degrees < 0 || degrees > 90) return CanvasBridge::PenEvent::TiltUnknown;
+    return uint8_t(degrees);
+}
+void clearTouchGeometryLocked() {
+    touchMeta.fill({});
 }
 // Called with stateMutex held. Only changed control state queues Qt work;
 // encoded frames, HDR metadata and frame timing keep their existing transport.
@@ -70,6 +108,7 @@ void updateDescription(const QJsonObject& patch) {
 // Called with stateMutex held. Invalidate a batch already taken by the SDL
 // thread without holding the state lock across SDL filters or event watches.
 void releaseInput() {
+    clearTouchGeometryLocked();
     if (releasePending) return;
     releasePending = true;
     inputGeneration.fetch_add(1, std::memory_order_release);
@@ -81,6 +120,7 @@ bool disableInput() {
     const bool release = acceptsInput || !pendingInput.isEmpty();
     acceptsInput = false;
     pendingInput.clear(); overflowPaused = false;
+    clearTouchGeometryLocked();
     if (release) releaseInput();
     if (details.value("grab") != QJsonValue(false)) {
         details["grab"] = false; descriptionChanged();
@@ -275,6 +315,44 @@ void CanvasBridge::input(const QJsonObject& event) {
                 tail["y"] = qBound(-120.0, tail.value("y").toDouble() + y, 120.0);
                 notify = true;
             }
+        } else if (eventType == "touch") {
+            const int finger = bounded(event, "id", 65535);
+            const auto x = event.value("x").toDouble(-1), y = event.value("y").toDouble(-1);
+            const auto dx = event.value("dx").toDouble(), dy = event.value("dy").toDouble();
+            const auto pressure = event.value("pressure").toDouble(1);
+            if (finger < 0 || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(dx) || !std::isfinite(dy) ||
+                !std::isfinite(pressure) || x < 0 || x > 1 || y < 0 || y > 1 ||
+                dx < -1 || dx > 1 || dy < -1 || dy > 1 || pressure < 0 || pressure > 1) return;
+            if (event.value("phase").toString() == "move" && !pendingInput.isEmpty() &&
+                pendingInput.back().value("type").toString() == "touch" &&
+                pendingInput.back().value("phase").toString() == "move" &&
+                pendingInput.back().value("id").toInt(-1) == finger) {
+                auto& tail = pendingInput.back();
+                tail["x"] = x;
+                tail["y"] = y;
+                tail["dx"] = qBound(-1.0, tail.value("dx").toDouble() + dx, 1.0);
+                tail["dy"] = qBound(-1.0, tail.value("dy").toDouble() + dy, 1.0);
+                tail["pressure"] = pressure;
+                if (event.contains("major")) tail["major"] = event.value("major");
+                if (event.contains("minor")) tail["minor"] = event.value("minor");
+                if (event.contains("rotation")) tail["rotation"] = event.value("rotation");
+                notify = true;
+            }
+        } else if (eventType == "pen") {
+            const auto phase = event.value("phase").toString();
+            const auto x = event.value("x").toDouble(-1), y = event.value("y").toDouble(-1);
+            const auto pressure = event.value("pressure").toDouble(0);
+            const int buttons = bounded(event, "buttons", 7);
+            if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(pressure) ||
+                x < 0 || x > 1 || y < 0 || y > 1 || pressure < 0 || pressure > 1 || buttons < 0) return;
+            if ((phase == "move" || phase == "hover") && !pendingInput.isEmpty() &&
+                pendingInput.back().value("type").toString() == "pen" &&
+                pendingInput.back().value("phase").toString() == phase &&
+                pendingInput.back().value("tool").toString() == event.value("tool").toString() &&
+                pendingInput.back().value("buttons").toInt(-1) == buttons) {
+                pendingInput.back() = event;
+                notify = true;
+            }
         }
         if (!notify) {
             if (pendingInput.size() >= 256) {
@@ -317,6 +395,23 @@ bool CanvasBridge::decodeWheelEvent(SDL_Event& event) {
     wheel.wheel.preciseY = preciseY;
     event = wheel;
     return true;
+}
+bool CanvasBridge::decodePenEvent(const SDL_Event& event, PenEvent& out) {
+    if (event.type != SDL_USEREVENT || event.user.code != CanvasPenCode) return false;
+    uint32_t seq = 0, slot = 0;
+    SDL_memcpy(&seq, &event.user.data1, sizeof(seq));
+    SDL_memcpy(&slot, &event.user.data2, sizeof(slot));
+    if (!seq || slot >= PenRingSize) return false;
+    QMutexLocker lock(&stateMutex);
+    if (penRing[slot].seq != seq) return false;
+    out = penRing[slot].data;
+    return true;
+}
+CanvasBridge::TouchGeometry CanvasBridge::touchGeometry(SDL_FingerID fingerId) {
+    const auto slot = fingerId - 1;
+    if (slot < 0 || size_t(slot) >= MaxTouchSlots) return {};
+    QMutexLocker lock(&stateMutex);
+    return touchMeta[size_t(slot)];
 }
 bool CanvasBridge::isTouchCancel(const SDL_Event& event) {
     return event.type == SDL_USEREVENT && event.user.code == CanvasTouchCancelCode;
@@ -418,14 +513,58 @@ void CanvasBridge::synchronize(SDL_Window* window) {
             else if (phase == "move") event.type = SDL_FINGERMOTION;
             else if (phase == "up") event.type = SDL_FINGERUP;
             else continue;
+            if (size_t(finger) < MaxTouchSlots) {
+                QMutexLocker lock(&stateMutex);
+                if (phase == "up") touchMeta[size_t(finger)] = {};
+                else touchMeta[size_t(finger)] = {boundedUnit(value, "major"), boundedUnit(value, "minor"), boundedRotation(value)};
+            }
             event.tfinger.touchId = SyntheticTouchId; event.tfinger.fingerId = finger + 1;
             event.tfinger.timestamp = SDL_GetTicks();
             event.tfinger.x = float(x); event.tfinger.y = float(y);
             event.tfinger.dx = float(dx); event.tfinger.dy = float(dy); event.tfinger.pressure = float(pressure);
             event.tfinger.windowID = SDL_GetWindowID(window);
         } else if (type == "touch-cancel") {
+            { QMutexLocker lock(&stateMutex); clearTouchGeometryLocked(); }
             event.type = SDL_USEREVENT; event.user.code = CanvasTouchCancelCode;
             event.user.windowID = SDL_GetWindowID(window);
+        } else if (type == "pen") {
+            const auto phase = value.value("phase").toString();
+            const auto x = value.value("x").toDouble(-1), y = value.value("y").toDouble(-1);
+            const auto pressure = value.value("pressure").toDouble(0);
+            const int buttons = bounded(value, "buttons", 7);
+            if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(pressure) ||
+                x < 0 || x > 1 || y < 0 || y > 1 || pressure < 0 || pressure > 1 || buttons < 0) continue;
+            PenEvent pen{};
+            if (phase == "down") pen.eventType = PenEvent::Down;
+            else if (phase == "move") pen.eventType = PenEvent::Move;
+            else if (phase == "up") pen.eventType = PenEvent::Up;
+            else if (phase == "hover") pen.eventType = PenEvent::Hover;
+            else if (phase == "hover-leave") pen.eventType = PenEvent::HoverLeave;
+            else if (phase == "cancel") pen.eventType = PenEvent::Cancel;
+            else continue;
+            const auto tool = value.value("tool").toString();
+            if (tool == "pen") pen.toolType = PenEvent::ToolPen;
+            else if (tool == "eraser") pen.toolType = PenEvent::ToolEraser;
+            else pen.toolType = PenEvent::ToolUnknown;
+            pen.buttons = uint8_t(buttons);
+            pen.x = float(x); pen.y = float(y);
+            pen.pressureOrDistance = float(pressure);
+            pen.areaMajor = boundedUnit(value, "major");
+            pen.areaMinor = boundedUnit(value, "minor");
+            pen.rotation = boundedRotation(value);
+            pen.tilt = boundedTilt(value);
+            uint32_t seq = 0, slot = 0;
+            {
+                QMutexLocker lock(&stateMutex);
+                if (++nextPenSeq == 0) ++nextPenSeq;
+                seq = nextPenSeq;
+                slot = seq % uint32_t(PenRingSize);
+                penRing[slot] = {seq, pen};
+            }
+            event.type = SDL_USEREVENT; event.user.code = CanvasPenCode;
+            event.user.windowID = SDL_GetWindowID(window); event.user.timestamp = SDL_GetTicks();
+            SDL_memcpy(&event.user.data1, &seq, sizeof(seq));
+            SDL_memcpy(&event.user.data2, &slot, sizeof(slot));
         } else if (type == "text") {
             const auto text = value["text"].toString();
             if (text.size() > 4096) continue;

@@ -1,5 +1,6 @@
 #include "streaming/canvasbridge.h"
 #include "gui/canvaskey.h"
+#include "backend/linuxtouchmapper.h"
 #include <QCoreApplication>
 #include <cassert>
 #include <cmath>
@@ -123,14 +124,88 @@ int main(int argc, char** argv) {
     CanvasBridge::pointerRegion(false);
     assert(CanvasBridge::description()["pointerRegion"].toObject().isEmpty());
     CanvasBridge::input({{"type","touch"},{"phase","down"},{"id",12},{"x",0.25},{"y",0.5},
-                         {"dx",0.0},{"dy",0.0},{"pressure",0.75}});
+                         {"dx",0.0},{"dy",0.0},{"pressure",0.75},{"major",0.04},{"minor",0.02},{"rotation",135}});
+    CanvasBridge::input({{"type","touch"},{"phase","move"},{"id",12},{"x",0.30},{"y",0.52},
+                         {"dx",0.05},{"dy",0.02},{"pressure",0.8},{"major",0.05},{"minor",0.025},{"rotation",140}});
+    CanvasBridge::input({{"type","touch"},{"phase","move"},{"id",12},{"x",0.35},{"y",0.55},
+                         {"dx",0.05},{"dy",0.03},{"pressure",0.85},{"major",0.06},{"minor",0.03},{"rotation",145}});
     CanvasBridge::input({{"type","touch"},{"phase","move"},{"id",12},{"x",2.0},{"y",0.5}});
-    CanvasBridge::input({{"type","touch-cancel"}});
+    CanvasBridge::input({{"type","touch"},{"phase","down"},{"id",0},{"x",0.1},{"y",0.1},{"dx",0.0},{"dy",0.0},{"pressure",0.5}});
+    CanvasBridge::input({{"type","touch"},{"phase","down"},{"id",1},{"x",0.2},{"y",0.2},{"dx",0.0},{"dy",0.0},{"pressure",0.5}});
+    CanvasBridge::input({{"type","touch"},{"phase","down"},{"id",2},{"x",0.3},{"y",0.3},{"dx",0.0},{"dy",0.0},{"pressure",0.5}});
     CanvasBridge::synchronize(window); received = events();
-    assert(received.size() == 2 && received[0].type == SDL_FINGERDOWN);
+    // Consecutive same-finger moves coalesce; out-of-range move is dropped; 3+ fingers stay intact.
+    assert(received.size() == 5 && received[0].type == SDL_FINGERDOWN && received[1].type == SDL_FINGERMOTION);
     assert(received[0].tfinger.touchId == CanvasBridge::SyntheticTouchId && received[0].tfinger.fingerId == 13);
     assert(received[0].tfinger.x == 0.25f && received[0].tfinger.pressure == 0.75f);
-    assert(CanvasBridge::isTouchCancel(received[1]));
+    assert(std::fabs(received[1].tfinger.x - 0.35f) < 1e-5f && std::fabs(received[1].tfinger.dx - 0.10f) < 1e-5f);
+    assert(received[2].tfinger.fingerId == 1 && received[3].tfinger.fingerId == 2 && received[4].tfinger.fingerId == 3);
+    {
+        const auto geom = CanvasBridge::touchGeometry(13);
+        assert(std::fabs(geom.areaMajor - 0.06f) < 1e-5f && std::fabs(geom.areaMinor - 0.03f) < 1e-5f);
+        assert(geom.rotation == 145);
+    }
+    CanvasBridge::input({{"type","touch-cancel"}});
+    CanvasBridge::synchronize(window); received = events();
+    assert(received.size() == 1 && CanvasBridge::isTouchCancel(received[0]));
+    assert(CanvasBridge::touchGeometry(13).areaMajor == 0.0f &&
+           CanvasBridge::touchGeometry(13).rotation == CanvasBridge::PenEvent::RotationUnknown);
+    // Native pen events carry tool, buttons, pressure, tilt/rotation, coalesce consecutive
+    // hover/move updates, and keep down/up/button/tool transitions as ordered barriers.
+    CanvasBridge::PenEvent decoded{};
+    assert(!CanvasBridge::decodePenEvent(unrelated, decoded));
+    CanvasBridge::input({{"type","pen"},{"phase","hover"},{"tool","pen"},{"buttons",0},
+                         {"x",0.2},{"y",0.3},{"pressure",0.0},{"tilt",15},{"rotation",90}});
+    CanvasBridge::input({{"type","pen"},{"phase","hover"},{"tool","pen"},{"buttons",0},
+                         {"x",0.25},{"y",0.35},{"pressure",0.0},{"tilt",20},{"rotation",100}});
+    CanvasBridge::input({{"type","pen"},{"phase","down"},{"tool","pen"},{"buttons",1},
+                         {"x",0.25},{"y",0.35},{"pressure",0.6},{"tilt",25},{"rotation",270}});
+    CanvasBridge::input({{"type","pen"},{"phase","move"},{"tool","pen"},{"buttons",1},
+                         {"x",0.30},{"y",0.40},{"pressure",0.7},{"tilt",30},{"rotation",275}});
+    CanvasBridge::input({{"type","pen"},{"phase","move"},{"tool","pen"},{"buttons",1},
+                         {"x",0.35},{"y",0.45},{"pressure",0.8},{"tilt",35},{"rotation",280}});
+    CanvasBridge::input({{"type","pen"},{"phase","up"},{"tool","eraser"},{"buttons",0},
+                         {"x",0.35},{"y",0.45},{"pressure",0.0}});
+    CanvasBridge::input({{"type","pen"},{"phase","hover-leave"},{"tool","eraser"},{"buttons",0},
+                         {"x",0.35},{"y",0.45},{"pressure",0.0}});
+    CanvasBridge::synchronize(window); received = events();
+    assert(received.size() == 5);
+    assert(CanvasBridge::decodePenEvent(received[0], decoded) &&
+           decoded.eventType == CanvasBridge::PenEvent::Hover &&
+           decoded.toolType == CanvasBridge::PenEvent::ToolPen &&
+           std::fabs(decoded.x - 0.25f) < 1e-5f && decoded.tilt == 20 && decoded.rotation == 100);
+    assert(CanvasBridge::decodePenEvent(received[1], decoded) &&
+           decoded.eventType == CanvasBridge::PenEvent::Down &&
+           decoded.buttons == 1 && std::fabs(decoded.pressureOrDistance - 0.6f) < 1e-5f &&
+           decoded.tilt == 25 && decoded.rotation == 270);
+    assert(CanvasBridge::decodePenEvent(received[2], decoded) &&
+           decoded.eventType == CanvasBridge::PenEvent::Move &&
+           std::fabs(decoded.x - 0.35f) < 1e-5f && std::fabs(decoded.pressureOrDistance - 0.8f) < 1e-5f &&
+           decoded.tilt == 35 && decoded.rotation == 280);
+    assert(CanvasBridge::decodePenEvent(received[3], decoded) &&
+           decoded.eventType == CanvasBridge::PenEvent::Up &&
+           decoded.toolType == CanvasBridge::PenEvent::ToolEraser &&
+           decoded.tilt == CanvasBridge::PenEvent::TiltUnknown &&
+           decoded.rotation == CanvasBridge::PenEvent::RotationUnknown);
+    assert(CanvasBridge::decodePenEvent(received[4], decoded) &&
+           decoded.eventType == CanvasBridge::PenEvent::HoverLeave);
+    // Verify Linux touch/pen output mapping selectors never match physical or third-party devices.
+    assert(LinuxTouchMapping::isDeskPortPointerDevice("DeskPort Touch"));
+    assert(LinuxTouchMapping::isDeskPortPointerDevice("DeskPort Pen"));
+    assert(LinuxTouchMapping::isDeskPortPointerDevice("DeskPort Touch (seat1)"));
+    assert(LinuxTouchMapping::isDeskPortPointerDevice("DeskPort Pen (seat1)"));
+    assert(!LinuxTouchMapping::isDeskPortPointerDevice("Touch passthrough"));
+    assert(!LinuxTouchMapping::isDeskPortPointerDevice("ELAN Touchscreen"));
+    assert(!LinuxTouchMapping::isDeskPortPointerDevice("DeskPort Keyboard"));
+    assert(LinuxTouchMapping::hyprlandDeviceKey("DeskPort Touch") == "deskport-touch");
+    assert(LinuxTouchMapping::hyprlandDeviceKey("DeskPort Pen") == "deskport-pen");
+    assert(LinuxTouchMapping::hyprlandBindArgs("deskport-touch", "DeskPort-1") ==
+           QStringList({"keyword", "device[deskport-touch]:output", "DeskPort-1"}));
+    assert(LinuxTouchMapping::xinputBindArgs("DeskPort Touch", "DUMMY0") ==
+           QStringList({"map-to-output", "DeskPort Touch", "DUMMY0"}));
+    assert(LinuxTouchMapping::validOutputName("DeskPort-1"));
+    assert(!LinuxTouchMapping::validOutputName("DeskPort-pending"));
+    assert(!LinuxTouchMapping::validOutputName("bad output;rm"));
     CanvasBridge::question("Title", "Body", "Cancel", "Continue");
     auto id = quint64(CanvasBridge::description()["question"].toObject()["id"].toDouble());
     CanvasBridge::answer(id + 1, 1); assert(CanvasBridge::takeAnswer() == -1);

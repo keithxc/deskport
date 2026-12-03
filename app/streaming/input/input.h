@@ -6,6 +6,7 @@
 #include <SDL.h>
 #include <QSet>
 #include "localtextinput.h"
+#include "streaming/canvasbridge.h"
 #include "streaming/shortcutstate.h"
 #include "inputtimergate.h"
 
@@ -13,6 +14,7 @@
 static_assert(MAX_GAMEPADS <= 16, "Input timer context reserves four bits for controller slots");
 
 #define MAX_FINGERS 2
+static constexpr int MAX_CANVAS_FINGERS = 16;
 
 #define GAMEPAD_HAPTIC_METHOD_NONE 0
 #define GAMEPAD_HAPTIC_METHOD_LEFTRIGHT 1
@@ -69,6 +71,8 @@ public:
     void setControllerLED(uint16_t controllerNumber, uint8_t r, uint8_t g, uint8_t b);
 
     void handleTouchFingerEvent(SDL_TouchFingerEvent* event);
+    void handlePenEvent(const CanvasBridge::PenEvent& event);
+    void cancelTouchInput();
 
     int getAttachedGamepadMask();
 
@@ -202,6 +206,10 @@ private:
     char m_DragButton;
     int m_NumFingersDown;
     QSet<SDL_FingerID> m_CanvasFingers;
+    bool m_EmulatedTouchActive = false;
+    bool m_CanvasPenActive = false;
+    bool m_CanvasPenDown = false;
+    int m_EmulatedPenButton = 0;
 
     static const int k_ButtonMap[];
 };

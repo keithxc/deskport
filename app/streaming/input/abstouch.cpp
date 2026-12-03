@@ -8,6 +8,18 @@
 
 #include <QtMath>
 
+static_assert(CanvasBridge::PenEvent::Hover == LI_TOUCH_EVENT_HOVER);
+static_assert(CanvasBridge::PenEvent::Down == LI_TOUCH_EVENT_DOWN);
+static_assert(CanvasBridge::PenEvent::Up == LI_TOUCH_EVENT_UP);
+static_assert(CanvasBridge::PenEvent::Move == LI_TOUCH_EVENT_MOVE);
+static_assert(CanvasBridge::PenEvent::Cancel == LI_TOUCH_EVENT_CANCEL);
+static_assert(CanvasBridge::PenEvent::HoverLeave == LI_TOUCH_EVENT_HOVER_LEAVE);
+static_assert(CanvasBridge::PenEvent::ToolUnknown == LI_TOOL_TYPE_UNKNOWN);
+static_assert(CanvasBridge::PenEvent::ToolPen == LI_TOOL_TYPE_PEN);
+static_assert(CanvasBridge::PenEvent::ToolEraser == LI_TOOL_TYPE_ERASER);
+static_assert(CanvasBridge::PenEvent::RotationUnknown == LI_ROT_UNKNOWN);
+static_assert(CanvasBridge::PenEvent::TiltUnknown == LI_TILT_UNKNOWN);
+
 // How long the fingers must be stationary to start a right click
 #define LONG_PRESS_ACTIVATION_DELAY 650
 
@@ -70,6 +82,9 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
     int windowWidth, windowHeight;
 
     SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+    if (windowWidth <= 0 || windowHeight <= 0) {
+        return;
+    }
 
     src.x = src.y = 0;
     src.w = m_StreamWidth;
@@ -81,8 +96,11 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
 
     // Scale window-relative events to be video-relative and clamp to video region
     StreamUtils::scaleSourceToDestinationSurface(&src, &dst);
-    float vidrelx = qMin(qMax((int)(event->x * windowWidth), dst.x), dst.x + dst.w) - dst.x;
-    float vidrely = qMin(qMax((int)(event->y * windowHeight), dst.y), dst.y + dst.h) - dst.y;
+    if (dst.w <= 0 || dst.h <= 0) {
+        return;
+    }
+    const float vidrelx = qBound(0.0f, event->x * float(windowWidth) - float(dst.x), float(dst.w));
+    const float vidrely = qBound(0.0f, event->y * float(windowHeight) - float(dst.y), float(dst.h));
 
     uint8_t eventType;
     switch (event->type) {
@@ -116,30 +134,42 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
 
     // Try to send it as a native pen/touch event, otherwise fall back to our touch emulation
     if (LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS) {
+        float areaMajor = 0.0f;
+        float areaMinor = 0.0f;
+        uint16_t rotation = LI_ROT_UNKNOWN;
+        if (event->touchId == CanvasBridge::SyntheticTouchId) {
+            const auto geometry = CanvasBridge::touchGeometry(event->fingerId);
+            const float areaScale = qMax(float(windowWidth) / float(dst.w), float(windowHeight) / float(dst.h));
+            areaMajor = qBound(0.0f, geometry.areaMajor * areaScale, 1.0f);
+            areaMinor = qBound(0.0f, geometry.areaMinor * areaScale, 1.0f);
+            rotation = geometry.rotation;
+        }
 #if SDL_VERSION_ATLEAST(2, 0, 22)
         bool isPen = false;
 
-        int numTouchDevices = SDL_GetNumTouchDevices();
-        for (int i = 0; i < numTouchDevices; i++) {
-            if (event->touchId == SDL_GetTouchDevice(i)) {
-                const char* touchName = SDL_GetTouchName(i);
+        if (event->touchId != CanvasBridge::SyntheticTouchId) {
+            int numTouchDevices = SDL_GetNumTouchDevices();
+            for (int i = 0; i < numTouchDevices; i++) {
+                if (event->touchId == SDL_GetTouchDevice(i)) {
+                    const char* touchName = SDL_GetTouchName(i);
 
-                // SDL will report "pen" as the name of pen input devices on Windows.
-                // https://github.com/libsdl-org/SDL/pull/5926
-                isPen = touchName && SDL_strcmp(touchName, "pen") == 0;
-                break;
+                    // SDL will report "pen" as the name of pen input devices on Windows.
+                    // https://github.com/libsdl-org/SDL/pull/5926
+                    isPen = touchName && SDL_strcmp(touchName, "pen") == 0;
+                    break;
+                }
             }
         }
 
         if (isPen) {
-            LiSendPenEvent(eventType, LI_TOOL_TYPE_PEN, 0, vidrelx / dst.w, vidrely / dst.h, event->pressure,
-                           0.0f, 0.0f, LI_ROT_UNKNOWN, LI_TILT_UNKNOWN);
+            LiSendPenEvent(eventType, LI_TOOL_TYPE_PEN, 0, vidrelx / float(dst.w), vidrely / float(dst.h), event->pressure,
+                           areaMajor, areaMinor, rotation, LI_TILT_UNKNOWN);
         }
         else
 #endif
         {
-            LiSendTouchEvent(eventType, pointerId, vidrelx / dst.w, vidrely / dst.h, event->pressure,
-                             0.0f, 0.0f, LI_ROT_UNKNOWN);
+            LiSendTouchEvent(eventType, pointerId, vidrelx / float(dst.w), vidrely / float(dst.h), event->pressure,
+                             areaMajor, areaMinor, rotation);
         }
 
         if (!m_DisabledTouchFeedback) {
@@ -150,6 +180,78 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
     }
     else {
         emulateAbsoluteFingerEvent(event);
+    }
+}
+
+void SdlInputHandler::handlePenEvent(const CanvasBridge::PenEvent& event)
+{
+    if (!m_RemoteInputEnabled || !m_Window) {
+        return;
+    }
+
+    SDL_Rect src, dst;
+    int windowWidth, windowHeight;
+    SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+    if (windowWidth <= 0 || windowHeight <= 0) {
+        return;
+    }
+
+    src.x = src.y = 0;
+    src.w = m_StreamWidth;
+    src.h = m_StreamHeight;
+
+    dst.x = dst.y = 0;
+    dst.w = windowWidth;
+    dst.h = windowHeight;
+
+    StreamUtils::scaleSourceToDestinationSurface(&src, &dst);
+    if (dst.w <= 0 || dst.h <= 0) {
+        return;
+    }
+
+    const float vidrelx = qBound(0.0f, event.x * float(windowWidth) - float(dst.x), float(dst.w));
+    const float vidrely = qBound(0.0f, event.y * float(windowHeight) - float(dst.y), float(dst.h));
+
+    if (event.eventType == LI_TOUCH_EVENT_DOWN || event.eventType == LI_TOUCH_EVENT_MOVE) {
+        m_CanvasPenActive = true;
+        m_CanvasPenDown = true;
+    } else if (event.eventType == LI_TOUCH_EVENT_HOVER || event.eventType == LI_TOUCH_EVENT_UP) {
+        m_CanvasPenActive = true;
+        m_CanvasPenDown = false;
+    } else {
+        m_CanvasPenActive = false;
+        m_CanvasPenDown = false;
+    }
+
+    if (LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS) {
+        const float areaScale = qMax(float(windowWidth) / float(dst.w), float(windowHeight) / float(dst.h));
+        const float areaMajor = qBound(0.0f, event.areaMajor * areaScale, 1.0f);
+        const float areaMinor = qBound(0.0f, event.areaMinor * areaScale, 1.0f);
+        LiSendPenEvent(event.eventType, event.toolType, event.buttons,
+                       vidrelx / float(dst.w), vidrely / float(dst.h), event.pressureOrDistance,
+                       areaMajor, areaMinor, event.rotation, event.tilt);
+        if (!m_DisabledTouchFeedback) {
+            disableTouchFeedback();
+            m_DisabledTouchFeedback = true;
+        }
+        return;
+    }
+
+    if (event.eventType == LI_TOUCH_EVENT_HOVER || event.eventType == LI_TOUCH_EVENT_DOWN ||
+        event.eventType == LI_TOUCH_EVENT_MOVE || event.eventType == LI_TOUCH_EVENT_UP) {
+        LiSendMousePositionEvent(short(qRound(vidrelx)), short(qRound(vidrely)), short(dst.w), short(dst.h));
+    }
+    if (event.eventType == LI_TOUCH_EVENT_DOWN) {
+        const int button = (event.buttons & LI_PEN_BUTTON_PRIMARY) ? BUTTON_RIGHT : BUTTON_LEFT;
+        if (m_EmulatedPenButton && m_EmulatedPenButton != button) {
+            LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, m_EmulatedPenButton);
+        }
+        m_EmulatedPenButton = button;
+        LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, button);
+    } else if ((event.eventType == LI_TOUCH_EVENT_UP || event.eventType == LI_TOUCH_EVENT_CANCEL ||
+                event.eventType == LI_TOUCH_EVENT_HOVER_LEAVE) && m_EmulatedPenButton) {
+        LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, m_EmulatedPenButton);
+        m_EmulatedPenButton = 0;
     }
 }
 
@@ -208,6 +310,7 @@ void SdlInputHandler::emulateAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
 
     if (event->type == SDL_FINGERDOWN) {
         m_LastTouchDownEvent = *event;
+        m_EmulatedTouchActive = true;
 
         // Start/restart the long press timer
         SDL_RemoveTimer(m_LongPressTimer);
@@ -220,6 +323,7 @@ void SdlInputHandler::emulateAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
     }
     else if (event->type == SDL_FINGERUP) {
         m_LastTouchUpEvent = *event;
+        m_EmulatedTouchActive = false;
 
         // Cancel the long press timer
         SDL_RemoveTimer(m_LongPressTimer);
