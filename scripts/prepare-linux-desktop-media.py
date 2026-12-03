@@ -76,7 +76,9 @@ with tarfile.open(archive_path, 'w:gz', compresslevel=0) as archive:
         assert name.startswith('/nix/store/') and Path(name).exists(), name
         archive.add(name, arcname=str(Path(name).relative_to('/')))
 sources = ['tests/browser-live-gateway.cpp', 'app/backend/browsergateway.cpp',
-           'app/backend/browsergateway.h', 'app/res/deskport.svg', 'scripts/build-browser-live-gateway.py']
+           'app/backend/browsergateway-crypto.cpp', 'app/backend/browsergateway-http.cpp',
+           'app/backend/browsergateway.h', 'app/backend/browsergateway-internal.h',
+           'app/res/deskport.svg', 'scripts/build-browser-live-gateway.py']
 sources += [str(p.relative_to(gateway_source)) for p in (gateway_source / 'app/browser').rglob('*') if p.is_file()]
 manifest = dict(schema=1, tools=tools, files=files, runtime_sha256=sha(archive_path),
     runtime_bytes=archive_path.stat().st_size, store_paths=closure,

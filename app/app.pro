@@ -32,8 +32,8 @@ linux {
     SOURCES += backend/keyboard-shortcuts-inhibit-v1.c
     HEADERS += backend/keyboard-shortcuts-inhibit-v1.h
 }
-SOURCES += backend/browsergateway.cpp backend/browserhost.cpp
-HEADERS += backend/browsergateway.h backend/browserhost.h
+SOURCES += backend/browsergateway.cpp backend/browsergateway-crypto.cpp backend/browsergateway-http.cpp backend/browserhost.cpp
+HEADERS += backend/browsergateway.h backend/browsergateway-internal.h backend/browserhost.h
 RESOURCES += browser/browser.qrc
 # Browser JavaScript is delivered verbatim to WebKit/Chromium, not to QML.
 QTQUICK_COMPILER_SKIPPED_RESOURCES += browser/browser.qrc

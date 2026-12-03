@@ -26,8 +26,8 @@ CONFIG += console c++17 link_pkgconfig
 CONFIG -= app_bundle
 PKGCONFIG += openssl
 TARGET = browser-live-gateway
-SOURCES += "{root}/tests/browser-live-gateway.cpp" "{root}/app/backend/browsergateway.cpp"
-HEADERS += "{root}/app/backend/browsergateway.h"
+SOURCES += "{root}/tests/browser-live-gateway.cpp" "{root}/app/backend/browsergateway.cpp" "{root}/app/backend/browsergateway-crypto.cpp" "{root}/app/backend/browsergateway-http.cpp"
+HEADERS += "{root}/app/backend/browsergateway.h" "{root}/app/backend/browsergateway-internal.h"
 INCLUDEPATH += "{root}/app/backend"
 RESOURCES += "{root}/app/browser/browser.qrc"
 ''')

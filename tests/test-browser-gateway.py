@@ -38,20 +38,21 @@ work = Path(tempfile.mkdtemp(prefix="test-", dir=args.output))
 project = work / "test.pro"
 resources = work / "resources.qrc"
 (work / "index.html").write_text("<!doctype html><title>Isolated DeskPort</title><span>v@DESKPORT_VERSION@</span>")
-(work / "app.js").write_text("'use strict';")
+for name in ("controls.js", "input.js", "session.js", "app.js"):
+    (work / name).write_text("'use strict';")
 for name in ("i18n.js", "i18n-data.js", "manifest.webmanifest"):
     (work / name).write_bytes((ROOT / "app/browser" / name).read_bytes())
 (work / "style.css").write_text("body { color: black; }")
 (work / "icon.svg").write_bytes((ROOT / "app/res/deskport.svg").read_bytes())
 resources.write_text('<RCC><qresource prefix="/browser">' + ''.join(
-    f'<file alias="{name}">{work / name}</file>' for name in ("index.html", "app.js", "i18n.js", "i18n-data.js", "style.css", "manifest.webmanifest", "icon.svg")) + '</qresource></RCC>')
+    f'<file alias="{name}">{work / name}</file>' for name in ("index.html", "controls.js", "input.js", "session.js", "app.js", "i18n.js", "i18n-data.js", "style.css", "manifest.webmanifest", "icon.svg")) + '</qresource></RCC>')
 project.write_text(f'''QT = core network
 CONFIG += console c++17 link_pkgconfig
 CONFIG -= app_bundle
 PKGCONFIG += openssl
 TARGET = gateway-test
-SOURCES += "{ROOT}/tests/browser-gateway.cpp" "{ROOT}/app/backend/browsergateway.cpp"
-HEADERS += "{ROOT}/app/backend/browsergateway.h"
+SOURCES += "{ROOT}/tests/browser-gateway.cpp" "{ROOT}/app/backend/browsergateway.cpp" "{ROOT}/app/backend/browsergateway-crypto.cpp" "{ROOT}/app/backend/browsergateway-http.cpp"
+HEADERS += "{ROOT}/app/backend/browsergateway.h" "{ROOT}/app/backend/browsergateway-internal.h"
 INCLUDEPATH += "{ROOT}/app/backend"
 RESOURCES += "{resources}"
 ''')
