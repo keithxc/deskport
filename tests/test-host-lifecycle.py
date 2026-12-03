@@ -235,8 +235,8 @@ CONFIG += console c++17 testcase
 CONFIG -= app_bundle
 TARGET = host-lifecycle-tests
 DESTDIR = "{macos}"
-SOURCES += "{root}/tests/{suite}.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" {extra_sources}
-HEADERS += "{root}/app/backend/diagnostics.h" "{root}/app/backend/hostmanager.h" {extra_headers}
+SOURCES += "{root}/tests/{suite}.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" {extra_sources}
+HEADERS += "{root}/app/backend/diagnostics.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/linuxtouchmapper.h" {extra_headers}
 INCLUDEPATH += "{root}/app/backend" "{root}/app" "{root}/app/gui" "{root}/moonlight-common-c/moonlight-common-c/src"
 RESOURCES += "{work}/test-resources.qrc"
 macx {{

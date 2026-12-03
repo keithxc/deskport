@@ -21,7 +21,7 @@ def patch_inputtino(root):
     replace_once(
         common,
         '#include <libevdev/libevdev.h>',
-        '#include <libevdev/libevdev.h>\n#include <unordered_set>',
+        '#include <libevdev/libevdev.h>\n#include <cstdint>\n#include <unordered_set>',
     )
     replace_once(
         common,

@@ -6,6 +6,40 @@
   Verify uploaded assets against GitHub's server-provided SHA-256 digest and size;
   full-byte download verification is explicit opt-in, never an automatic fallback.
 
+## Pre-push CI guardrails — 2026-12-03
+
+- Standalone `tests/*.py` and `tests/*.pro` harnesses duplicate `SOURCES`/`HEADERS`
+  instead of linking `app/app.pro`. Whenever adding a `.cpp`/`.h` file to `app/app.pro`
+  or adding cross-file calls from `app/backend/hostmanager*`, `app/streaming/canvasbridge*`,
+  or `app/gui/sessioncanvas*`, grep `tests/` for every harness compiling the modified file
+  (notably `tests/test-host-lifecycle.py`, `tests/test-browser-host.py`,
+  `tests/backend-timers.pro`, `tests/test-canvas-focus.py`, `tests/test-transition-window.py`,
+  `tests/test-local-text-input.py`, `tests/test-video-transport.py`,
+  `tests/test-window-activation-x11.py`) and update their `SOURCES`/`HEADERS` in the same
+  commit. Keep `app/streaming/canvasbridge.{h,cpp}` free of `Limelight.h` includes so
+  standalone canvas harnesses compile without `moonlight-common-c`.
+- Keep OS guards (`#ifdef Q_OS_LINUX`, `#ifdef Q_OS_MACOS`, `#ifdef Q_OS_WIN`) symmetric
+  across construction, call sites, and cleanup (`beginStop`/destructors), and include
+  standard/Qt headers explicitly (`<cstdint>`, `<QVariant>`, etc.) for Linux GCC 16 and
+  Qt 6.12 strictness.
+- Before pushing to `main`, run the local checks matching every touched subsystem:
+  - `app/backend/*` / `hostmanager*`: `nix develop -c python3 tests/test-host-lifecycle.py --binding`,
+    `tests/test-host-lifecycle.py`, `tests/test-host-lifecycle.py --sessions`,
+    `tests/test-browser-host.py`, and `tests/test-backend-timers.py`.
+  - `sessioncanvas` / `canvasbridge` / `input`: `tests/test-canvas-input.py`,
+    `tests/test-canvas-focus.py`, `tests/test-transition-window.py`,
+    `tests/test-local-text-input.py`, `tests/test-key-repeat.py`, and
+    `tests/test-translations.py`.
+  - `host/series` / `host/overlays/*`: `tests/test-apply-host-patches.py` and the
+    affected overlay test(s) (`tests/test-host-linux-keyboard.py`,
+    `tests/test-host-linux-touch.py`, etc.).
+  - Always run `python3 scripts/check-build-privacy.py` and
+    `python3 .github/scripts/check-pc-support.py --self-test`. Adding or renaming workflow
+    jobs/runners under `.github/workflows/` also requires updating
+    `docs/pc-support-evidence.json`.
+  - Keep test waits tolerant of slower hosted CI runners (`macos-15` / `ubuntu-24.04`)
+    instead of tight fixed sleeps.
+
 ## Managed build lifecycle — 2026-10-22
 
 - Use `bash scripts/build.sh` for new desktop build/package runs; read

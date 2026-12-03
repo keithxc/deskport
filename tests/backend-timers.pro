@@ -14,10 +14,11 @@ SOURCES += $$PWD/backend-timers.cpp \
     $$PWD/../app/backend/peermanager.cpp $$PWD/../app/backend/peermanager-session.cpp $$PWD/../app/backend/peermanager-devices.cpp \
     $$PWD/../app/backend/hostmanager.cpp $$PWD/../app/backend/hostmanager-startup.cpp \
     $$PWD/../app/backend/hostmanager-trust.cpp $$PWD/../app/backend/hostmanager-display.cpp \
+    $$PWD/../app/backend/linuxtouchmapper.cpp \
     $$PWD/../app/backend/diagnostics.cpp $$PWD/../app/backend/nvaddress.cpp \
     $$PWD/../third_party/qrcodegen/qrcodegen.cpp
 HEADERS += $$PWD/../app/backend/browsergateway.h $$PWD/../app/backend/browserhost.h \
-    $$PWD/../app/backend/peermanager.h $$PWD/../app/backend/hostmanager.h $$PWD/../app/backend/diagnostics.h
+    $$PWD/../app/backend/peermanager.h $$PWD/../app/backend/hostmanager.h $$PWD/../app/backend/linuxtouchmapper.h $$PWD/../app/backend/diagnostics.h
 macx {
     OBJECTIVE_SOURCES += $$PWD/../app/backend/macpermissions.mm $$PWD/../app/backend/macdock.mm \
         $$PWD/../app/backend/macclipboard.mm $$PWD/../app/backend/macunattended.mm

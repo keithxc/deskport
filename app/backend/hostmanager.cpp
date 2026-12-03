@@ -945,7 +945,9 @@ void HostManager::syncLinuxTouchOutput() {
 void HostManager::beginStop(const QString &status) {
     unparkDisplay(false);
     if(m_CaretMonitor) m_CaretMonitor->stop();
+#ifdef Q_OS_LINUX
     if (m_LinuxTouchMapper) m_LinuxTouchMapper->clear();
+#endif
     m_DisplaySequence = 0; m_QueuedDisplayRequest = {}; ++m_DisplayGeneration;
     if (m_Stopping) return;
     m_Stopping = true;

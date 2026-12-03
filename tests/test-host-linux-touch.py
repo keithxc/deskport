@@ -147,6 +147,7 @@ struct pen_input_t { uint8_t eventType, toolType, penButtons, tilt; uint16_t rot
 ''',
         'inputtino/input.hpp': '''#pragma once
 #include <cmath>
+#include <cstdint>
 #include <set>
 #include <string>
 #include <variant>

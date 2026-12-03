@@ -1,10 +1,11 @@
 #include "linuxtouchmapper.h"
 #include <QProcess>
 #include <QStandardPaths>
+#include <QVariant>
 #ifdef Q_OS_LINUX
-#include <QtDBus/QDBusConnection>
-#include <QtDBus/QDBusMessage>
-#include <QtDBus/QDBusVariant>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusVariant>
 #endif
 
 LinuxTouchMapper::LinuxTouchMapper(bool isolated, QObject* parent)
