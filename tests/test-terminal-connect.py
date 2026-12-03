@@ -43,14 +43,17 @@ SOURCES += "{root}/tests/terminal-connect.cpp" \\
            "{root}/app/cli/connectkey.cpp" \\
            "{root}/app/cli/inviteclient.cpp" \\
            "{root}/app/terminal/ttyplatform.cpp" \\
+           "{root}/app/terminal/ttyprobe.cpp" \\
            "{root}/app/terminal/termrenderer.cpp" \\
-           "{root}/app/terminal/terminput.cpp"
+           "{root}/app/terminal/terminput.cpp" \\
+           "{root}/app/terminal/termkeymap.cpp"
 HEADERS += "{root}/app/cli/connectkey.h" \\
            "{root}/app/cli/inviteclient.h" \\
            "{root}/app/cli/controlclient.h" \\
            "{root}/app/terminal/ttyplatform.h" \\
            "{root}/app/terminal/termrenderer.h" \\
-           "{root}/app/terminal/terminput.h"
+           "{root}/app/terminal/terminput.h" \\
+           "{root}/app/terminal/termkeymap.h"
 INCLUDEPATH += "{root}/app" "{root}/app/backend" "{root}/moonlight-common-c/moonlight-common-c/src"
 ''')
     subprocess.run([os.environ.get('DESKPORT_QMAKE', 'qmake'), 'test.pro'], cwd=work, env=env, check=True)
@@ -77,7 +80,7 @@ connectcmd_src = (root / 'app/cli/connectcommand.cpp').read_text()
 assert 'stderrIsTty' in connectcmd_src
 assert '(stderrIsTty ? QString() : summary)' in connectcmd_src
 
-display_helper_src = (root / 'host/linux/display-helper.cpp').read_text()
+display_helper_src = (root / 'host/linux/kwin-display.cpp').read_text()
 assert 'std::min(version, uint32_t(kde_output_management_v2_interface.version))' in display_helper_src
 assert 'replacing owned output at' in display_helper_src
 print('PASS: terminal reconnect, local bar toggle, trust prompt, and KWin bind regressions')

@@ -10,8 +10,8 @@ linux {
 HEADERS += streaming/video/videostatus.h
 SOURCES += gui/sessionpresentation.cpp streaming/video/remotedecoder.cpp
 HEADERS += gui/sessionpresentation.h streaming/video/remotedecoder.h
-SOURCES += gui/sessioncanvas.cpp streaming/canvasbridge.cpp
-HEADERS += gui/sessioncanvas.h streaming/canvasbridge.h
+SOURCES += gui/sessioncanvas.cpp gui/sessioncanvas-touch.cpp gui/canvastransitioncover.cpp streaming/canvasbridge.cpp
+HEADERS += gui/sessioncanvas.h gui/canvastransitioncover.h streaming/canvasbridge.h
 HEADERS += streaming/video/framesource.h streaming/video/encodedframe.h streaming/video/queuedframesource.h streaming/video/frameloss.h
 HEADERS += streaming/video/ffmpeg-renderers/pacer/pacingclock.h
 SOURCES += streaming/input/inputrelease.cpp
@@ -38,11 +38,11 @@ RESOURCES += browser/browser.qrc
 # Browser JavaScript is delivered verbatim to WebKit/Chromium, not to QML.
 QTQUICK_COMPILER_SKIPPED_RESOURCES += browser/browser.qrc
 SOURCES += cli/hostcontrol.cpp cli/hostsetup.cpp cli/hostdaemon.cpp cli/connectkey.cpp cli/inviteclient.cpp cli/connectcommand.cpp
-SOURCES += terminal/ttyplatform.cpp terminal/termrenderer.cpp terminal/terminput.cpp terminal/termmedia.cpp terminal/termsession.cpp
+SOURCES += terminal/ttyplatform.cpp terminal/ttyprobe.cpp terminal/termrenderer.cpp terminal/terminput.cpp terminal/termkeymap.cpp terminal/termmedia.cpp terminal/termsession.cpp
 SOURCES += ../third_party/qrcodegen/qrcodegen.cpp
 HEADERS += ../third_party/qrcodegen/qrcodegen.hpp cli/terminalqr.h backend/pairinginvite.h
 HEADERS += cli/hostcontrol.h cli/hostsetup.h cli/hostdaemon.h cli/controlclient.h cli/connectkey.h cli/inviteclient.h cli/connectcommand.h
-HEADERS += terminal/ttyplatform.h terminal/termrenderer.h terminal/terminput.h terminal/termmedia.h terminal/termsession.h
+HEADERS += terminal/ttyplatform.h terminal/termrenderer.h terminal/terminput.h terminal/termkeymap.h terminal/termmedia.h terminal/termsession.h
 unix:!macx: LIBS += -lrt
 HEADERS += backend/windowframe.h backend/multisessions.h backend/sessionworker.h backend/trafficbudget.h backend/trafficaccount.h
 SOURCES += backend/diagnostics.cpp
@@ -292,6 +292,7 @@ SOURCES += \
     backend/boxartmanager.cpp \
     backend/richpresencemanager.cpp \
     cli/commandlineparser.cpp \
+    cli/streamcommandlineparser.cpp \
     cli/listapps.cpp \
     cli/quitstream.cpp \
     cli/startstream.cpp \
@@ -301,6 +302,7 @@ SOURCES += \
     streaming/input/abstouch.cpp \
     streaming/input/gamepad.cpp \
     streaming/input/input.cpp \
+    streaming/input/input-session.cpp \
     streaming/input/keyboard.cpp \
     streaming/input/mouse.cpp \
     streaming/input/reltouch.cpp \
@@ -338,6 +340,7 @@ HEADERS += \
     backend/boxartmanager.h \
     backend/richpresencemanager.h \
     cli/commandlineparser.h \
+    cli/commandlineparser-internal.h \
     cli/listapps.h \
     cli/quitstream.h \
     cli/startstream.h \

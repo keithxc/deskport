@@ -22,6 +22,7 @@ root = Path(__file__).resolve().parents[1]
 work = a.output.resolve()
 work.mkdir(parents=True, exist_ok=False)
 sources = ['tests/canvas-focus.cpp', 'app/gui/sessioncanvas.cpp',
+           'app/gui/sessioncanvas-touch.cpp', 'app/gui/canvastransitioncover.cpp',
            'app/backend/shortcutrecorderinhibitor.cpp', 'app/streaming/canvasbridge.cpp']
 extra = ''
 if sys.platform.startswith('linux'):
@@ -37,7 +38,7 @@ else:
     'CONFIG -= app_bundle', 'QMAKE_CXXFLAGS += -UNDEBUG', 'TARGET = canvas-focus-test',
     f'INCLUDEPATH += "{root}/app"',
     'SOURCES += ' + ' '.join(f'"{root / s}"' for s in sources),
-    'HEADERS += ' + ' '.join(f'"{root / s}"' for s in ['app/gui/sessioncanvas.h', 'app/gui/sessionpresentation.h']),
+    'HEADERS += ' + ' '.join(f'"{root / s}"' for s in ['app/gui/sessioncanvas.h', 'app/gui/canvastransitioncover.h', 'app/gui/sessionpresentation.h']),
     extra]))
 subprocess.run([os.environ.get('QMAKE', 'qmake'), 'test.pro'], cwd=work, check=True, stdout=subprocess.DEVNULL)
 subprocess.run(['make', '-s', '-j2'], cwd=work, check=True)
