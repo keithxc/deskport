@@ -219,8 +219,8 @@ else:
         extra_sources += f' "{root}/app/cli/hostcontrol.cpp" "{root}/app/cli/connectkey.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp" "{root}/app/backend/seamlesshostmanager.cpp"'
         extra_headers += f' "{root}/app/backend/seamlesshostmanager.h"'
     if "--ui" in sys.argv:
-        extra_sources += f' "{root}/app/gui/hostlayout.cpp" "{root}/app/gui/manual.cpp" "{root}/app/backend/trafficbudget.cpp"'
-        extra_headers += f' "{root}/app/gui/manual.h" "{root}/app/backend/trafficbudget.h"'
+        extra_sources += f' "{root}/tests/ui-pages-devices.cpp" "{root}/tests/ui-pages-navigation.cpp" "{root}/tests/ui-pages-shortcuts.cpp" "{root}/app/gui/hostlayout.cpp" "{root}/app/gui/manual.cpp" "{root}/app/backend/trafficbudget.cpp"'
+        extra_headers += f' "{root}/tests/ui-pages.h" "{root}/tests/ui-pages-fixtures.h" "{root}/app/gui/manual.h" "{root}/app/backend/trafficbudget.h"'
     if "--clipboard" in sys.argv:
         extra_sources += f' "{root}/app/backend/clipboardchannel.cpp" "{root}/app/streaming/clipboardsync.cpp"'
     if "--sessions" in sys.argv:

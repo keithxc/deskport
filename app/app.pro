@@ -11,7 +11,7 @@ HEADERS += streaming/video/videostatus.h
 SOURCES += gui/sessionpresentation.cpp streaming/video/remotedecoder.cpp
 HEADERS += gui/sessionpresentation.h streaming/video/remotedecoder.h
 SOURCES += gui/sessioncanvas.cpp gui/sessioncanvas-touch.cpp gui/canvastransitioncover.cpp streaming/canvasbridge.cpp streaming/canvasbridge-input.cpp
-HEADERS += gui/sessioncanvas.h gui/canvastransitioncover.h streaming/canvasbridge.h streaming/canvasbridge-internal.h
+HEADERS += gui/sessioncanvas.h gui/canvastransitioncover.h streaming/canvasbridge.h streaming/canvasbridge-internal.h streaming/session-events.h
 HEADERS += streaming/video/framesource.h streaming/video/encodedframe.h streaming/video/queuedframesource.h streaming/video/frameloss.h
 HEADERS += streaming/video/ffmpeg-renderers/pacer/pacingclock.h
 SOURCES += streaming/input/inputrelease.cpp
@@ -308,6 +308,9 @@ SOURCES += \
     streaming/input/mouse.cpp \
     streaming/input/reltouch.cpp \
     streaming/session.cpp \
+    streaming/session-callbacks.cpp \
+    streaming/session-decoder.cpp \
+    streaming/session-window.cpp \
     streaming/session-adaptive.cpp \
     streaming/session-continuity.cpp \
     streaming/audio/audio.cpp \
