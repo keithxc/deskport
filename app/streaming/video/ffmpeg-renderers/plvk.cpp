@@ -1,5 +1,6 @@
 #include "plvk.h"
 #include "plvk_color.h"
+#include "plvk_vulkan_compat.h"
 
 #include "streaming/session.h"
 #include "streaming/streamutils.h"
@@ -558,20 +559,12 @@ bool PlVkRenderer::initialize(PDECODER_PARAMETERS params)
         vkDeviceContext->nb_enabled_inst_extensions = m_PlVkInstance->num_extensions;
         vkDeviceContext->enabled_dev_extensions = m_Vulkan->extensions;
         vkDeviceContext->nb_enabled_dev_extensions = m_Vulkan->num_extensions;
-        vkDeviceContext->queue_family_index = m_Vulkan->queue_graphics.index;
-        vkDeviceContext->nb_graphics_queues = m_Vulkan->queue_graphics.count;
-        vkDeviceContext->queue_family_tx_index = m_Vulkan->queue_transfer.index;
-        vkDeviceContext->nb_tx_queues = m_Vulkan->queue_transfer.count;
-        vkDeviceContext->queue_family_comp_index = m_Vulkan->queue_compute.index;
-        vkDeviceContext->nb_comp_queues = m_Vulkan->queue_compute.count;
-#if LIBAVUTIL_VERSION_INT > AV_VERSION_INT(58, 9, 100)
-        vkDeviceContext->lock_queue = lockQueue;
-        vkDeviceContext->unlock_queue = unlockQueue;
-#endif
-
-        static_assert(sizeof(vkDeviceContext->queue_family_decode_index) == sizeof(uint32_t), "sizeof(int) != sizeof(uint32_t)");
-        static_assert(sizeof(vkDeviceContext->nb_decode_queues) == sizeof(uint32_t), "sizeof(int) != sizeof(uint32_t)");
-        if (!getQueue(VK_QUEUE_VIDEO_DECODE_BIT_KHR, (uint32_t*)&vkDeviceContext->queue_family_decode_index, (uint32_t*)&vkDeviceContext->nb_decode_queues)) {
+        auto getDecodeQueue = [this](VkQueueFlags flags, uint32_t* idx, uint32_t* count) {
+            return getQueue(flags, idx, count);
+        };
+        if (!deskportPopulatePlVkDeviceQueues(vkDeviceContext, m_Vulkan,
+                                              fn_vkGetPhysicalDeviceQueueFamilyProperties,
+                                              lockQueue, unlockQueue, getDecodeQueue)) {
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                         "Vulkan video decoding is not supported by the Vulkan device");
             return false;

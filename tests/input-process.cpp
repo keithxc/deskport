@@ -7,9 +7,15 @@
 using namespace deskport::input_process;
 
 static std::vector<std::uint8_t> packet(std::uint32_t magic, std::size_t extra = 4) {
-    std::vector<std::uint8_t> bytes {0, 0, 0, std::uint8_t(4 + extra), std::uint8_t(magic), std::uint8_t(magic >> 8),
-                                     std::uint8_t(magic >> 16), std::uint8_t(magic >> 24)};
-    bytes.resize(bytes.size() + extra, 0x5a);
+    std::vector<std::uint8_t> bytes(8 + extra, 0x5a);
+    bytes[0] = 0;
+    bytes[1] = 0;
+    bytes[2] = 0;
+    bytes[3] = std::uint8_t(4 + extra);
+    bytes[4] = std::uint8_t(magic);
+    bytes[5] = std::uint8_t(magic >> 8);
+    bytes[6] = std::uint8_t(magic >> 16);
+    bytes[7] = std::uint8_t(magic >> 24);
     return bytes;
 }
 

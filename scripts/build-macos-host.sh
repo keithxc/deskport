@@ -11,6 +11,18 @@ build_dir="$build_root/sunshine-vendored-build"
 python3 "$repo/scripts/prepare-host-source.py" "$source_dir"
 # Every DeskPort host change is listed, in order, in host/series.
 python3 "$repo/scripts/apply-host-patches.py" --platform macos "$source_dir"
+if [ -n "${DESKPORT_BOOST_VERSION:-}" ]; then
+    python3 - "$source_dir/cmake/dependencies/Boost_Sunshine.cmake" "$DESKPORT_BOOST_VERSION" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+updated, count = re.subn(r'set\(BOOST_VERSION "[^"]*"\)', f'set(BOOST_VERSION "{sys.argv[2]}")', text, count=1)
+assert count == 1, 'BOOST_VERSION anchor mismatch'
+if 'set(FETCH_CONTENT_BOOST_USED TRUE)' not in updated:
+    updated += '\nset(FETCH_CONTENT_BOOST_USED TRUE)\n'
+path.write_text(updated)
+PY
+fi
 if [ "${DESKPORT_HOST_PREPARE_ONLY:-0}" = 1 ]; then
     printf 'Prepared macOS host overlays: %s\n' "$source_dir"
     exit 0

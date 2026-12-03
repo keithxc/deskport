@@ -197,7 +197,8 @@ QJsonArray SeamlessHostManager::windowStates() const {
     auto ids = m_Windows.keys();
     std::sort(ids.begin(), ids.end());
     for (const int id : ids) {
-        const auto& window = m_Windows.constFind(id).value();
+        const auto it = m_Windows.constFind(id);
+        const auto& window = it.value();
         result.append(QJsonObject{
             {QStringLiteral("id"), id},
             {QStringLiteral("title"), window.title},
@@ -285,7 +286,9 @@ void SeamlessHostManager::beginStop(bool requested) {
     setStatus(m_TerminalStatus.isEmpty() ? tr("Stopping Seamless host") : m_TerminalStatus);
     if (!m_Active || run != m_RunId) return;
     if (m_Process.state() == QProcess::NotRunning) return;
-    if (requested) m_Process.terminate();
+    // Defer terminate() until QProcess::started so SIGTERM is never delivered
+    // to a forked child before execve() replaces the parent's signal handlers.
+    if (requested && m_Process.state() == QProcess::Running) m_Process.terminate();
     m_KillTimer.start();
 }
 

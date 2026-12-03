@@ -1,7 +1,7 @@
 {
   description = "DeskPort — remote desktop development client based on Moonlight";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/93108a538f079596c9a16c72cf03e9322782b6dd";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7";
 
   inputs.deskport-core = { url = "github:keithxc/deskport-core/93e78be16d84ea291e668a5d0900060c73c55e60"; flake = false; };
 
@@ -23,40 +23,11 @@
               ./scripts/apply-host-patches.py
             ];
           };
-          sessionHost = pkgs.sunshine.overrideAttrs (old: let
-            ffmpegFlag = "-DFFMPEG_PREPARED_BINARIES:STRING=";
-            ffmpegFlags = builtins.filter (pkgs.lib.hasPrefix ffmpegFlag) old.cmakeFlags;
-            ffmpegPrebuilt = assert builtins.length ffmpegFlags == 1;
-              pkgs.lib.removePrefix ffmpegFlag (builtins.head ffmpegFlags);
-            fixedFFmpeg = import ./host/linux/ffmpeg-vulkan-cbs.nix {
-              inherit pkgs;
-              prebuilt = ffmpegPrebuilt;
-            };
-          in {
-            NIX_CFLAGS_COMPILE = (old.NIX_CFLAGS_COMPILE or "") +
-              pkgs.lib.optionalString memoryDiagnostics " -DDESKPORT_ENABLE_MEMORY_DIAGNOSTICS=1";
-            cmakeFlags = map (flag:
-              if pkgs.lib.hasPrefix ffmpegFlag flag
-              then "${ffmpegFlag}${fixedFFmpeg}" else flag
-            ) old.cmakeFlags;
-            # Keep the distribution's existing host revision and build recipe,
-            # but obtain its source from this repository instead of upstream.
-            src = pkgs.runCommand "deskport-sunshine-vendored-source" {} ''
-              mkdir -p "$out"
-              tar -xzf ${./host/vendor/sunshine-nix.tar.gz} --strip-components=1 -C "$out"
-            '';
-            buildInputs = (old.buildInputs or []) ++ [ pkgs.vulkan-headers pkgs.libdatachannel ];
-            nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ pkgs.python3 pkgs.git ];
-            # Every DeskPort host change is listed, in order, in host/series. Only
-            # the files it reads are inputs, so unrelated edits do not rebuild the host.
-            postPatch = (old.postPatch or "") + ''
-              python3 ${hostPatchInputs}/scripts/apply-host-patches.py \
-                --platform linux-nix --repo ${hostPatchInputs} .
-            '';
-          });
-        in pkgs.moonlight-qt.overrideAttrs (old: {
+          defaultSessionHost = import ./host/linux/sunshine.nix {
+            inherit pkgs hostPatchInputs memoryDiagnostics;
+          };
+        in pkgs.lib.makeOverridable ({ sessionHost ? defaultSessionHost }: pkgs.stdenv.mkDerivation {
           pname = "deskport";
-          buildInputs = (old.buildInputs or []) ++ [ pkgs.wayland pkgs.pipewire pkgs.qt6.qtwayland pkgs.libXrandr pkgs.libX11 ];
           version = "2.9.4";
           src = pkgs.lib.cleanSourceWith {
             src = pkgs.lib.cleanSource self;
@@ -64,7 +35,7 @@
             # change the Linux client binary.
             filter = path: type: !(builtins.elem (baseNameOf path) [
               ".github" "docs" "AGENTS.md" "README.md"
-              "flake.nix" "flake.lock" "libs"
+              "flake.nix" "flake.lock" "sunshine.nix" "libs"
               # Isolated desktop test drivers/tool staging are not app runtime.
               "run-linux-desktop-lifecycle.py" "test-linux-desktop-lifecycle.py"
               "prepare-linux-desktop-media.py"
@@ -79,15 +50,44 @@
             mkdir -p "$sourceRoot/shared/deskport-core"
             cp -R --no-preserve=mode ${deskport-core}/. "$sourceRoot/shared/deskport-core/"
           '';
-          nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ pkgs.python3 pkgs.qt6.qttools ];
-          preBuild = (old.preBuild or "") + ''
+          nativeBuildInputs = [
+            pkgs.qt6.qmake
+            pkgs.qt6.wrapQtAppsHook
+            pkgs.pkg-config
+            pkgs.vulkan-headers
+            pkgs.python3
+            pkgs.qt6.qttools
+          ];
+          buildInputs = [
+            pkgs.SDL2
+            pkgs.SDL2_ttf
+            pkgs.ffmpeg
+            pkgs.libopus
+            pkgs.libplacebo
+            pkgs.qt6.qtdeclarative
+            pkgs.qt6.qtsvg
+            pkgs.openssl
+            pkgs.alsa-lib
+            pkgs.libpulseaudio
+            pkgs.libva
+            pkgs.libvdpau
+            pkgs.libxkbcommon
+            pkgs.qt6.qtwayland
+            pkgs.wayland
+            pkgs.libdrm
+            pkgs.pipewire
+            pkgs.libxrandr
+            pkgs.libx11
+          ];
+          qmakeFlags = [ "CONFIG+=disable-prebuilts" ];
+          preBuild = ''
             python3 tests/test-live-rate-fallback.py
             python3 scripts/sync-translations.py --check
             python3 tests/test-browser-translations.py
             python3 tests/test-translations.py
             python3 shared/deskport-core/tests/test_workspace.py --qt-header app/backend/workspaceresolution.h
           '';
-          postInstall = (old.postInstall or "") + ''
+          postInstall = ''
             mkdir -p "$out/libexec"
             if [ -f TEST_BUILD_ID ]; then
               mkdir -p "$out/share/deskport"
@@ -103,7 +103,7 @@
             X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1
             EOF
           '';
-          postFixup = (old.postFixup or "") + ''
+          postFixup = ''
             # NixOS KWin unwraps executable paths; upstream KWin uses /proc/pid/exe.
             # Provide an exact entry for each, without disabling permission checks.
             cp "$out/share/applications/io.github.keithxc.DeskPort.display.desktop" \
@@ -111,16 +111,17 @@
             substituteInPlace "$out/share/applications/io.github.keithxc.DeskPort.display-native.desktop" \
               --replace-fail "$out/libexec/deskport-display" "$out/libexec/.deskport-display-wrapped"
           '';
-          meta = old.meta // {
+          meta = {
             description = "Experimental remote desktop development client based on Moonlight";
             homepage = "https://github.com/keithxc/deskport";
             changelog = "https://github.com/keithxc/deskport/blob/main/docs/ROADMAP.md";
+            license = pkgs.lib.licenses.gpl3Plus;
             mainProgram = "deskport";
             platforms = systems;
             maintainers = [ ];
           };
-          passthru = { };
-        });
+          passthru = { inherit sessionHost; };
+        }) { };
       # Experimental Seamless sidecar on its own, for native Linux debugging
       # without building the Moonlight client or the patched session host.
       seamlessHostFor = system:
@@ -212,6 +213,7 @@
                 export DESKPORT_OPENSSL_ROOT=${pkgs.openssl.dev}
                 export DESKPORT_OPUS_ROOT=${pkgs.libopus.dev}
                 export DESKPORT_ICU_ROOT=${pkgs.icu.dev}
+                export DESKPORT_BOOST_VERSION=${pkgs.boost.version}
                 export DESKPORT_CMAKE_PREFIX_PATH="${pkgs.openssl.dev};${pkgs.openssl.out};${pkgs.libopus.dev};${pkgs.libopus};${pkgs.miniupnpc};${pkgs.icu.dev};${pkgs.icu};${pkgs.boost.dev};${pkgs.boost};${pkgs.libdatachannel}"
               '';
             };

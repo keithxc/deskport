@@ -376,6 +376,7 @@ ffmpeg {
 
     HEADERS += \
         streaming/video/ffmpeg.h \
+        streaming/video/ffmpeg_compat.h \
         streaming/video/h264-sps.h \
         streaming/video/ffmpeg-renderers/renderer.h \
         streaming/video/ffmpeg-renderers/genhwaccel.h \
@@ -467,7 +468,8 @@ libplacebo {
         streaming/video/ffmpeg-renderers/plvk_c.c
     HEADERS += \
         streaming/video/ffmpeg-renderers/plvk.h \
-        streaming/video/ffmpeg-renderers/plvk_color.h
+        streaming/video/ffmpeg-renderers/plvk_color.h \
+        streaming/video/ffmpeg-renderers/plvk_vulkan_compat.h
 }
 config_EGL {
     message(EGL renderer selected)
