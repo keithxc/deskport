@@ -284,6 +284,9 @@ SOURCES += \
     backend/nvapp.cpp \
     cli/pair.cpp \
     main.cpp \
+    applogging.cpp \
+    appmodes.cpp \
+    appbootstrap.cpp \
     backend/computerseeker.cpp \
     backend/identitymanager.cpp \
     backend/nvcomputer.cpp \
@@ -334,6 +337,9 @@ HEADERS += \
     cli/pair.h \
     settings/compatfetcher.h \
     settings/mappingfetcher.h \
+    applogging.h \
+    appmodes.h \
+    appbootstrap.h \
     utils.h \
     backend/computerseeker.h \
     backend/identitymanager.h \
