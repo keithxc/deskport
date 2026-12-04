@@ -131,7 +131,6 @@ if (state / "credentials/cert.pem").exists():
     import base64, http.server, json, ssl
     config = dict(line.split(" = ", 1) for line in pathlib.Path(sys.argv[1]).read_text().splitlines() if " = " in line)
     session_file = state / "test-sessions.json"
-    session_file.write_text(json.dumps(dict(generation=0, sessions=0, lease="")))
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *args): pass
         def handle_session(self):
@@ -188,6 +187,7 @@ if (state / "credentials/cert.pem").exists():
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(state / "credentials/cert.pem", state / "credentials/key.pem")
     server.socket = tls.wrap_socket(server.socket, server_side=True)
+    session_file.write_text(json.dumps(dict(generation=0, sessions=0, lease="")))
     (state / "management-ready").touch()
     server.serve_forever()
 else:

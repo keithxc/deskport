@@ -399,7 +399,7 @@ void PeerBinding::sessionGraph() {
             hosts.emplace_back(new HostManager(nullptr,base+"/host"));
             peers.emplace_back(new PeerManager(hosts.back().get(),certs[i],keys[i],base+"/binding",0,QHostAddress::LocalHost));
             hosts.back()->start(2560,1440);
-            QTRY_VERIFY_WITH_TIMEOUT(hosts.back()->canPair() && QFile::exists(base+"/host/test-sessions.json"),5000);
+            QTRY_VERIFY_WITH_TIMEOUT(hosts.back()->canPair() && QFile::exists(base+"/host/management-ready") && QFile::exists(base+"/host/test-sessions.json"),5000);
         }
         auto edge = [&](int from,int to) {
             return SessionGraph::Edge{tokens[from],"127.0.0.1",quint16(peers[to]->port()),QSslCertificate(certs[to]),certs[from],keys[from]};
