@@ -19,6 +19,7 @@ int runCanvasSelfTest(int argc, char** argv);
 #include "backend/sleepmonitor.h"
 #include "backend/computermanager.h"
 #include "backend/identitymanager.h"
+#include "backend/opensslproviders.h"
 #include "clipboard/agent.h"
 #include "cli/commandlineparser.h"
 #include "cli/connectcommand.h"
@@ -68,6 +69,7 @@ int runCanvasSelfTest(int argc, char** argv);
 
 int main(int argc, char *argv[])
 {
+    DeskPortOpenSsl::pinProviders();
 #ifdef Q_OS_LINUX
     // Qt 6.4's Wayland plugin defaults to the unversioned development library.
     // Installed systems and portable packages provide the runtime SONAME.

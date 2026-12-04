@@ -298,53 +298,36 @@ ApplicationWindow {
         id: inactivityTimer
         interval: 5 * 60000
         onTriggered: {
-            if (!active && pollingActive) {
+            if ((!active || canvasVisible) && pollingActive) {
                 ComputerManager.stopPollingAsync()
                 pollingActive = false
             }
         }
     }
 
-    onVisibleChanged: {
-        // When we become invisible while streaming is going on,
-        // stop polling immediately.
-        if (!visible) {
+    function syncPolling() {
+        if (visible && active && !canvasVisible) {
             inactivityTimer.stop()
-
+            if (!pollingActive) {
+                ComputerManager.startPolling()
+                pollingActive = true
+            }
+        }
+        else if (!visible || canvasVisible) {
+            inactivityTimer.stop()
             if (pollingActive) {
                 ComputerManager.stopPollingAsync()
                 pollingActive = false
             }
         }
-        else if (active) {
-            // When we become visible and active again, start polling
-            inactivityTimer.stop()
-
-            // Restart polling if it was stopped
-            if (!pollingActive) {
-                ComputerManager.startPolling()
-                pollingActive = true
-            }
-        }
-    }
-
-    onActiveChanged: {
-        if (active) {
-            // Stop the inactivity timer
-            inactivityTimer.stop()
-
-            // Restart polling if it was stopped
-            if (!pollingActive) {
-                ComputerManager.startPolling()
-                pollingActive = true
-            }
-        }
         else {
-            // Start the inactivity timer to stop polling
-            // if focus does not return within a few minutes.
             inactivityTimer.restart()
         }
     }
+
+    onVisibleChanged: syncPolling()
+    onActiveChanged: syncPolling()
+    onCanvasVisibleChanged: syncPolling()
 
     // Workaround for lack of instanceof in Qt 5.9.
     //

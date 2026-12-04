@@ -496,12 +496,15 @@ QtObject {
         QTRY_VERIFY(!findVisual(window->contentItem(), "sessionCanvas", true));
         QVERIFY(retainedCanvas); // Hidden, not destroyed with its decoder.
         QTRY_VERIFY(topBar->isVisible());
+        window->setProperty("pollingActive", true);
         manager->setProperty("canvasVisible", true);
+        QTRY_VERIFY(!window->property("pollingActive").toBool());
         QTRY_COMPARE(findVisual(window->contentItem(), "sessionCanvas", true), retainedCanvas.data());
         QVERIFY(retainedCanvas->property("frameReady").toBool());
         QVERIFY(!findVisual(window->contentItem(), "canvasCancelConnection", true));
         QVERIFY(!topBar->isVisible());
         manager->setProperty("canvasVisible", false);
+        if (window->isActive()) QTRY_VERIFY(window->property("pollingActive").toBool());
         manager->setProperty("presentation", QVariant::fromValue<QObject*>(nullptr));
         QTRY_VERIFY(!retainedCanvas); // Ending a session releases its canvas.
         QCOMPARE(window->winId(),nativeRoot);

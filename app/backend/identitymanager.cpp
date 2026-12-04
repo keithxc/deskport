@@ -1,4 +1,5 @@
 #include "identitymanager.h"
+#include "opensslproviders.h"
 #include "utils.h"
 
 #include <QDebug>
@@ -111,6 +112,7 @@ void IdentityManager::createCredentials(QSettings& settings)
 
 IdentityManager::IdentityManager()
 {
+    DeskPortOpenSsl::pinProviders();
     QSettings settings;
 
     m_CachedPemCert = settings.value(SER_CERT).toByteArray();

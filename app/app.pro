@@ -343,6 +343,7 @@ HEADERS += \
     utils.h \
     backend/computerseeker.h \
     backend/identitymanager.h \
+    backend/opensslproviders.h \
     backend/nvcomputer.h \
     backend/nvhttp.h \
     backend/nvpairingmanager.h \
