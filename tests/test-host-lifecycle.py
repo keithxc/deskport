@@ -228,6 +228,9 @@ else:
         extra_headers += f' "{root}/app/backend/multisessions.h" "{root}/app/gui/sessionpresentation.h"'
         extra_sources += f' "{root}/tests/session-presentation-stub.cpp"'
     suite = "host-control" if "--cli" in sys.argv else "multi-sessions" if "--sessions" in sys.argv else "service" if "--service" in sys.argv else "clipboard" if "--clipboard" in sys.argv else "ui-pages" if "--ui" in sys.argv else "peer-binding" if binding else "host-lifecycle"
+    if suite == "peer-binding":
+        extra_sources += f' "{root}/tests/peer-binding-client.cpp" "{root}/tests/peer-binding-adaptive.cpp"'
+        extra_headers += f' "{root}/tests/peer-binding.h"'
     project = work / "tests.pro"
     project.write_text(f'''QT += core gui widgets network testlib qml quick quickcontrols2
 linux: QT += dbus

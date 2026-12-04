@@ -13,10 +13,13 @@ TARGET = deskport-seamless-host
 SOURCES += \
     main.cpp \
     seamlesshost.cpp \
+    seamlesshost-compositor.cpp \
+    seamlesshost-stream.cpp \
+    seamlesshost-options.cpp \
     streamchannel.cpp \
     ownedsupervisor.cpp
 
-HEADERS += ownedsupervisor.h seamlesshost.h streamchannel.h ../../../app/seamless/seamlessstream.h
+HEADERS += ownedsupervisor.h seamlesshost.h seamlesshost-internal.h streamchannel.h ../../../app/seamless/seamlessstream.h
 
 target.path = $$PREFIX/libexec
 INSTALLS += target
