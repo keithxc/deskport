@@ -271,3 +271,76 @@ void HostManager::setLoginStart(bool enabled) {
     Q_UNUSED(enabled);
 #endif
 }
+
+void HostManager::initStartup(bool interactive, const QString& directory) {
+#ifdef Q_OS_MACOS
+    if (!m_Isolated && interactive) {
+        // A manual launch resumes a prior "Pause and quit"; the paused helper
+        // never launches us itself. A normal login still follows the login item.
+        if (unattendedEnabled()) unattendedMarker("paused", false);
+        m_UnattendedMonitoring = true;
+        connect(qApp, &QGuiApplication::applicationStateChanged, this, [this] { refreshUnattended(); });
+        refreshUnattended();
+    }
+#endif
+    if (interactive && directory.isEmpty() && !loginStartManaged()) {
+        if (setupComplete() && !QSettings().contains("host/startAtLogin")) setLoginStart(true);
+        if (loginStart()) setLoginStart(true); // Refresh only startup entries owned by the GUI.
+    }
+#ifdef Q_OS_WIN
+    // A fresh Windows profile shares on first launch, before setup is completed.
+    // Keep an explicit stop authoritative, including profiles without the newer key.
+    const bool defaultShareOnLaunch = !QSettings().value("host/sharingDisabled", false).toBool();
+#else
+    const bool defaultShareOnLaunch = false;
+#endif
+    if (interactive && directory.isEmpty() && available() && ((loginStart() && !QSettings().value("host/sharingDisabled", false).toBool()) || QSettings().value("host/shareOnLaunch", defaultShareOnLaunch).toBool()) &&
+            !QCoreApplication::arguments().contains("--no-host-autostart")) {
+        QTimer::singleShot(0, this, [this] {
+            QSettings settings;
+            start(settings.value("host/width", 2560).toInt(), settings.value("host/height", 1440).toInt());
+        });
+    }
+}
+
+void HostManager::requestExit() {
+    if (m_ExitRequested) return;
+#ifdef Q_OS_MACOS
+    if (!m_Isolated && unattendedEnabled() && !m_RestartRequested) {
+        QMessageBox question(QMessageBox::Question, tr("Unattended operation"),
+            tr("Pause automatic recovery and quit? Recovery resumes the next time DeskPort opens."),
+            QMessageBox::Cancel);
+        auto pause = question.addButton(tr("Pause and quit"), QMessageBox::AcceptRole);
+        question.setDefaultButton(QMessageBox::Cancel);
+        question.exec();
+        if (question.clickedButton() != pause || !unattendedMarker("paused", true)) return;
+    }
+#endif
+    m_ExitRequested = true;
+    m_ShuttingDown = true;
+    m_RecoveryTimer.stop();
+    beginStop(tr("Sharing is off"));
+    emit exitRequested();
+}
+
+void HostManager::requestRestart() {
+    if (m_ExitRequested || m_RestartRequested) return;
+    m_RestartRequested = true;
+    setStatus(tr("Restarting DeskPort"));
+    QSettings().setValue("ui/showAfterRestart", true);
+    emit operationRequested(m_Status);
+    QTimer::singleShot(100, this, &HostManager::requestExit);
+}
+
+void HostManager::completeExit() {
+    if (!m_ExitRequested || running()) return;
+#ifdef Q_OS_MACOS
+    // Explicit Quit/Restart has already authorized shutdown and all owners have
+    // drained. QGuiApplication's Quit event closes windows first; our resident
+    // QML window vetoes close-to-hide, canceling Cocoa termination. Exit the Qt
+    // loop directly, preserving aboutToQuit, main()'s relaunch and destructors.
+    QCoreApplication::exit(0);
+#else
+    qApp->quit();
+#endif
+}

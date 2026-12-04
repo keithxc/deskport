@@ -10,10 +10,12 @@ tray_icon.files = $$PWD/../app/res/deskport-tray-black.svg
 RESOURCES += tray_icon
 INCLUDEPATH += $$PWD/../app $$PWD/../app/backend $$PWD/../moonlight-common-c/moonlight-common-c/src
 SOURCES += $$PWD/backend-timers.cpp \
-    $$PWD/../app/backend/browsergateway.cpp $$PWD/../app/backend/browserhost.cpp \
-    $$PWD/../app/backend/peermanager.cpp $$PWD/../app/backend/peermanager-session.cpp $$PWD/../app/backend/peermanager-devices.cpp \
+    $$PWD/../app/backend/browsergateway.cpp $$PWD/../app/backend/browsergateway-crypto.cpp \
+    $$PWD/../app/backend/browsergateway-http.cpp $$PWD/../app/backend/browserhost.cpp \
+    $$PWD/../app/backend/peermanager.cpp $$PWD/../app/backend/peermanager-protocol.cpp $$PWD/../app/backend/peermanager-session.cpp $$PWD/../app/backend/peermanager-devices.cpp \
     $$PWD/../app/backend/hostmanager.cpp $$PWD/../app/backend/hostmanager-startup.cpp \
     $$PWD/../app/backend/hostmanager-trust.cpp $$PWD/../app/backend/hostmanager-display.cpp \
+    $$PWD/../app/backend/hostmanager-tray.cpp $$PWD/../app/backend/hostmanager-control.cpp \
     $$PWD/../app/backend/linuxtouchmapper.cpp \
     $$PWD/../app/backend/diagnostics.cpp $$PWD/../app/backend/nvaddress.cpp \
     $$PWD/../third_party/qrcodegen/qrcodegen.cpp

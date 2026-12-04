@@ -32,7 +32,7 @@ macx {{
 }} else {{
  PKGCONFIG += sdl2
 }}
-SOURCES += "{root}/tests/canvas-input.cpp" "{root}/app/streaming/canvasbridge.cpp"
+SOURCES += "{root}/tests/canvas-input.cpp" "{root}/app/streaming/canvasbridge.cpp" "{root}/app/streaming/canvasbridge-input.cpp"
 INCLUDEPATH += "{root}/app"
 ''')
 subprocess.run([os.environ.get('QMAKE', 'qmake'), 'canvas-input.pro'], cwd=work, check=True, stdout=subprocess.DEVNULL)

@@ -16,7 +16,7 @@ const output = process.env.DESKPORT_FRONTEND_TEST_OUTPUT;
 await mkdir(output, { recursive: true });
 const key = path.join(output, 'fixture-key.pem'), cert = path.join(output, 'fixture-cert.pem');
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' });
-const resources = new Map(await Promise.all(['index.html', 'app.js', 'i18n.js', 'i18n-data.js', 'style.css', 'manifest.webmanifest'].map(async name => [name, await readFile(path.join(root, 'app/browser', name))])));
+const resources = new Map(await Promise.all(['index.html', 'controls.js', 'input.js', 'session.js', 'app.js', 'i18n.js', 'i18n-data.js', 'style.css', 'manifest.webmanifest'].map(async name => [name, await readFile(path.join(root, 'app/browser', name))])));
 resources.set('icon.svg', await readFile(path.join(root, 'app/res/deskport.svg')));
 resources.set('index.html', Buffer.from(resources.get('index.html').toString().replace('@DESKPORT_VERSION@', '0.7.2-fixture')));
 const server = https.createServer({ key: await readFile(key), cert: await readFile(cert) }, (request, response) => {

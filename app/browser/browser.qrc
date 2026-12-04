@@ -1,6 +1,9 @@
 <RCC>
     <qresource prefix="/browser">
         <file>index.html</file>
+        <file>controls.js</file>
+        <file>input.js</file>
+        <file>session.js</file>
         <file>app.js</file>
         <file>i18n.js</file>
         <file>i18n-data.js</file>

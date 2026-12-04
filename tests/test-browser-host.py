@@ -33,8 +33,8 @@ CONFIG += console c++17 testcase link_pkgconfig
 CONFIG -= app_bundle
 PKGCONFIG += openssl
 TARGET = browser-host-tests
-SOURCES += "{root}/tests/browser-host.cpp" "{root}/app/backend/browserhost.cpp" "{root}/app/backend/browsergateway.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp"
-HEADERS += "{root}/app/backend/browserhost.h" "{root}/app/backend/browsergateway.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/linuxtouchmapper.h" "{root}/app/backend/diagnostics.h"
+SOURCES += "{root}/tests/browser-host.cpp" "{root}/app/backend/browserhost.cpp" "{root}/app/backend/browsergateway.cpp" "{root}/app/backend/browsergateway-crypto.cpp" "{root}/app/backend/browsergateway-http.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/hostmanager-tray.cpp" "{root}/app/backend/hostmanager-control.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp"
+HEADERS += "{root}/app/backend/browserhost.h" "{root}/app/backend/browsergateway.h" "{root}/app/backend/browsergateway-internal.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/linuxtouchmapper.h" "{root}/app/backend/diagnostics.h"
 INCLUDEPATH += "{root}/app/backend" "{root}/app" "{root}/moonlight-common-c/moonlight-common-c/src"
 RESOURCES += "{resources}"
 macx {{

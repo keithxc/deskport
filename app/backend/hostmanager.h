@@ -172,6 +172,9 @@ private:
     QTimer m_UnattendedMonitor;
     QFileSystemWatcher m_UnattendedWatcher;
     void updateTrayIcon();
+    void initTrayMenu(bool interactive);
+    void initStartup(bool interactive, const QString& directory);
+    void handleDisplayOutput();
 #ifdef Q_OS_MACOS
     void showTrayMenu();
 #endif

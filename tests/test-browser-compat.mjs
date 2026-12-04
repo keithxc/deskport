@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
-const source = await readFile(new URL('../app/browser/app.js', import.meta.url), 'utf8');
+const sources = await Promise.all(['controls.js', 'input.js', 'session.js', 'app.js'].map(name =>
+  readFile(new URL(`../app/browser/${name}`, import.meta.url), 'utf8')));
 const checks = [];
 const check = (name, value) => { assert.ok(value, name); checks.push(name); };
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -111,7 +112,8 @@ async function fixture({ audio = true, play = async () => {}, codecs, capabiliti
     setTimeout: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; },
     clearTimeout: id => timers.delete(id), setInterval: fn => { const id = ++nextTimer; intervals.set(id, fn); return id; },
     clearInterval: id => intervals.delete(id) });
-  vm.runInContext(source, context); await tick();
+  for (const script of sources) vm.runInContext(script, context);
+  await tick();
   const dispatch = (target, type, props = {}) => target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
   const connect = async () => { dispatch(get('login-form'), 'submit'); await tick(); await tick(); };
   const disconnect = async () => { dispatch(get('disconnect'), 'click'); await tick(); };

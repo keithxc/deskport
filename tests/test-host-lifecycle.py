@@ -213,14 +213,14 @@ else:
     for executable in (display, host):
         executable.chmod(0o700)
     binding = "--sessions" in sys.argv or "--binding" in sys.argv or "--ui" in sys.argv or "--clipboard" in sys.argv or "--cli" in sys.argv
-    extra_sources = f'"{root}/app/backend/peermanager.cpp" "{root}/app/backend/peermanager-session.cpp" "{root}/app/backend/peermanager-devices.cpp" "{root}/app/backend/adaptivedisplay.cpp"' if binding else ""
+    extra_sources = f'"{root}/app/backend/peermanager.cpp" "{root}/app/backend/peermanager-protocol.cpp" "{root}/app/backend/peermanager-session.cpp" "{root}/app/backend/peermanager-devices.cpp" "{root}/app/backend/adaptivedisplay.cpp"' if binding else ""
     extra_headers = f'"{root}/app/backend/peermanager.h"' if binding else ""
     if "--cli" in sys.argv:
         extra_sources += f' "{root}/app/cli/hostcontrol.cpp" "{root}/app/cli/connectkey.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp" "{root}/app/backend/seamlesshostmanager.cpp"'
         extra_headers += f' "{root}/app/backend/seamlesshostmanager.h"'
     if "--ui" in sys.argv:
-        extra_sources += f' "{root}/app/gui/hostlayout.cpp" "{root}/app/gui/manual.cpp" "{root}/app/backend/trafficbudget.cpp"'
-        extra_headers += f' "{root}/app/gui/manual.h" "{root}/app/backend/trafficbudget.h"'
+        extra_sources += f' "{root}/tests/ui-pages-devices.cpp" "{root}/tests/ui-pages-navigation.cpp" "{root}/tests/ui-pages-shortcuts.cpp" "{root}/app/gui/hostlayout.cpp" "{root}/app/gui/manual.cpp" "{root}/app/backend/trafficbudget.cpp"'
+        extra_headers += f' "{root}/tests/ui-pages.h" "{root}/tests/ui-pages-fixtures.h" "{root}/app/gui/manual.h" "{root}/app/backend/trafficbudget.h"'
     if "--clipboard" in sys.argv:
         extra_sources += f' "{root}/app/backend/clipboardchannel.cpp" "{root}/app/streaming/clipboardsync.cpp"'
     if "--sessions" in sys.argv:
@@ -228,6 +228,9 @@ else:
         extra_headers += f' "{root}/app/backend/multisessions.h" "{root}/app/gui/sessionpresentation.h"'
         extra_sources += f' "{root}/tests/session-presentation-stub.cpp"'
     suite = "host-control" if "--cli" in sys.argv else "multi-sessions" if "--sessions" in sys.argv else "service" if "--service" in sys.argv else "clipboard" if "--clipboard" in sys.argv else "ui-pages" if "--ui" in sys.argv else "peer-binding" if binding else "host-lifecycle"
+    if suite == "peer-binding":
+        extra_sources += f' "{root}/tests/peer-binding-client.cpp" "{root}/tests/peer-binding-adaptive.cpp"'
+        extra_headers += f' "{root}/tests/peer-binding.h"'
     project = work / "tests.pro"
     project.write_text(f'''QT += core gui widgets network testlib qml quick quickcontrols2
 linux: QT += dbus
@@ -235,7 +238,7 @@ CONFIG += console c++17 testcase
 CONFIG -= app_bundle
 TARGET = host-lifecycle-tests
 DESTDIR = "{macos}"
-SOURCES += "{root}/tests/{suite}.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" {extra_sources}
+SOURCES += "{root}/tests/{suite}.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/hostmanager-tray.cpp" "{root}/app/backend/hostmanager-control.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" {extra_sources}
 HEADERS += "{root}/app/backend/diagnostics.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/linuxtouchmapper.h" {extra_headers}
 INCLUDEPATH += "{root}/app/backend" "{root}/app" "{root}/app/gui" "{root}/moonlight-common-c/moonlight-common-c/src"
 RESOURCES += "{work}/test-resources.qrc"

@@ -13,6 +13,8 @@
 #endif
 #include "hostmanager.h"
 #include "hostcaretmonitor.h"
+#include "linuxtouchmapper.h"
+#include <QDebug>
 #include <QScreen>
 #ifdef Q_OS_MACOS
 #include <CoreGraphics/CoreGraphics.h>
@@ -256,4 +258,186 @@ void HostManager::restoreDisplay() {
         if (m_DisplaySequence) { restoreDisplay(); return; }
         resizeDisplay(sharingWidth(), sharingHeight(), 1, -1);
     });
+}
+
+void HostManager::syncLinuxTouchOutput() {
+#ifdef Q_OS_LINUX
+    if (!m_LinuxTouchMapper) return;
+    if (m_DisplayWidth <= 0 || m_DisplayHeight <= 0 || !LinuxTouchMapping::validOutputName(m_LinuxOutputName)) {
+        m_LinuxTouchMapper->clear();
+        return;
+    }
+    auto backend = LinuxTouchMapper::Backend::KWin;
+    if (m_LinuxHyprland) backend = LinuxTouchMapper::Backend::Hyprland;
+    else if (m_LinuxX11) backend = LinuxTouchMapper::Backend::X11;
+    else if (m_LinuxGnome) backend = LinuxTouchMapper::Backend::Gnome;
+    m_LinuxTouchMapper->configure(backend, m_LinuxOutputName);
+#endif
+}
+
+void HostManager::handleDisplayOutput() {
+    m_Buffer += m_Display.readAllStandardOutput();
+    while (m_Buffer.contains('\n')) {
+        auto index = m_Buffer.indexOf('\n');
+        auto object = QJsonDocument::fromJson(m_Buffer.left(index)).object();
+        m_Buffer.remove(0, index + 1);
+        if (m_Stopping) continue;
+        if (object.contains("caret")) { emit caretChanged(object["caret"].toObject()); continue; }
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+        if (object["ready"].toBool() && m_Starting && !m_ServerRequested) {
+            m_DisplayWidth = m_DisplayHeight = 0;
+#ifdef Q_OS_LINUX
+            m_LinuxOutputName = object["outputName"].toString();
+            m_LinuxGnome = object["gnome"].toBool();
+            m_LinuxGnomePolicies = m_LinuxGnome && object["displayPolicy"].toInt() == 1;
+            m_LinuxHyprland = object["backend"].toString() == "hyprland";
+            m_LinuxHyprlandPolicies = m_LinuxHyprland && object.value("displayPolicy").toBool();
+            m_LinuxHyprlandPolicyRequests = m_LinuxHyprland && object.contains("displayPolicy");
+            m_LinuxX11 = object["backend"].toString() == "x11";
+            if (m_LinuxOutputName.isEmpty() || m_LinuxOutputName.contains(QRegularExpression("[^A-Za-z0-9_-]"))) {
+                beginStop(tr("Invalid virtual display identity")); return;
+            }
+#endif
+            startServer(0);
+            continue;
+        }
+#endif
+#ifdef Q_OS_LINUX
+        if (object.contains("layoutWarning") && !object.contains("seq")) {
+            m_DisplayWarning = object["layoutWarning"].toString().isEmpty() ? QString() :
+                tr("The remote workspace is ready, but some physical screens could not be configured. Check the host display layout.");
+            emit changed();
+            continue;
+        }
+#endif
+        if (object.contains("seq")) {
+            if (object["seq"].toInt() == m_DisplayWireSequence && m_DisplaySequence != 0) {
+                const int sequence = m_DisplaySequence; m_DisplaySequence = 0;
+                m_DisplayWarning = (object.contains("layoutWarning") || (m_LinuxHyprland && !m_LinuxHyprlandPolicies)) ? tr("The remote workspace is ready, but some physical screens could not be configured. Check the host display layout.") : QString();
+#ifdef Q_OS_WIN
+                if(object["dpiLimited"].toBool())m_DisplayWarning=tr("The host's minimum desktop size limits scaling. Use full screen or a larger window.");
+#endif
+                if (!object.contains("error")) {
+                    m_DisplayWidth = object["width"].toInt(); m_DisplayHeight = object["height"].toInt();
+                    m_DisplayScale = object["scale"].toInt(1);
+#ifdef Q_OS_MACOS
+                    QSaveFile target(m_Directory + "/capture-display");
+                    if (!target.open(QIODevice::WriteOnly)) object["error"] = tr("Cannot save capture display identity");
+                    else {
+                        target.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+                        target.write(QByteArray::number(object["displayId"].toInt()) + ' ' +
+                            QByteArray::number(m_DisplayWidth) + ' ' + QByteArray::number(m_DisplayHeight) + ' ' +
+                            QByteArray::number(m_DisplayScale) + '\n');
+                        if (!target.commit()) object["error"] = tr("Cannot save capture display identity");
+                    }
+#endif
+#ifdef Q_OS_LINUX
+                    if (object.contains("outputName") && object["active"].toBool(true)) {
+                        const auto output = object["outputName"].toString();
+                        if (output.isEmpty() || output.size() > 128 || output.contains(QRegularExpression("[^A-Za-z0-9_-]"))) {
+                            beginStop(tr("Invalid virtual display identity")); return;
+                        }
+                        m_LinuxOutputName = output;
+                        if (m_LinuxX11) m_LinuxX11Lease = object["leaseToken"].toString();
+                        m_LinuxPipewireNode = quint32(object.value("pipewireNode").toDouble());
+                        if (object.contains("pipewireNode")) m_LinuxGnome = true;
+                        m_LinuxPipewireSerial = object["pipewireSerial"].toString();
+                    }
+                    if (object.contains("active") && !object["active"].toBool()) {
+                        m_DisplayWidth = m_DisplayHeight = 0;
+                        QFile::remove(m_Directory + "/virtual-display.json");
+                        syncLinuxTouchOutput();
+                    } else {
+#endif
+                    if (!saveLinuxDisplayState()) object["error"] = tr("Cannot save virtual display capture state");
+#ifdef Q_OS_LINUX
+                    syncLinuxTouchOutput();
+                    }
+#endif
+                }
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+                if(sequence>0 && !object.contains("error")) {
+                    m_CaretMonitor->start(helperPath(),[this]() -> QStringList {
+#ifdef Q_OS_WIN
+                        QFile capture(m_Directory+"/windows-capture-output");
+                        if(!capture.open(QIODevice::ReadOnly)) return {};
+                        const auto name=QString::fromUtf8(capture.read(512)).trimmed();
+                        return name.isEmpty() ? QStringList{} : QStringList{name};
+#else
+                        // Qt and AT-SPI use desktop logical coordinates on
+                        // Wayland. Never substitute the primary/physical screen.
+                        for(auto* screen:QGuiApplication::screens()) if(screen->name()==m_LinuxOutputName) {
+                            const auto r=screen->geometry();
+                            return {QString::number(r.x()),QString::number(r.y()),QString::number(r.width()),QString::number(r.height())};
+                        }
+                        return {};
+#endif
+                    });
+                }
+#endif
+                emit displayResized(sequence, m_DisplayWidth, m_DisplayHeight, object["error"].toString());
+                emit changed();
+            }
+            continue;
+        }
+        if (object.contains("error")) {
+            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=display-failed");
+            qWarning() << "Virtual display startup failed:" << object["error"].toString();
+#ifdef Q_OS_MACOS
+            // A private virtual display can stay unavailable indefinitely: a
+            // mirror set WindowServer will not detach, or a private API that
+            // stops answering. Retrying it alone leaves the host unreachable,
+            // so share this Mac's own screen instead until sharing is cycled.
+            if (!m_PhysicalFallback && ++m_DisplayFailures >= 3) {
+                m_PhysicalFallback = true;
+                beginStop(tr("A private virtual display is unavailable (%1). Sharing this Mac's own screen instead.")
+                    .arg(object["error"].toString()));
+                return;
+            }
+#endif
+#ifdef Q_OS_LINUX
+            if (m_LinuxX11) {
+                // An explicit unsupported X11 selection needs repair or a
+                // user retry, never physical fallback or an endless loop.
+                m_DesiredSharing = false;
+                m_RecoveryTimer.stop();
+                if (!m_Isolated) QSettings().setValue("host/shareOnLaunch", false);
+            }
+#endif
+#ifdef Q_OS_WIN
+            // A missing/denied installed display broker needs repair or an
+            // explicit retry. Do not repeatedly request a failed lease.
+            m_DesiredSharing = false;
+            m_RecoveryTimer.stop();
+            if (!m_Isolated) QSettings().setValue("host/shareOnLaunch", false);
+#endif
+            beginStop(object["error"].toString()); return;
+        }
+        if (object["displayId"].toInt() > 0 && m_Starting && !m_ServerRequested) {
+#ifdef Q_OS_WIN
+            m_WindowsVirtualDisplay = object["virtual"].toBool();
+            m_DisplayModes = object["displayModes"].toArray();
+#endif
+            m_DisplayWidth = object["width"].toInt(); m_DisplayHeight = object["height"].toInt();
+            m_DisplayScale = object["scale"].toInt(1);
+#ifdef Q_OS_LINUX
+            m_LinuxOutputName = object["outputName"].toString();
+            m_LinuxPipewireNode = quint32(object.value("pipewireNode").toDouble());
+            m_LinuxHyprland = object["backend"].toString() == "hyprland";
+            m_LinuxHyprlandPolicies = m_LinuxHyprland && object.value("displayPolicy").toBool();
+            m_LinuxHyprlandPolicyRequests = m_LinuxHyprland && object.contains("displayPolicy");
+            m_LinuxX11 = object["backend"].toString() == "x11";
+            if (object.contains("pipewireNode")) m_LinuxGnome = true;
+            m_LinuxGnomePolicies = m_LinuxGnome && object["displayPolicy"].toInt() == 1;
+            m_LinuxPipewireSerial = object["pipewireSerial"].toString();
+            if (m_LinuxOutputName.isEmpty() || m_LinuxOutputName.size() > 128 ||
+                m_LinuxOutputName.contains(QRegularExpression("[^A-Za-z0-9_-]"))) {
+                beginStop(tr("Invalid virtual display identity")); return;
+            }
+            if (!saveLinuxDisplayState()) { beginStop(tr("Cannot save virtual display capture state")); return; }
+            syncLinuxTouchOutput();
+#endif
+            startServer(object["displayId"].toInt());
+        }
+    }
 }

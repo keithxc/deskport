@@ -68,16 +68,19 @@ assert ui.ids['access-code']['dir'] == 'ltr'
 for identifier in ('host-name', 'paired-name', 'device-name', 'remote-text'):
     assert ui.ids[identifier]['dir'] == 'auto', identifier
 assert ui.ids['quality'] and ui.ids['display-mode'] and ui.ids['touch-mode']
-js = (ROOT/'app/browser/app.js').read_text()
+app_scripts = ('controls.js', 'input.js', 'session.js', 'app.js')
+js = '\n'.join((ROOT/'app/browser'/name).read_text() for name in app_scripts)
 assert not re.search(r'[\u4e00-\u9fff]', js)
 # Every authored sentence in the application is registered. Machine values,
 # comments, endpoints and arbitrary server/user text are deliberately excluded.
 for value in re.findall(r'"([^"\n]+)"', js):
     if ' ' in value and not value.startswith(('/', 'application/')):
         assert value in rows, value
-for path in ('i18n.js', 'i18n-data.js'):
-    assert f'<file>{path}</file>' in (ROOT/'app/browser/browser.qrc').read_text()
-    assert f'"/{path}"' in (ROOT/'app/backend/browsergateway.cpp').read_text()
+qrc_text = (ROOT/'app/browser/browser.qrc').read_text()
+gateway_http = (ROOT/'app/backend/browsergateway-http.cpp').read_text()
+for path in ('i18n.js', 'i18n-data.js', *app_scripts):
+    assert f'<file>{path}</file>' in qrc_text, path
+    assert f'"/{path}"' in gateway_http, path
 for identifier in ('displayPolicy', 'balanced', 'smooth', 'sharp', 'trackpad', 'direct', 'taken-over', 'unpaired'):
     assert identifier not in rows, identifier
 print(f'PASS: {len(ui.keys)} explicit HTML boundaries; {len(rows)} Web originals, 22 complete resources, no protocol localization')

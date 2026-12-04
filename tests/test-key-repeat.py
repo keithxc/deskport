@@ -60,7 +60,7 @@ assert 'if (!repeat && (event->state == SDL_PRESSED) &&' in handler
 assert 'if (!repeat && m_LocalTextInput.consumeKey(*event))' in handler
 assert '!m_KeysDown.contains(keyCode) || !deskport::key_repeat::repeatable(keyCode)' in handler
 # Press, repeat and release share one set of flags on every send.
-sources = keyboard + (root / 'app/streaming/input/input.cpp').read_text()
+sources = keyboard + (root / 'app/streaming/input/input.cpp').read_text() + (root / 'app/streaming/input/input-session.cpp').read_text()
 assert 'LiSendKeyboardEvent(' not in sources
 assert sources.count('LiSendKeyboardEvent2(') == sources.count('char(deskport::key_repeat::kClientDriven)') == 3
 print('PASS: client-driven key repeat flag, host overlay and client forwarding')
