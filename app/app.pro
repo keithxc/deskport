@@ -65,7 +65,7 @@ HEADERS += backend/serviceconfig.h backend/clipboardchannel.h backend/clipboardp
 QT += core quick network quickcontrols2 svg widgets
 SOURCES += backend/hostmanager.cpp backend/hostmanager-startup.cpp backend/hostmanager-trust.cpp backend/hostmanager-display.cpp \
     backend/hostmanager-tray.cpp backend/hostmanager-control.cpp \
-    backend/linuxtouchmapper.cpp backend/peermanager.cpp backend/peermanager-session.cpp backend/peermanager-devices.cpp backend/seamlesshostmanager.cpp
+    backend/linuxtouchmapper.cpp backend/peermanager.cpp backend/peermanager-protocol.cpp backend/peermanager-session.cpp backend/peermanager-devices.cpp backend/seamlesshostmanager.cpp
 HEADERS += backend/hostcaretmonitor.h backend/hostmanager.h backend/hostports.h backend/linuxtouchmapper.h backend/peermanager.h backend/peermanager-link.h backend/peerstore.h
 HEADERS += backend/seamlesshostmanager.h backend/sessionmode.h
 SOURCES += backend/sleepmonitor.cpp

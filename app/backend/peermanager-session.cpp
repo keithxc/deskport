@@ -214,3 +214,66 @@ void PeerManager::acquireSession(Link* link, const QString& snapshot, bool takeo
         barrier->start(25);
     });
 }
+
+bool PeerManager::authorizationHostReady() const {
+    return m_SeamlessHost ? m_SeamlessAvailable :
+        (m_Host->available() && !m_Host->changing());
+}
+QJsonObject PeerManager::createInvitation(const QString& address, int lifetimeSeconds) {
+    const auto entry = PairingInvite::entry(address, port());
+    const auto hostId = QUuid(m_Host->identity()["hostId"].toString());
+    if (entry.isEmpty() || lifetimeSeconds < 1 || lifetimeSeconds > 300) {
+        m_Status = tr("Enter a hostname or IP address, optionally with a connection port. IPv6 addresses need brackets.");
+        emit changed(); return {};
+    }
+    if (!m_Healthy || m_ClientOnly || !m_Server->isListening() || hostId.isNull() || busy() ||
+        !authorizationHostReady()) {
+        m_Status = tr("The binding listener is unavailable or busy. Retry when device access is idle.");
+        emit changed(); return {};
+    }
+    quint32 random[8];
+    QRandomGenerator::system()->generate(random, random + 8);
+    const QByteArray secret(reinterpret_cast<const char*>(random), sizeof(random));
+    const auto token = secret.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+    const auto expires = QDateTime::currentSecsSinceEpoch() + lifetimeSeconds;
+    const auto id = hostId.toString(QUuid::WithoutBraces).toLower();
+    const auto pin = fingerprint(m_Certificate);
+    const auto uri = QStringLiteral("deskport://bind?v=1&entry=%1&id=%2&fp=%3&token=%4&exp=%5")
+        .arg(QString::fromLatin1(QUrl::toPercentEncoding(entry)), id, pin, QString::fromLatin1(token), QString::number(expires));
+    m_InviteTokenHash = QCryptographicHash::hash(token, QCryptographicHash::Sha256);
+    m_InviteLifetimeMs = lifetimeSeconds * 1000;
+    m_InviteExpiresAt = expires;
+    m_InviteClock.start();
+    // The secret exists only in this response and volatile invitation state.
+    m_Status = tr("A single-use client invitation was created."); emit changed();
+    return {{"uri", uri}, {"entry", entry}, {"hostId", id}, {"fingerprint", pin}, {"expiresAt", expires}};
+}
+bool PeerManager::revokeInvitation() {
+    const bool active = !m_InviteTokenHash.isEmpty() && m_InviteClock.isValid() &&
+        m_InviteClock.elapsed() < m_InviteLifetimeMs && QDateTime::currentSecsSinceEpoch() < m_InviteExpiresAt;
+    m_InviteTokenHash.clear(); m_InviteClock.invalidate();
+    return active;
+}
+void PeerManager::setSeamlessAvailable(bool available) {
+    if (!m_SeamlessHost || m_SeamlessAvailable == available) return;
+    m_SeamlessAvailable = available;
+    emit changed();
+}
+bool PeerManager::consumeInvitation(const QJsonValue& value) {
+    if (m_InviteTokenHash.isEmpty() || !m_InviteClock.isValid()) return false;
+    if (m_InviteClock.elapsed() >= m_InviteLifetimeMs || QDateTime::currentSecsSinceEpoch() >= m_InviteExpiresAt) {
+        revokeInvitation(); return false;
+    }
+    if (!value.isString()) return false;
+    const auto token = value.toString().toLatin1();
+    static const QRegularExpression syntax(QStringLiteral("^[A-Za-z0-9_-]{43}$"));
+    if (!syntax.match(value.toString()).hasMatch()) return false;
+    const auto decoded = QByteArray::fromBase64(token, QByteArray::Base64UrlEncoding);
+    if (decoded.size() != 32 || decoded.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals) != token) return false;
+    const auto hash = QCryptographicHash::hash(token, QCryptographicHash::Sha256);
+    unsigned char difference = 0;
+    for (int i = 0; i < hash.size(); ++i) difference |= static_cast<unsigned char>(hash[i] ^ m_InviteTokenHash[i]);
+    if (difference) return false;
+    revokeInvitation(); // Never resurrect after a later trust/persistence failure.
+    return true;
+}

@@ -213,7 +213,7 @@ else:
     for executable in (display, host):
         executable.chmod(0o700)
     binding = "--sessions" in sys.argv or "--binding" in sys.argv or "--ui" in sys.argv or "--clipboard" in sys.argv or "--cli" in sys.argv
-    extra_sources = f'"{root}/app/backend/peermanager.cpp" "{root}/app/backend/peermanager-session.cpp" "{root}/app/backend/peermanager-devices.cpp" "{root}/app/backend/adaptivedisplay.cpp"' if binding else ""
+    extra_sources = f'"{root}/app/backend/peermanager.cpp" "{root}/app/backend/peermanager-protocol.cpp" "{root}/app/backend/peermanager-session.cpp" "{root}/app/backend/peermanager-devices.cpp" "{root}/app/backend/adaptivedisplay.cpp"' if binding else ""
     extra_headers = f'"{root}/app/backend/peermanager.h"' if binding else ""
     if "--cli" in sys.argv:
         extra_sources += f' "{root}/app/cli/hostcontrol.cpp" "{root}/app/cli/connectkey.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp" "{root}/app/backend/seamlesshostmanager.cpp"'

@@ -12,7 +12,7 @@ INCLUDEPATH += $$PWD/../app $$PWD/../app/backend $$PWD/../moonlight-common-c/moo
 SOURCES += $$PWD/backend-timers.cpp \
     $$PWD/../app/backend/browsergateway.cpp $$PWD/../app/backend/browsergateway-crypto.cpp \
     $$PWD/../app/backend/browsergateway-http.cpp $$PWD/../app/backend/browserhost.cpp \
-    $$PWD/../app/backend/peermanager.cpp $$PWD/../app/backend/peermanager-session.cpp $$PWD/../app/backend/peermanager-devices.cpp \
+    $$PWD/../app/backend/peermanager.cpp $$PWD/../app/backend/peermanager-protocol.cpp $$PWD/../app/backend/peermanager-session.cpp $$PWD/../app/backend/peermanager-devices.cpp \
     $$PWD/../app/backend/hostmanager.cpp $$PWD/../app/backend/hostmanager-startup.cpp \
     $$PWD/../app/backend/hostmanager-trust.cpp $$PWD/../app/backend/hostmanager-display.cpp \
     $$PWD/../app/backend/hostmanager-tray.cpp $$PWD/../app/backend/hostmanager-control.cpp \
