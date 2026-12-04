@@ -1,3 +1,7 @@
+// Qt owns the application entry point. This must precede every header that
+// can include SDL, including shortcut and session headers.
+#define SDL_MAIN_HANDLED
+
 #include "applogging.h"
 #include "appmodes.h"
 #include "appbootstrap.h"
