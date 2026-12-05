@@ -25,6 +25,7 @@ The Qt notice collection is deliberately a superset of the linked modules.
   Opus 1.6.1 ............... BSD-3-Clause
   zlib 1.3.2 ............... zlib licence
   moonlight-common-c ....... see licenses/moonlight-common-c.txt
+  nanors ................... MIT (see licenses/nanors.txt)
   qmdnsengine .............. MIT
   libsoundio ............... MIT
   h264bitstream ............ LGPL-2.1

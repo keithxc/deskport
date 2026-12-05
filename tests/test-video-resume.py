@@ -21,7 +21,9 @@ with tempfile.TemporaryDirectory(prefix='deskport-video-resume-') as tmp:
     # The real RTP video queue with stubbed collaborators.
     queue = pathlib.Path(tmp) / 'rtp-frame-window'
     subprocess.run([os.environ.get('CC', 'cc'), '-std=c11', '-w', '-I', str(common / 'src'),
-                    '-I', str(common / 'reedsolomon'), '-I', str(common / 'enet/include'),
+                    '-I', str(common / 'nanors'), '-I', str(common / 'nanors/deps/obl'),
+                    '-I', str(common / 'enet/include'),
                     str(root / 'tests/rtp-frame-window.c'), str(common / 'src/RtpVideoQueue.c'),
-                    str(common / 'reedsolomon/rs.c'), '-o', str(queue)], check=True)
+                    str(common / 'nanors/rs.c'), str(common / 'nanors/deps/obl/oblas_common.c'),
+                    str(common / 'nanors/deps/obl/oblas_lite.c'), '-o', str(queue)], check=True)
     subprocess.run([str(queue)], check=True)

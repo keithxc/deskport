@@ -17,6 +17,7 @@ licence file untouched; DeskPort adds no licence terms to them. See
 | --- | --- | --- | --- |
 | `moonlight-common-c/moonlight-common-c` | [moonlight-stream/moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c) | `8599b6042a4ba27749b0f94134dd614b4328a9bc` | GPL-3.0 (`LICENSE.txt`) |
 | `moonlight-common-c/moonlight-common-c/enet` | [cgutman/enet](https://github.com/cgutman/enet) | `bbf71856bb144729af4ed08af6bc2f5826a96db5` | MIT (`LICENSE`) |
+| `moonlight-common-c/moonlight-common-c/nanors` | [sleepybishop/nanors](https://github.com/sleepybishop/nanors) | `b1e3c22ca0cdc0bb83e3cd6ed1a2fc77869ed99a` | MIT (`LICENSE`) |
 | `qmdnsengine/qmdnsengine` | [cgutman/qmdnsengine](https://github.com/cgutman/qmdnsengine) | `b7a5a9f225d5e14b39f9fd1f905c4f505cf2ee99` | MIT (`LICENSE.txt`) |
 | `app/SDL_GameControllerDB` | [gabomdq/SDL_GameControllerDB](https://github.com/gabomdq/SDL_GameControllerDB) | `e5a5fa2ac6e645d72c619ea99520a3a4586ee005` | zlib (`LICENSE`) |
 | `soundio/libsoundio` | [cgutman/libsoundio](https://github.com/cgutman/libsoundio) | `34bbab80bd4034ba5080921b6ba6d61314126310` | MIT (`LICENSE`) |

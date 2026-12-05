@@ -84,6 +84,7 @@ jobs:
           python3 tests/test-saver-wire.py
           python3 tests/test-saver-regression-control.py
           nix develop -c python3 tests/test-video-resume.py
+          nix develop -c python3 tests/test-fec-nanors.py
           nix develop -c python3 tests/test-host-video-pause.py
           python3 tests/test-translations.py
           python3 tests/test-browser-translations.py

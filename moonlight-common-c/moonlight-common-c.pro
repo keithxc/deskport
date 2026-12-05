@@ -47,9 +47,11 @@ unix:!macx {
 
 COMMON_C_DIR = $$PWD/moonlight-common-c
 ENET_DIR = $$COMMON_C_DIR/enet
-RS_DIR = $$COMMON_C_DIR/reedsolomon
+NANORS_DIR = $$COMMON_C_DIR/nanors
 SOURCES += \
-    $$RS_DIR/rs.c \
+    $$NANORS_DIR/rs.c \
+    $$NANORS_DIR/deps/obl/oblas_common.c \
+    $$NANORS_DIR/deps/obl/oblas_lite.c \
     $$ENET_DIR/callbacks.c \
     $$ENET_DIR/compress.c \
     $$ENET_DIR/host.c \
@@ -82,7 +84,8 @@ SOURCES += \
 HEADERS += \
     $$COMMON_C_DIR/src/Limelight.h
 INCLUDEPATH += \
-    $$RS_DIR \
+    $$NANORS_DIR \
+    $$NANORS_DIR/deps/obl \
     $$ENET_DIR/include \
     $$COMMON_C_DIR/src
 DEFINES += HAS_SOCKLEN_T

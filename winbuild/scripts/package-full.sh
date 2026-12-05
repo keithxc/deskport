@@ -38,6 +38,7 @@ cp "$SRC_ROOT/shared/deskport-core/LICENSE" "$STAGE/licenses/deskport-core-GPLv3
 cp "$SRC_ROOT/shared/deskport-core/NOTICE.md" "$STAGE/licenses/deskport-core-NOTICE.md"
 cp "$SRC_ROOT/shared/deskport-core/portable/LICENSE" "$STAGE/licenses/deskport-core-catalog-MIT.txt"
 cp "$SRC_ROOT/moonlight-common-c/moonlight-common-c/LICENSE.txt" "$STAGE/licenses/moonlight-common-c.txt"
+cp "$SRC_ROOT/moonlight-common-c/moonlight-common-c/nanors/LICENSE" "$STAGE/licenses/nanors.txt"
 cp "$SRC_ROOT/qmdnsengine/qmdnsengine/LICENSE.txt"        "$STAGE/licenses/qmdnsengine.txt"
 cp "$SRC_ROOT/soundio/libsoundio/LICENSE"                 "$STAGE/licenses/libsoundio.txt"
 cp "$SRC_ROOT/h264bitstream/h264bitstream/LICENSE"        "$STAGE/licenses/h264bitstream.txt"

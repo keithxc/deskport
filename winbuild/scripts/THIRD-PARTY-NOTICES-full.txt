@@ -19,7 +19,7 @@ Qt 6.11.1 (LGPL-3.0), FFmpeg 8.1.2 (LGPL-2.1-or-later subset, no GPL codecs),
 SDL2 2.32.10 (zlib), SDL2_ttf 2.24.0 (zlib), FreeType 2.14.3 (FTL/GPL dual),
 OpenSSL 3.6.3 (Apache-2.0), Opus 1.6.1 (BSD-3-Clause), zlib 1.3.2 (zlib),
 libplacebo 7.360.1 (LGPL-2.1-or-later), glslang 16.2.0 (BSD/Apache-2.0),
-moonlight-common-c, qmdnsengine (MIT), libsoundio (MIT), h264bitstream (LGPL-2.1),
+moonlight-common-c, nanors (MIT), qmdnsengine (MIT), libsoundio (MIT), h264bitstream (LGPL-2.1),
 and SDL_GameControllerDB. See the exact original component texts under licenses.
 Qt attribution metadata and bundled third-party notices are retained as a superset
 of the linked Qt modules. AV1 client decoding uses hardware where available;
