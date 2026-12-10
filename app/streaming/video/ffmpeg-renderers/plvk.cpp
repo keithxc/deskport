@@ -7,6 +7,7 @@
 
 // Implementation in plvk_c.c
 #define PL_LIBAV_IMPLEMENTATION 0
+#include <libplacebo/filters.h>
 #include <libplacebo/utils/libav.h>
 
 #include <SDL_vulkan.h>
@@ -945,10 +946,20 @@ void PlVkRenderer::renderFrame(AVFrame *frame)
     targetFrame.crop.x1 = dst.x + dst.w;
     targetFrame.crop.y1 = dst.y + dst.h;
 
-    // Render the video image and overlays into the swapchain buffer
+    // Render the video image and overlays into the swapchain buffer.
+    // Use desktop-text-friendly cubic scaling instead of pure bilinear so 1x
+    // data-saver frames and 4:2:0 colored glyphs stay crisp on HiDPI screens.
     targetFrame.num_overlays = (int)overlays.size();
     targetFrame.overlays = overlays.data();
-    const bool rendered = pl_render_image(m_Renderer, &mappedFrame, &targetFrame, &pl_render_fast_params);
+    pl_render_params renderParams = pl_render_fast_params;
+    renderParams.plane_upscaler = &pl_filter_mitchell;
+    renderParams.antiringing_strength = 0.8f;
+    if (dst.w > src.w || dst.h > src.h) {
+        renderParams.upscaler = &pl_filter_catmull_rom;
+    } else if (dst.w < src.w || dst.h < src.h) {
+        renderParams.downscaler = &pl_filter_mitchell;
+    }
+    const bool rendered = pl_render_image(m_Renderer, &mappedFrame, &targetFrame, &renderParams);
     if (!rendered) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "pl_render_image() failed");

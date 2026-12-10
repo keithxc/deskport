@@ -23,10 +23,11 @@ public:
             (std::uint32_t(p[6]) << 16) | (std::uint32_t(p[7]) << 24);
         auto word = [p](int offset) { return int(std::int16_t((unsigned(p[offset]) << 8) | p[offset + 1])); };
         bool motion = false;
+        bool scroll = false;
         if (type == 7 && size == 12) {
             if (now - motionStart > 120) { dx = dy = 0; motionStart = now; }
             dx += word(8); dy += word(10);
-            if (std::abs(dx) + std::abs(dy) < 3) return {};
+            if (std::abs(dx) + std::abs(dy) < 2) return {};
             dx = dy = 0; motionStart = now; motion = true;
         } else if (type == 5 && size == 18) {
             const int x = word(8), y = word(10), w = word(14), h = word(16);
@@ -35,18 +36,19 @@ public:
                 absolute = true; absX = x; absY = y; absWidth = w; absHeight = h;
                 return {};
             }
-            if (std::abs(x - absX) + std::abs(y - absY) < 3) return {};
+            if (std::abs(x - absX) + std::abs(y - absY) < 2) return {};
             absX = x; absY = y; motion = true;
+        } else if ((type == 10 && size == 14 && word(8) != 0) ||
+                   (type == 0x55000001 && size == 10 && word(8) != 0)) {
+            scroll = true;
         } else if (!(((type == 3 || type == 4) && size == 14) ||
                      ((type == 8 || type == 9) && size == 9) ||
-                     (type == 10 && size == 14 && word(8) != 0) ||
-                     (type == 0x55000001 && size == 10 && word(8) != 0) ||
                      (type == 0x17 && size > 8 && size <= 40))) return {};
         if (now - last > 200) { burstStart = now; count = 0; }
         last = now; count = std::min(count + 1, 100);
         const bool sustained = count >= 3 && now - burstStart >= 80;
         const int fps = 60;
-        const auto until = now + (sustained ? 700 : motion ? 180 : 350);
+        const auto until = now + (scroll ? 1000 : sustained ? 700 : motion ? 180 : 350);
         if (now >= boost.untilMs) boost = {};
         boost.fps = std::max(boost.fps, fps);
         boost.untilMs = std::max(boost.untilMs, until);

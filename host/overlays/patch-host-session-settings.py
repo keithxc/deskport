@@ -62,9 +62,13 @@ edit('nvhttp.cpp', lambda s: '#include <cstdlib>\n' + once(s,
 edit('audio.h', lambda s: append_config(s, 'bool deskport_audio = true;'))
 edit('audio.cpp', lambda s: once(s, 'if (!config::audio.stream)', 'if (!config::audio.stream || !config.deskport_audio)'))
 edit('stream.h', lambda s: append_config(s, 'bool deskport_input = true;'))
-edit('rtsp.cpp', lambda s: once(s, '    config.audio.flags[audio::config_t::HOST_AUDIO] = session.host_audio;', '''    config.audio.flags[audio::config_t::HOST_AUDIO] = session.host_audio;
+edit('rtsp.cpp', lambda s: once(once(s, '    config.audio.flags[audio::config_t::HOST_AUDIO] = session.host_audio;', '''    config.audio.flags[audio::config_t::HOST_AUDIO] = session.host_audio;
     config.audio.deskport_audio = session.deskport_audio;
-    config.deskport_input = session.deskport_input;'''))
+    config.deskport_input = session.deskport_input;'''), '''      auto audioBitrateAdjustment = (config.audio.flags[audio::config_t::HIGH_QUALITY] ? 256 : 96) * config.audio.channels;
+      configuredBitrateKbps -= std::min((std::int64_t) audioBitrateAdjustment, configuredBitrateKbps / 5);''', '''      if (config.audio.deskport_audio) {
+        auto audioBitrateAdjustment = (config.audio.flags[audio::config_t::HIGH_QUALITY] ? 256 : 96) * config.audio.channels;
+        configuredBitrateKbps -= std::min((std::int64_t) audioBitrateAdjustment, configuredBitrateKbps / 5);
+      }'''))
 def input_gate(s):
     anchor = 'input::passthrough(session->input, std::move(plaintext));'
     if s.count(anchor) != 2:

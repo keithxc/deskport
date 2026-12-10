@@ -409,6 +409,7 @@ struct avcodec_encode_session_t : encode_session_t {
 #endif
 #ifdef DESKPORT_REPLAY_HAS_VT_CLOCK
     deskport::vt::FrameClock deskport_clock;
+    std::int64_t deskport_last_submitted_pts = -1;
 #endif
     int64_t deskport_last_pts = -1, deskport_pts_shift = 0;
     int deskport_initial_kbps = 0;
@@ -538,6 +539,7 @@ int main(int argc, char** argv) {
         // Precreate all typed mailboxes before the producer and encoder run.
         mailbox->event<int>("deskport_congestion"); mailbox->event<int>("deskport_rtt");
         mailbox->event<int>("deskport_sent_kbps"); mailbox->event<int>("deskport_rate_kbps");
+        mailbox->event<int>("deskport_rate_constrained");
         mailbox->event<std::pair<int64_t, int64_t>>(mail::invalidate_ref_frames);
         deskport::liveSaver = 1;
         deskport::liveCeilingPermille = ceilingPermille;

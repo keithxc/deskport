@@ -151,9 +151,19 @@ int Pacer::vsyncThread(void *context)
         else if (me->m_ClockPacing) {
             QMutexLocker lock(&me->m_FrameQueueLock);
             while (!me->m_Stopping && Clock::now() < clock.deadline()) {
+                // After an empty cycle (sparse desktop / data-saver stream),
+                // deliver a newly arrived frame immediately instead of waiting
+                // for an unaligned synthetic clock tick.
+                if (emptyCycles > 0 && !me->m_PacingQueue.isEmpty()) {
+                    break;
+                }
                 const auto remaining = clock.deadline() - Clock::now();
                 const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(remaining + std::chrono::microseconds(999)).count();
-                me->m_VsyncSignalled.wait(&me->m_FrameQueueLock, static_cast<unsigned long>(SDL_max(1LL, ms)));
+                if (emptyCycles > 0) {
+                    me->m_PacingQueueNotEmpty.wait(&me->m_FrameQueueLock, static_cast<unsigned long>(SDL_max(1LL, ms)));
+                } else {
+                    me->m_VsyncSignalled.wait(&me->m_FrameQueueLock, static_cast<unsigned long>(SDL_max(1LL, ms)));
+                }
             }
         }
         else if (async) {
@@ -168,9 +178,10 @@ int Pacer::vsyncThread(void *context)
         }
 
         if (me->m_Stopping) break;
+        const bool sparseWake = emptyCycles > 0;
         emptyCycles = me->handleVsync(1000 / me->m_DisplayFps) ? 0 : emptyCycles + 1;
         if (me->m_ClockPacing) {
-            if (idle) clock.reset(Clock::now());
+            if (idle || (sparseWake && emptyCycles == 0)) clock.reset(Clock::now());
             else clock.advance(Clock::now());
         }
     }

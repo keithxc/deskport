@@ -34,7 +34,21 @@ int main() {
     assert(!bounded.take(0)); // never invent an identity outside retained history
     assert(bounded.take(399 * 60) == 399);
     deskport::vt::FrameClock other;
+    assert(!other.active() && other.rebasedBefore() == -1);
     assert(other.submit(20000000, 99, 1, 60) == 0);
+    assert(other.active());
     assert(other.take(0) == 99);
-    std::cout << "PASS: sparse media time, idle gaps, dropped-frame identity, strict monotonicity and session isolation\n";
+
+    // Live saver enable rebases wall-clock PTS strictly past prior sequential frames.
+    deskport::vt::FrameClock live;
+    assert(!live.active() && live.rebasedBefore() == -1);
+    live.rebase(120);
+    assert(!live.active() && live.rebasedBefore() == 120);
+    assert(live.submit(5000000, 121, 1, 60) == 121);
+    assert(live.active());
+    assert(live.submit(5125000, 122, 1, 60) == 128);
+    assert(live.take(121) == 121 && live.take(128) == 122);
+    live.rebase(999); // active clock ignores further rebases
+    assert(live.rebasedBefore() == 120);
+    std::cout << "PASS: sparse media time, idle gaps, dropped-frame identity, live rebase, strict monotonicity and session isolation\n";
 }

@@ -53,6 +53,11 @@ ADAPTERS = r'''
 #include "deskport/common/framecadence.h"
 #include "deskport/common/encoderpolicy.h"
 #include "deskport/common/ratecontrol.h"
+#ifdef __APPLE__
+namespace deskport::vt {
+struct ScopedFrameCompletion { explicit ScopedFrameCompletion(bool) {} };
+}
+#endif
 #include <cassert>
 #include <thread>
 #include <functional>
@@ -102,7 +107,7 @@ struct encode_session_t {
   void invalidate_ref_frames(int64_t, int64_t) { request_idr_frame(); }
   bool deskport_set_bitrate(int, bool, bool) { return false; }
 };
-struct avcodec_encode_session_t : encode_session_t { struct { void captured() {} } deskport_quality; };
+struct avcodec_encode_session_t : encode_session_t { struct { void captured() {} void noteEncoded(int) {} bool pendingRefine() const { return false; } } deskport_quality; };
 struct encoder_t { int flags = 0; };
 constexpr int ASYNC_TEARDOWN = 1;
 using packet_t = int;

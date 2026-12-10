@@ -229,10 +229,11 @@ private slots:
             QVERIFY(Diagnostics::project(QString("DeskPort live rate: target_kbps=992, rtt_ms=0, quality_floor=off, saver=on, min_qp=22, %1").arg(suffix)).isEmpty());
     }
     void pictureQualityStrictKeepsActualRange() {
-        for (const auto& entry : {QPair<bool, int>{false, 51}, {true, 34}, {true, 26}}) {
-            const bool strict = entry.first;
-            const int minimum = 22;
-            const int maximum = entry.second;
+        struct RangeCase { bool strict; int minimum; int maximum; };
+        for (const auto& entry : {RangeCase{false, 22, 51}, {true, 22, 34}, {true, 22, 30}, {true, 22, 26}, {true, 18, 22}, {true, 18, 24}, {true, 18, 26}}) {
+            const bool strict = entry.strict;
+            const int minimum = entry.minimum;
+            const int maximum = entry.maximum;
             const auto line = QString("[2026-11-02 18:31:00.000]: Info: DeskPort live quality: min_qp=%1, max_qp=%2, strict=%3")
                 .arg(minimum).arg(maximum).arg(strict ? "on" : "off");
             auto record = Diagnostics::project(line);
@@ -269,6 +270,7 @@ private slots:
             QVERIFY(Diagnostics::project(line + " clipboard=private sentence").isEmpty());
         }
         for (const auto& suffix : {"min_qp=22, max_qp=26, strict=off", "min_qp=22, max_qp=34, strict=off",
+                 "min_qp=18, max_qp=22, strict=off", "min_qp=18, max_qp=51, strict=off",
                  "min_qp=32, max_qp=51, strict=off", "min_qp=22, max_qp=51, strict=on",
                  "min_qp=32, max_qp=52, strict=on", "min_qp=-1, max_qp=51, strict=on",
                  "min_qp=22, max_qp=51, strict=true", "min_qp=22, max_qp=51, strict=private.example"})

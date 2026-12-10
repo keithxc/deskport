@@ -22,53 +22,78 @@ int main() {
     assert(deskport::sharpPictureBudget(std::numeric_limits<int>::max(), 1, 1));
     deskport::PictureQuality quality;
     quality.captured();
-    assert(quality.requestedMaximum(false) == 51); // ordinary mode
+    assert(!quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51})); // ordinary mode
     quality.completed(false);
-    quality.configured(true);
+    quality.configured(true, 22);
     quality.captured();
     quality.captured(); // coalesced/pending capture is still one first attempt
-    assert(quality.requestedMaximum(false) == 34); // progressive first frame avoids spike
-    assert(quality.needsMaximum(34));
-    quality.appliedMaximum(34);
-    assert(!quality.needsMaximum(34));
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 30})); // progressive first frame avoids spike
+    assert(quality.needsRange({22, 30}));
+    quality.appliedRange({22, 30});
+    assert(!quality.needsRange({22, 30}));
+    assert(quality.pendingRefine());
     quality.completed(true);
-    assert(quality.requestedMaximum(false) == 26); // first stationary refinement sharpens
-    assert(quality.needsMaximum(26));
-    quality.appliedMaximum(26);
-    assert(!quality.needsMaximum(26));
+    quality.noteEncoded(4096); // normal update keeps stationary sharpen pass
+    assert(quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{18, 26})); // first stationary refinement sharpens
+    assert(quality.needsRange({18, 26}));
+    quality.appliedRange({18, 26});
+    assert(!quality.needsRange({18, 26}));
+    assert(!quality.pendingRefine());
     quality.completed(true);
-    assert(quality.requestedMaximum(false) == 51); // subsequent refinement uses full range
-    quality.appliedMaximum(51);
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51})); // subsequent refinement restores floor and full range
+    quality.appliedRange({22, 51});
     quality.completed(true);
-    assert(!quality.needsMaximum(51));
+    assert(!quality.needsRange({22, 51}));
 
+    // Tiny updates (e.g. blinking caret <= 512 B) skip the extra sharpen pass;
+    // medium updates (e.g. typed character > 512 B) keep one sharpen pass.
     quality.captured();
-    assert(quality.requestedMaximum(false) == 34);
-    quality.completed(false); // dropped fresh attempt triggers lenient retry
-    quality.captured();
-    quality.configured(true); // a rate update must not cancel the lenient retry
-    assert(quality.requestedMaximum(false) == 51);
-    quality.completed(false);
-    quality.captured();
-    assert(quality.requestedMaximum(false) == 34);
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 30}));
     quality.completed(true);
-    assert(quality.requestedMaximum(false) == 26);
-    quality.completed(false); // dropped refinement also retries leniently on next frame
-    assert(quality.requestedMaximum(false) == 51);
+    quality.noteEncoded(512);
+    assert(!quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
+    quality.completed(true);
+    quality.captured();
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 30}));
+    quality.completed(true);
+    quality.noteEncoded(700);
+    assert(quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{18, 26}));
+    quality.completed(true);
+
+    // Dropped fresh attempt retries leniently and STILL sharpens once stationary.
+    quality.captured();
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 30}));
+    quality.completed(false);
+    assert(!quality.pendingRefine());
+    quality.configured(true, 22); // a rate update must not cancel the lenient retry
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
+    assert(quality.pendingRefine());
+    quality.completed(true);
+    assert(quality.requestedRange(false) == (deskport::QualityRange{18, 26}));
+    quality.completed(false); // dropped refinement retries leniently without looping sharpen
+    assert(!quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
+    assert(!quality.pendingRefine());
+    quality.completed(true);
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
     quality.completed(true);
 
     // Even continuously changing content cannot starve delivery with bounded QP,
-    // and continuous motion stays at 34 without spiking to 26 during motion.
+    // and continuous motion stays at 30/51 without spiking to sharpen during motion.
     for (int attempt = 0; attempt < 20; ++attempt) {
         quality.captured();
-        assert(quality.requestedMaximum(false) == (attempt % 2 ? 51 : 34));
+        assert(quality.requestedMaximum(false) == (attempt % 2 ? 51 : 30));
         quality.completed(false);
     }
     quality.captured();
     assert(quality.requestedMaximum(true) == 51); // recovery wins over fresh/strict
     quality.completed(false);
     quality.captured();
-    assert(quality.requestedMaximum(false) == 34);
+    assert(quality.requestedMaximum(false) == 30);
     quality.completed(false);
     assert(quality.requestedMaximum(true) == 51); // KEY also consumes a retry
     quality.completed(true);
@@ -76,18 +101,18 @@ int main() {
     quality.completed(false);
 
     quality.captured();
-    assert(quality.requestedMaximum(false) == 34);
+    assert(quality.requestedMaximum(false) == 30);
     quality.completed(false);
-    quality.configured(false); // congestion/saver off clears the sharp policy
+    quality.configured(false, 0); // congestion/saver off clears the sharp policy
     quality.captured();
-    assert(quality.requestedMaximum(false) == 51);
-    assert(!quality.needsMaximum(51));
+    assert(quality.requestedRange(false) == (deskport::QualityRange{0, 51}));
+    assert(!quality.needsRange({0, 51}));
     quality.completed(false);
-    quality.configured(true);
-    assert(quality.requestedMaximum(false) == 51);
+    quality.configured(true, 22);
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
     quality.completed(false);
     deskport::PictureQuality other;
-    other.configured(true);
-    assert(other.requestedMaximum(false) == 51);
-    std::cout << "PASS: fresh first attempt, refinement, drop retry, continuous capture, KEY and policy transitions\n";
+    other.configured(true, 22);
+    assert(other.requestedRange(false) == (deskport::QualityRange{22, 51}));
+    std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, continuous capture, KEY and policy transitions\n";
 }

@@ -186,13 +186,17 @@ int main() {
     assert((appliedMaxQp == std::vector<int> {51, 51, 51, 51, 51, 51, 51}));
     deskport::BitrateController capped(40000, 0);
     capped.setCeiling(9000);
-    assert(capped.ceilingKbps() == 9000 && capped.targetKbps(0) == 9000 && capped.floorKbps() == 5000);
-    capped.setCeiling(4000); // below the usual floor: the floor follows the ceiling
-    assert(capped.floorKbps() == 4000 && capped.targetKbps(0) == 4000);
+    assert(capped.ceilingKbps() == 9000 && capped.targetKbps(0) == 9000 && capped.floorKbps() == 2250);
+    capped.setCeiling(4000); // capped saver retains backoff headroom and constrained()
+    assert(capped.floorKbps() == 1000 && capped.targetKbps(0) == 4000 && !capped.constrained());
+    for (int t = 10000; t <= 22000; t += 2000) capped.loss(t);
+    assert(capped.targetKbps(22000) < 2000 && capped.constrained());
+    capped.setCeiling(400); // below the 500 kbps saver floor: floor follows ceiling
+    assert(capped.floorKbps() == 400 && capped.targetKbps(22000) == 400);
     capped.setCeiling(90000); // never above the negotiated rate
-    assert(capped.ceilingKbps() == 40000 && capped.floorKbps() == 5000 && capped.targetKbps(0) == 5000);
-    for (int t = 0; t < 120000; t += 3000) capped.targetKbps(t);
-    assert(capped.targetKbps(120000) == 40000);
+    assert(capped.ceilingKbps() == 40000 && capped.floorKbps() == 5000 && capped.targetKbps(22000) == 5000);
+    for (int t = 30000; t < 150000; t += 3000) capped.targetKbps(t);
+    assert(capped.targetKbps(150000) == 40000);
     deskport::KeyframeGate gate;
     assert(gate.allow(1000, 50));                 // first request
     assert(!gate.allow(1100, 50) && !gate.allow(1249, 50)); // 250 ms minimum
@@ -206,9 +210,11 @@ int main() {
     assert(memory.resumeFor(8000, 301000) == 3000);
     assert(memory.resumeFor(8000, 301001) == 0 && memory.resumeFor(15000, 2000) == 0);
     assert(deskport::remotePacketsPerMs(3000, 1040) == 2);          // 20 Mbps floor
-    assert(deskport::remotePacketsPerMs(3000, 1040, true) == 1);    // 8 Mbps saver floor (9 Mbps at 3x)
+    assert(deskport::remotePacketsPerMs(3000, 1040, true) == 1);    // 8 Mbps throttled saver floor (9 Mbps at 3x)
+    assert(deskport::remotePacketsPerMs(1359, 1040, true, false) == 4); // 32 Mbps clean low-RTT saver floor
     assert(deskport::remotePacketsPerMs(15000, 1040) == 7);         // 4x target
-    assert(deskport::remotePacketsPerMs(15000, 1040, true) == 5);   // 3x saver target
+    assert(deskport::remotePacketsPerMs(15000, 1040, true) == 5);   // 3x throttled saver target
+    assert(deskport::remotePacketsPerMs(15000, 1040, true, false) == 7); // 4x clean saver target
     assert(deskport::remotePacketsPerMs(1, 1 << 20) == 1);
 
     // Scroll pacing: bounded steps, total and direction preserved.
@@ -332,12 +338,16 @@ int main() {
         move[8]=(i%2)?255:0;move[9]=(i%2)?255:1;
         assert(pointer.observe(move.data(),move.size(),i*10).untilMs==0);
     }
-    move[8]=0;move[9]=3;
+    move[8]=0;move[9]=2;
     boost=pointer.observe(move.data(),move.size(),11000);
     assert(boost.fps==60 && boost.untilMs==11180);
     pointer.observe(move.data(),move.size(),11050);
     boost=pointer.observe(move.data(),move.size(),11100);
     assert(boost.fps==60 && boost.untilMs==11800);
+    auto scroll = packet(10, 14); scroll[9] = 1;
+    deskport::InputActivity wheel;
+    auto scrollBoost = wheel.observe(scroll.data(), scroll.size(), 2000);
+    assert(scrollBoost.fps == 60 && scrollBoost.untilMs == 3000);
     auto abs=packet(5,18);abs[15]=100;abs[17]=100;abs[9]=50;abs[11]=50;
     deskport::InputActivity absolute;
     assert(absolute.observe(abs.data(),abs.size(),1000).untilMs==0);
@@ -345,7 +355,7 @@ int main() {
         abs[9]=50+(i%2);
         assert(absolute.observe(abs.data(),abs.size(),1010+i*10).untilMs==0);
     }
-    abs[9]=53;assert(absolute.observe(abs.data(),abs.size(),12000).fps==60);
+    abs[9]=52;assert(absolute.observe(abs.data(),abs.size(),12000).fps==60);
     assert(deskport::activityFrameRate({},0,60)==1);
     assert(deskport::activityFrameRate(boost,11100,1)==1);
     deskport::StreamPolicy absoluteClock(60, 100000);

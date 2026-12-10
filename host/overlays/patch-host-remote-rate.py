@@ -72,8 +72,13 @@ patch('src/video.cpp', '    deskport::KeyframeRequests deskport_keys;', '''    d
       if (applied) {
         deskport_previous_limit_bps = bps * burst;
         deskport_saver_configured = saver;
+        if (saver && !deskport_complete_vt_frames && !deskport_clock.active() && deskport_last_submitted_pts >= 0) {
+          deskport_clock.rebase(deskport_last_submitted_pts);
+        }
+        deskport_complete_vt_frames = saver;
         deskport_quality.configured(saver && !constrained &&
-            deskport::sharpPictureBudget(kbps, avcodec_ctx->width, avcodec_ctx->height));
+            deskport::sharpPictureBudget(kbps, avcodec_ctx->width, avcodec_ctx->height),
+            deskport::encoderMinQp(saver, constrained));
       }
       return applied;
 #else
@@ -156,6 +161,7 @@ patch('src/video.cpp', '      if (smart && congestion->pop(0ms)) policy.loss(now
                             << ", min_qp=" << deskport::encoderMinQp(saver, constrained)
                             << ", max_qp=" << deskport::encoderMaxQp(saver, constrained);
             mail->event<int>("deskport_rate_kbps")->raise(kbps);
+            mail->event<int>("deskport_rate_constrained")->raise(constrained ? 1 : 0);
             if (deskport_rate) {
               std::lock_guard lock {deskport_rate_memory_mutex};
               deskport_rate_memory.store(deskport_ceiling_kbps, kbps, deskport_wall_ms());
@@ -193,7 +199,9 @@ patch('src/video.cpp', '''          frame_timestamp = img->frame_timestamp;
 # Per-session transport state.
 patch('src/stream.cpp', '''    deskport::EncodedWindow deskport_encoded;''', '''    deskport::EncodedWindow deskport_encoded;
     std::atomic<int> deskport_remote {-1};
+    std::atomic<int> deskport_pace_rtt_ms {0};
     int deskport_pace_kbps = 0;
+    bool deskport_pace_constrained = false;
     std::chrono::steady_clock::time_point deskport_rtt_sample {};
     std::uint64_t deskport_sent_bytes = 0;
     std::chrono::steady_clock::time_point deskport_sent_since {};''')
@@ -204,7 +212,9 @@ patch('src/stream.cpp', '''          if (!session->control.peer) {
           } else {''', '''          if (session->control.peer && session->deskport_remote.load(std::memory_order_relaxed) == 1 &&
               now - session->deskport_rtt_sample >= 500ms) {
             session->deskport_rtt_sample = now;
-            session->mail->event<int>("deskport_rtt")->raise((int) session->control.peer->roundTripTime);
+            const int deskport_rtt_ms = (int) session->control.peer->roundTripTime;
+            session->deskport_pace_rtt_ms.store(deskport_rtt_ms, std::memory_order_relaxed);
+            session->mail->event<int>("deskport_rtt")->raise(deskport_rtt_ms);
           }
 
           if (!session->control.peer) {
@@ -230,14 +240,17 @@ patch('src/stream.cpp', '''        size_t ratecontrol_packets_in_1ms = std::giga
             session->deskport_remote.load(std::memory_order_relaxed) == 1;
         if (deskport_remote_paced) {
           if (auto kbps = session->mail->event<int>("deskport_rate_kbps")->pop(0ms)) session->deskport_pace_kbps = *kbps;
+          if (auto flag = session->mail->event<int>("deskport_rate_constrained")->pop(0ms)) session->deskport_pace_constrained = *flag != 0;
         }
         const int deskport_pace_target = deskport_remote_paced && session->deskport_pace_kbps > 0
             ? session->deskport_pace_kbps
             : session->config.monitor.bitrate;
+        const bool deskport_saver_throttle = session->deskport_pace_constrained ||
+            session->deskport_pace_rtt_ms.load(std::memory_order_relaxed) >= 40;
         // Pace UDP bursts on both Wi-Fi LAN and remote paths instead of 800 Mbps
         // 64-packet microbursts that overflow AP queues when Data Saver is off.
         ratecontrol_packets_in_1ms = deskport::remotePacketsPerMs(
-            deskport_pace_target, blocksize, deskport_remote_paced && deskport::liveSaver.load() == 1);
+            deskport_pace_target, blocksize, deskport_remote_paced && deskport::liveSaver.load() == 1, deskport_saver_throttle);
         if (deskport_remote_paced) {
           // Actual video payload rate, once a second, for the rate controller.
           const auto sent_now = std::chrono::steady_clock::now();
@@ -325,6 +338,7 @@ patch('src/video.cpp', '''    std::int64_t deskport_last_change_ms = -1;''', '''
         deskport_applied_rate.applied(start, false, saver);
         deskport::appliedSaver = saver ? 1 : 0;
         mail->event<int>("deskport_rate_kbps")->raise(start);
+        mail->event<int>("deskport_rate_constrained")->raise(0);
         BOOST_LOG(info) << "DeskPort live rate: target_kbps=" << start << ", rtt_ms=0"
                         << ", quality_floor=off, saver=" << (saver ? "on" : "off")
                         << ", min_qp=" << deskport::encoderMinQp(saver, false)

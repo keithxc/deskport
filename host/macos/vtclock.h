@@ -13,6 +13,19 @@ namespace deskport::vt {
 // The host configures no B frames.
 class FrameClock {
 public:
+    bool active() const { return firstUs >= 0; }
+    std::int64_t rebasedBefore() const { return rebased; }
+
+    // Advance the starting PTS after an untimed session enables data saver live
+    // so VideoToolbox never receives a backwards timestamp.
+    void rebase(std::int64_t lastPts) {
+        if (lastPts < 0 || firstUs >= 0) return;
+        previous = std::max(previous, lastPts);
+        basePts = previous + 1;
+        rebased = std::max(rebased, lastPts);
+        pending.clear();
+    }
+
     std::optional<std::int64_t> submit(std::int64_t nowUs, std::int64_t frameNumber,
                                       int timeBaseNum, int timeBaseDen) {
         if (nowUs < 0 || frameNumber < 0 || timeBaseNum <= 0 || timeBaseDen <= 0) return {};
@@ -20,9 +33,10 @@ public:
         const auto elapsed = std::max<std::int64_t>(0, nowUs - epoch);
         const long double ticks = static_cast<long double>(elapsed) * timeBaseDen /
                                   (1000000.0L * timeBaseNum);
-        if (ticks >= static_cast<long double>(std::numeric_limits<std::int64_t>::max()) ||
+        const long double scaled = static_cast<long double>(basePts) + ticks;
+        if (scaled >= static_cast<long double>(std::numeric_limits<std::int64_t>::max()) ||
             previous == std::numeric_limits<std::int64_t>::max()) return {};
-        const auto pts = std::max(previous + 1, static_cast<std::int64_t>(ticks));
+        const auto pts = std::max(previous + 1, static_cast<std::int64_t>(scaled));
         firstUs = epoch;
         previous = pts;
         if (pending.size() == 256) pending.pop_front();
@@ -42,7 +56,7 @@ public:
 
 private:
     struct Entry { std::int64_t pts, frame; };
-    std::int64_t firstUs = -1, previous = -1;
+    std::int64_t firstUs = -1, previous = -1, basePts = 0, rebased = -1;
     std::deque<Entry> pending;
 };
 }

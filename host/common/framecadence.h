@@ -24,6 +24,8 @@ constexpr std::int64_t kSaverIdleMs = 5000;
 // Packet size is only a convergence heuristic, not a decoder quality report:
 // require two small duplicates and bound the work even if sizes stay unknown.
 constexpr int kSaverRefineFps = 4;
+constexpr std::int64_t kSaverFastRefineMs = 65;
+constexpr int kSaverFastRefineMaxBytes = 49152;
 constexpr std::int64_t kSaverRefineMaxMs = 3000;
 constexpr int kSaverConvergedBytes = 512;
 constexpr int kSaverConvergedFrames = 2;

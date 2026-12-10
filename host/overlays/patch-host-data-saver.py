@@ -49,6 +49,7 @@ patch('src/video.cpp', '''      auto status = disp->capture(push_captured_image_
 patch('src/video.cpp', '''    deskport::KeyframeGate deskport_key_gate;''', '''    deskport::KeyframeGate deskport_key_gate;
     deskport::SaverGate deskport_saver_gate;
     bool deskport_saver_pending = false;
+    bool deskport_fast_refine = false;
     std::int64_t deskport_change_candidate_ms = -1;
     deskport::SaverRefinement deskport_refinement;''')
 
@@ -69,23 +70,34 @@ patch('src/video.cpp', '''          deskport_last_change_ms = std::chrono::durat
               std::chrono::steady_clock::now().time_since_epoch()).count();
           (deskport_saving ? deskport_change_candidate_ms : deskport_last_change_ms) = deskport_captured_ms;
           if (session->convert(*img)) {''')
-patch('src/video.cpp', '''      last_encoded = std::chrono::steady_clock::now();
-      if (encode(frame_nr++, *session, packets, channel_data, frame_timestamp)) {
-        BOOST_LOG(error) << "Could not encode video packet"sv;
-        return;
-      }''', '''#ifdef __APPLE__
+video_src = (root / 'src/video.cpp').read_text()
+if 'deskport_tail_completion' not in video_src:
+    patch('src/video.cpp', '''      last_encoded = std::chrono::steady_clock::now();
+      if (encode(frame_nr++, *session, packets, channel_data, frame_timestamp)) {''', '''#ifdef __APPLE__
       deskport::vt::ScopedFrameCompletion deskport_tail_completion(!images->peek());
 #endif
       last_encoded = std::chrono::steady_clock::now();
-      if (encode(frame_nr++, *session, packets, channel_data, frame_timestamp)) {
+      if (encode(frame_nr++, *session, packets, channel_data, frame_timestamp)) {''')
+patch('src/video.cpp', '''      if (encode(frame_nr++, *session, packets, channel_data, frame_timestamp)) {
+        BOOST_LOG(error) << "Could not encode video packet"sv;
+        return;
+      }''', '''      if (encode(frame_nr++, *session, packets, channel_data, frame_timestamp)) {
         BOOST_LOG(error) << "Could not encode video packet"sv;
         return;
       }
+      const int deskport_bytes = deskport::encodedBytes(frame_nr - 1);
       if (deskport_change_candidate_ms >= 0) {
-        deskport_refinement.changed(deskport_change_candidate_ms, deskport::encodedBytes(frame_nr - 1));
+        deskport_refinement.changed(deskport_change_candidate_ms, deskport_bytes);
         deskport_change_candidate_ms = -1;
+        if (auto *avcodec_session = dynamic_cast<avcodec_encode_session_t *>(session.get())) {
+          avcodec_session->deskport_quality.noteEncoded(deskport_bytes);
+        }
+        deskport_fast_refine = deskport_saving &&
+            deskport_bytes > deskport::kSaverConvergedBytes &&
+            deskport_bytes <= deskport::kSaverFastRefineMaxBytes;
       } else {
-        deskport_refinement.refreshed(deskport::encodedBytes(frame_nr - 1));
+        deskport_refinement.refreshed(deskport_bytes);
+        deskport_fast_refine = false;
       }''')
 # A recovery key frame refines like a large change.
 patch('src/video.cpp', '''        if (requested_idr_frame) deskport_last_change_ms = deskport_key_ms;''', '''        if (requested_idr_frame) {
@@ -130,6 +142,9 @@ patch('src/video.cpp', '''          if (session->convert(*img)) {
                    deskport_saver_gate.admit(std::chrono::duration_cast<std::chrono::microseconds>(
                        std::chrono::steady_clock::now() - smart_start).count(), false, deskport_key_ms < boost.untilMs)) {
           deskport_saver_pending = false; // the held picture goes out now
+        } else if (deskport_saving && !deskport_saver_pending && deskport_fast_refine &&
+                   std::chrono::steady_clock::now() - last_encoded >= std::chrono::milliseconds(deskport::kSaverFastRefineMs)) {
+          // One fast-settle sharpen pass after content stops changing.
         } else if (smart && !requested_idr_frame''')
 
 # Synchronous encoder (VAAPI and other shared-capture encoders).
@@ -158,6 +173,12 @@ patch('src/stream.cpp', '''        session->mail->event<int>("deskport_congestio
 patch('src/stream.cpp', '''session->config.minRequiredFecPackets''', '''deskport::saverMinParity(deskport::liveSaver.load() == 1, session->config.minRequiredFecPackets,
               std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(),
               session->deskport_unrecoverable_ms.load())''')
+patch('src/stream.cpp', '''        const bool deskport_saver_throttle = session->deskport_pace_constrained ||
+            session->deskport_pace_rtt_ms.load(std::memory_order_relaxed) >= 40;''', '''        const bool deskport_saver_throttle = session->deskport_pace_constrained ||
+            session->deskport_pace_rtt_ms.load(std::memory_order_relaxed) >= 40 ||
+            (std::chrono::duration_cast<std::chrono::milliseconds>(
+                 std::chrono::steady_clock::now().time_since_epoch()).count() -
+             session->deskport_unrecoverable_ms.load() < deskport::kSaverCleanMs);''')
 
 # Only saver knows about the pending converted picture. The common smart
 # overlay already owns the event-driven wait and its stable pause anchors.
@@ -170,5 +191,8 @@ patch('src/video.cpp', '''        auto deadline = last_encoded + std::chrono::du
               std::chrono::steady_clock::now().time_since_epoch()).count();
           deadline = std::min(deadline, smart_start + std::chrono::microseconds(
               deskport_saver_gate.readyUs(pending_us, pending_ms < boost.untilMs)));
+        }
+        if (deskport_saving && !deskport_saver_pending && deskport_fast_refine) {
+          deadline = std::min(deadline, last_encoded + std::chrono::milliseconds(deskport::kSaverFastRefineMs));
         }
 ''')

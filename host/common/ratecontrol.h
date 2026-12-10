@@ -59,7 +59,7 @@ public:
     // the floor never exceeds the ceiling and the target never exceeds it.
     void setCeiling(int kbps) {
         ceiling = std::max(1, std::min(kbps, negotiated));
-        floorValue = std::min(ceiling, std::max(1000, negotiated / 8));
+        floorValue = std::min(ceiling, ceiling < negotiated ? std::max(500, ceiling / 4) : std::max(1000, negotiated / 8));
         target = std::clamp(target, floorValue, ceiling);
     }
     int floorKbps() const { return floorValue; }
@@ -186,11 +186,13 @@ inline int applyPermille(int kbps, int permille) {
 }
 
 // Packets per millisecond for the inherited pacer. Remote sessions pace at four
-// times the live target (at least 20 Mbps, or 8 Mbps in data saver so a scene
-// switch does not burst-flood a mobile hotspot queue) instead of about 800 Mbps.
-inline std::size_t remotePacketsPerMs(int targetKbps, std::size_t blockSize, bool saver = false) {
-    const std::int64_t floorKbps = saver ? 8000 : 20000;
-    const std::int64_t multiplier = saver ? 3 : 4;
+// times the live target (at least 20 Mbps, or 8 Mbps in congested/high-RTT data
+// saver so a scene switch does not burst-flood a mobile hotspot queue). On a clean
+// low-RTT remote/overlay path, data saver uses a 32 Mbps floor so scene switches
+// do not sit in the sender pacer for tens of milliseconds.
+inline std::size_t remotePacketsPerMs(int targetKbps, std::size_t blockSize, bool saver = false, bool saverThrottle = true) {
+    const std::int64_t floorKbps = saver ? (saverThrottle ? 8000 : 32000) : 20000;
+    const std::int64_t multiplier = (saver && saverThrottle) ? 3 : 4;
     const std::int64_t kbps = std::max<std::int64_t>(floorKbps, std::int64_t(targetKbps) * multiplier);
     const std::int64_t bytesPerMs = kbps / 8;
     return std::max<std::size_t>(1, (bytesPerMs + blockSize / 2) / std::max<std::size_t>(1, blockSize));

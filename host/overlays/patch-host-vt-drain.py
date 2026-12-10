@@ -29,30 +29,41 @@ patch('src/video.cpp', '  class avcodec_encode_session_t: public encode_session_
     bool deskport_complete_vt_frames = false;
 #ifdef __APPLE__
     deskport::vt::FrameClock deskport_clock;
+    std::int64_t deskport_last_submitted_pts = -1;
 #endif''')
 patch('src/video.cpp', '''    // send the frame to the encoder
     auto ret = avcodec_send_frame(ctx.get(), frame);''', '''#ifdef __APPLE__
     deskport::vt::ScopedFrameCompletion deskport_completion(session.deskport_complete_vt_frames);
-    const bool deskport_timed_vt = session.deskport_complete_vt_frames && ctx->codec &&
+    const bool deskport_vt_codec = ctx->codec &&
         (std::string_view(ctx->codec->name) == "h264_videotoolbox" ||
          std::string_view(ctx->codec->name) == "hevc_videotoolbox");
+    const bool deskport_timed_vt = deskport_vt_codec &&
+        (session.deskport_complete_vt_frames || session.deskport_clock.active());
+    const bool deskport_quality_vt = deskport_vt_codec && session.deskport_complete_vt_frames;
     bool deskport_current_produced = false;
+    if (deskport_quality_vt) {
+      const auto deskport_qp = session.deskport_quality.requestedRange(frame->flags & AV_FRAME_FLAG_KEY);
+      if (session.deskport_quality.needsRange(deskport_qp)) {
+        const bool deskport_qp_ok = (deskport_qp.minimum == session.deskport_quality.appliedMinimum())
+            ? deskport::vt::applyQualityCeiling(deskport::vt::session(ctx.get()), deskport_qp.maximum)
+            : deskport::vt::applyQualityRange(deskport::vt::session(ctx.get()), deskport_qp.minimum, deskport_qp.maximum);
+        if (!deskport_qp_ok) {
+          BOOST_LOG(error) << "VideoToolbox picture quality failed"; return -1;
+        }
+        session.deskport_quality.appliedRange(deskport_qp);
+        BOOST_LOG(info) << "DeskPort live quality: min_qp=" << deskport_qp.minimum
+                        << ", max_qp=" << deskport_qp.maximum
+                        << ", strict=" << (deskport_qp.maximum < 51 ? "on" : "off");
+      }
+    }
     if (deskport_timed_vt) {
       const auto now_us = std::chrono::duration_cast<std::chrono::microseconds>(
           std::chrono::steady_clock::now().time_since_epoch()).count();
-      const int deskport_max_qp = session.deskport_quality.requestedMaximum(frame->flags & AV_FRAME_FLAG_KEY);
-      if (session.deskport_quality.needsMaximum(deskport_max_qp)) {
-        if (!deskport::vt::applyQualityCeiling(deskport::vt::session(ctx.get()), deskport_max_qp)) {
-          BOOST_LOG(error) << "VideoToolbox picture quality failed"; return -1;
-        }
-        session.deskport_quality.appliedMaximum(deskport_max_qp);
-        BOOST_LOG(info) << "DeskPort live quality: min_qp=22, max_qp=" << deskport_max_qp
-                        << ", strict=" << (deskport_max_qp < 51 ? "on" : "off");
-      }
       const auto pts = session.deskport_clock.submit(now_us, frame_nr, ctx->time_base.num, ctx->time_base.den);
       if (!pts) { BOOST_LOG(error) << "Invalid VideoToolbox frame clock"; return -1; }
       frame->pts = *pts;
     }
+    session.deskport_last_submitted_pts = std::max(session.deskport_last_submitted_pts, frame->pts);
 #endif
     // send the frame to the encoder
     auto ret = avcodec_send_frame(ctx.get(), frame);''')
@@ -69,7 +80,7 @@ for call in ('    auto ret = avcodec_send_frame(ctx.get(), frame);',
 patch('src/video.cpp', '''      if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
         return 0;''', '''      if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
 #ifdef __APPLE__
-        if (deskport_timed_vt) session.deskport_quality.completed(deskport_current_produced);
+        if (deskport_quality_vt) session.deskport_quality.completed(deskport_current_produced);
 #endif
         return 0;''')
 # Match recovery against native PTS, then restore the submitted frame ID before
@@ -84,9 +95,12 @@ patch('src/video.cpp', '''      if (session.deskport_keys.take(av_packet->pts) &
 #ifdef __APPLE__
       if (deskport_timed_vt) {
         const auto identity = session.deskport_clock.take(av_packet->pts);
-        if (!identity) { BOOST_LOG(error) << "Unmapped VideoToolbox output timestamp"; return -1; }
-        av_packet->pts = *identity;
-        if (*identity == frame_nr) deskport_current_produced = true;
+        if (identity) {
+          av_packet->pts = *identity;
+        } else if (av_packet->pts > session.deskport_clock.rebasedBefore()) {
+          BOOST_LOG(error) << "Unmapped VideoToolbox output timestamp"; return -1;
+        }
+        if (av_packet->pts == frame_nr) deskport_current_produced = true;
       }
 #endif''')
 # Only actual popped capture images arm the sharp first attempt. A conversion

@@ -33,7 +33,7 @@ struct EncoderWait {
     std::shared_ptr<deskport::CadenceWake> deskport_wake = std::make_shared<deskport::CadenceWake>();
     Clock::time_point smart_start = Clock::now(), last_encoded = smart_start;
     std::chrono::duration<double, std::milli> max_frametime {5000};
-    bool deskport_saving = true, deskport_saver_pending = false;
+    bool deskport_saving = true, deskport_saver_pending = false, deskport_fast_refine = false;
     int frame_nr = 2;
     deskport::SaverGate deskport_saver_gate;
     deskport::ActivityBoost boost;
@@ -185,6 +185,13 @@ int main() {
     pending.wait();
     const auto elapsed = Clock::now() - start;
     assert(elapsed >= 100ms && elapsed < 1s);
+    // A fast-settle sharpen pass wakes in ~65 ms instead of waiting for 5 s idle.
+    EncoderWait fastRefine;
+    fastRefine.deskport_fast_refine = true;
+    const auto fastStart = Clock::now();
+    fastRefine.wait();
+    const auto fastElapsed = Clock::now() - fastStart;
+    assert(fastElapsed >= 50ms && fastElapsed < 500ms);
     deskport::FrameCadence cadence(60);
     cadence.saver = true;
     assert(cadence.admit(1000000, true, false));

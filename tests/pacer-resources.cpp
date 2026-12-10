@@ -276,6 +276,20 @@ static void pacing(int mode)
         check(ready[1] - ready[0] >= 35ms && ready[1] - ready[0] < 90ms, "timer resets without catch-up or skipped period");
         pacer->renderOnMainThread();
     }
+    if (mode == 0) {
+        // After one empty cycle (sparse data-saver cadence), a newly arrived
+        // frame wakes the synthetic clock immediately instead of waiting a full
+        // 50 ms display period.
+        eventually([&] { return history(*pacer) >= 3; }, "one empty cycle after paced frame");
+        const auto sparseSubmitted = Clock::now();
+        pacer->submitFrame(frame(pixels));
+        eventually([&] { std::lock_guard<std::mutex> lock(readyLock); return ready.size() == 3; }, "sparse frame wakes clock pacing");
+        {
+            std::lock_guard<std::mutex> lock(readyLock);
+            check(ready[2] - sparseSubmitted < 35ms, "sparse frame bypasses remaining synthetic clock period");
+        }
+        pacer->renderOnMainThread();
+    }
     eventually([&] { return history(*pacer) >= 3; }, "pacing becomes idle again");
     std::this_thread::sleep_for(150ms);
     signalStop = true;

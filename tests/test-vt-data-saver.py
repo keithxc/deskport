@@ -230,7 +230,7 @@ def analyze(scenario, resources, prefix, ffmpeg, compare_events=(), packet_size=
     metrics = []
     with artifact(prefix, ".decode.log").open("wb") as log:
         decoder = subprocess.Popen([ffmpeg, "-hide_banner", "-nostdin", "-threads", "1", "-i", str(artifact(prefix, ".hevc")),
-            "-vf", "extractplanes=y", "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"], stdout=subprocess.PIPE, stderr=log) if packets else None
+            "-vf", "extractplanes=y", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"], stdout=subprocess.PIPE, stderr=log) if packets else None
         try:
             for packet in packets:
                 raw = decoder.stdout.read(width * height)

@@ -58,7 +58,9 @@ struct avcodec_encode_session_t : Base {
     int deskport_initial_kbps = 0;
     std::int64_t deskport_previous_limit_bps = 0;
     bool deskport_saver_configured = false;
+    bool deskport_complete_vt_frames = false;
     deskport::vt::FrameClock deskport_clock;
+    std::int64_t deskport_last_submitted_pts = -1;
 __SETTER__
 };
 void capture(std::unique_ptr<Base>& session) {
@@ -69,6 +71,7 @@ int before(avcodec_encode_session_t& session, Call& call, bool key = false) {
     struct Frame { int flags; } value {key ? AV_FRAME_FLAG_KEY : 0};
     auto* frame = &value;
     auto& ctx = session.avcodec_ctx;
+    const bool deskport_quality_vt = session.deskport_complete_vt_frames;
 __BEFORE__
     call.native = *session.deskport_clock.submit(call.frame_nr * 125000, call.frame_nr, 1, 60);
     return 0;
@@ -82,7 +85,7 @@ __OUTPUT__
     return 0;
 }
 int finish(avcodec_encode_session_t& session, Call& call) {
-    const bool deskport_timed_vt = true;
+    const bool deskport_quality_vt = session.deskport_complete_vt_frames;
     auto& deskport_current_produced = call.currentProduced;
     const int ret = AVERROR(EAGAIN);
 __DRAIN__
@@ -104,6 +107,7 @@ int main() {
     }
     assert(ctx.average == 992000 && ctx.limitBytes == 992000 * 2 / 8 && ctx.limitSeconds == 1);
     assert(ptr->deskport_initial_kbps == 15000 && ptr->deskport_previous_limit_bps == 992000 * 2);
+    assert(ptr->deskport_complete_vt_frames);
     const auto callsBeforeInvalid = ctx.propertyCalls;
     for (int invalid : {0, -1, 15001, 200001}) assert(!ptr->deskport_set_bitrate(invalid, false, true));
     assert(ctx.propertyCalls == callsBeforeInvalid && ctx.average == 992000);
@@ -112,51 +116,53 @@ int main() {
     assert(finish(*ptr, idle) == 0);
     capture(base); // image was popped/converted, but gate may delay submission
     capture(base);
-    Call fresh {1}; assert(before(*ptr, fresh) == 0 && ctx.max == 34);
-    assert((ctx.writes == Writes{{'M',34}}));
+    Call fresh {1}; assert(before(*ptr, fresh) == 0 && ctx.min == 22 && ctx.max == 30);
+    assert((ctx.writes == Writes{{'M',30}}));
     assert(output(*ptr, fresh, fresh.native) == 0);
     assert(finish(*ptr, fresh) == 0); // EAGAIN after current output is not a drop
-    Call sharpen {110}; assert(before(*ptr, sharpen) == 0 && ctx.max == 26);
+    Call sharpen {110}; assert(before(*ptr, sharpen) == 0 && ctx.min == 18 && ctx.max == 26);
     assert(output(*ptr, sharpen, sharpen.native) == 0 && finish(*ptr, sharpen) == 0);
     ctx.writes.clear();
     capture(base);
-    Call nextFresh {2}; assert(before(*ptr, nextFresh) == 0 && ctx.max == 34);
-    assert(ctx.writes.size() == 1);
+    Call nextFresh {2}; assert(before(*ptr, nextFresh) == 0 && ctx.min == 22 && ctx.max == 30);
     assert(finish(*ptr, nextFresh) == 0); // current strict picture dropped
     capture(base);
-    Call retry {3}; assert(before(*ptr, retry) == 0 && ctx.max == 51);
+    Call retry {3}; assert(before(*ptr, retry) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(output(*ptr, retry, retry.native) == 0 && finish(*ptr, retry) == 0);
-    Call refine {4}; assert(before(*ptr, refine) == 0 && ctx.max == 51);
+    // Retried fresh capture still runs one stationary sharpen pass.
+    Call retrySharpen {4}; assert(before(*ptr, retrySharpen) == 0 && ctx.min == 18 && ctx.max == 26);
+    assert(output(*ptr, retrySharpen, retrySharpen.native) == 0 && finish(*ptr, retrySharpen) == 0);
+    Call refine {5}; assert(before(*ptr, refine) == 0 && ctx.min == 22 && ctx.max == 51);
     const auto writes = ctx.writes.size();
     assert(finish(*ptr, refine) == 0 && ctx.writes.size() == writes);
 
     // Delayed old output does not prove that the current strict picture exists.
     capture(base);
-    Call strict {5}; assert(before(*ptr, strict) == 0 && ctx.max == 34);
+    Call strict {6}; assert(before(*ptr, strict) == 0 && ctx.min == 22 && ctx.max == 30);
     assert(output(*ptr, strict, refine.native) == 0 && !strict.currentProduced);
     assert(finish(*ptr, strict) == 0);
     capture(base);
-    Call forced {6}; assert(before(*ptr, forced) == 0 && ctx.max == 51);
+    Call forced {7}; assert(before(*ptr, forced) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(finish(*ptr, forced) == 0);
 
-    // A fresh KEY always bypasses Max34/26 and cannot start the strict drop loop.
+    // A fresh KEY always bypasses Max30/sharpen and cannot start the strict drop loop.
     capture(base);
-    Call key {7}; assert(before(*ptr, key, true) == 0 && ctx.max == 51);
+    Call key {8}; assert(before(*ptr, key, true) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(finish(*ptr, key) == 0);
     capture(base);
-    Call afterKey {8}; assert(before(*ptr, afterKey) == 0 && ctx.max == 34);
+    Call afterKey {9}; assert(before(*ptr, afterKey) == 0 && ctx.min == 22 && ctx.max == 30);
     assert(output(*ptr, afterKey, afterKey.native) == 0 && finish(*ptr, afterKey) == 0);
-    assert(ctx.rateCalls == 1 && ctx.min == 22); // picture policy never changes Avg/DRL/Min
+    assert(ctx.rateCalls == 1 && ctx.min == 22); // picture policy never changes Avg/DRL
 
     assert(ptr->deskport_set_bitrate(499, true, true));
-    assert(ctx.min == 32 && ctx.max == 51);
+    assert(ctx.min == 32 && ctx.max == 51 && ptr->deskport_complete_vt_frames);
     capture(base);
-    Call congested {9}; assert(before(*ptr, congested) == 0 && ctx.max == 51);
+    Call congested {10}; assert(before(*ptr, congested) == 0 && ctx.max == 51);
     assert(finish(*ptr, congested) == 0);
     assert(ptr->deskport_set_bitrate(499, false, false));
-    assert(ctx.expected == 60);
+    assert(ctx.expected == 60 && !ptr->deskport_complete_vt_frames);
     capture(base);
-    Call ordinary {10}; assert(before(*ptr, ordinary) == 0 && ctx.min == 0 && ctx.max == 51);
+    Call ordinary {11}; assert(before(*ptr, ordinary) == 0 && ctx.min == 0 && ctx.max == 51);
     assert(finish(*ptr, ordinary) == 0);
 
     // Without data saver only the original rate and QP-floor writes occur:
@@ -188,7 +194,7 @@ int main() {
     ctx.width = 1280; ctx.height = 800;
     assert(ptr->deskport_set_bitrate(351, false, true));
     capture(base);
-    Call smallerPicture {12}; assert(before(*ptr, smallerPicture) == 0 && ctx.max == 34);
+    Call smallerPicture {12}; assert(before(*ptr, smallerPicture) == 0 && ctx.max == 30);
     assert(output(*ptr, smallerPicture, smallerPicture.native) == 0 && finish(*ptr, smallerPicture) == 0);
     ctx.width = 0;
     assert(ptr->deskport_set_bitrate(992, false, true));
@@ -197,10 +203,10 @@ int main() {
     assert(finish(*ptr, invalidSize) == 0);
     ctx.width = 2040; ctx.height = 1228;
     assert(ptr->deskport_set_bitrate(992, false, true));
-    capture(base); ctx.fail = 34;
+    capture(base); ctx.fail = 30;
     Call rejected {14}; assert(before(*ptr, rejected) == -1);
     assert(ctx.max == 51); // rejected setter never enters the applied cache
-    assert(ptr->deskport_quality.needsMaximum(34));
+    assert(ptr->deskport_quality.needsMaximum(30));
 
     // Run the extracted production setter through each independent native
     // failure, with readable limits and FFmpeg's unreadable-limit fallback.
@@ -238,6 +244,14 @@ int main() {
     assert(snapshot.propertyCalls == 0);
     assert(liveCFValues == 0);
 
+    // Live saver enable rebases FrameClock past prior untimed submissions.
+    avcodec_encode_session_t liveToggle;
+    liveToggle.deskport_last_submitted_pts = 45;
+    assert(liveToggle.deskport_set_bitrate(992, false, true));
+    assert(liveToggle.deskport_complete_vt_frames && liveToggle.deskport_clock.rebasedBefore() == 45);
+    assert(liveToggle.deskport_clock.submit(1000000, 46, 1, 60) == 46);
+    assert(liveToggle.deskport_set_bitrate(992, false, false));
+    assert(!liveToggle.deskport_complete_vt_frames && liveToggle.deskport_clock.active());
 }
 '''
 
@@ -266,11 +280,11 @@ with tempfile.TemporaryDirectory(prefix='deskport-picture-', dir=directory) as t
         assert video.index('avcodec_session->deskport_quality.captured();') < video.index('deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive)')
         assert video.count('avcodec_session->deskport_quality.captured();') == 1
         assert 'deskport_quality.changed(' not in video and 'deskport_quality.relax(' not in video
-        begin = video.index('      const int deskport_max_qp = session.deskport_quality.requestedMaximum(')
-        before = video[begin:video.index('      const auto pts = session.deskport_clock.submit(', begin)]
+        assert video.index('av_packet->pts = *identity;') < video.index('if (av_packet->pts == frame_nr) deskport_current_produced = true;') < video.index('av_packet->pts -= session.deskport_pts_shift;')
+        begin = video.index('    if (deskport_quality_vt) {')
+        before = video[begin:video.index('    if (deskport_timed_vt) {', begin)]
         begin = video.index('      if (deskport_timed_vt) {', video.index('session.deskport_keys.take(av_packet->pts)'))
         output = video[begin:video.index('\n#endif', begin)]
-        assert video.index('av_packet->pts = *identity;') < video.index('if (*identity == frame_nr) deskport_current_produced = true;') < video.index('av_packet->pts -= session.deskport_pts_shift;')
         begin = video.index('      if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {')
         drain = video[begin:video.index('      } else if (ret < 0)', begin) + len('      }')]
         for name in ('CoreFoundation/CoreFoundation.h', 'VideoToolbox/VideoToolbox.h', 'libavcodec/avcodec.h'):
