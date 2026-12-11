@@ -114,5 +114,43 @@ int main() {
     deskport::PictureQuality other;
     other.configured(true, 22);
     assert(other.requestedRange(false) == (deskport::QualityRange{22, 51}));
-    std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, continuous capture, KEY and policy transitions\n";
+
+    // Motion-drop cooldown: a dropped strict fresh frame keeps continuous scrolling
+    // lenient for kSharpDropCooldownMs instead of alternating 30/51 drops, while
+    // still running [18, 26] sharpen as soon as motion stops and resuming QP 30
+    // after the cooldown expires.
+    deskport::PictureQuality scroll;
+    scroll.configured(true, 22);
+    scroll.captured();
+    assert(scroll.requestedRange(false, 1000) == (deskport::QualityRange{22, 30}));
+    scroll.completed(false, 1000); // VT dropped fresh frame at t=1000 -> cooldown until 1400
+    for (int t = 1032; t < 1200; t += 32) {
+        scroll.captured();
+        assert(scroll.requestedRange(false, t) == (deskport::QualityRange{22, 51}));
+        assert(scroll.pendingRefine());
+        scroll.completed(true, t);
+    }
+    // User stops scrolling at t=1200: stationary sharpen fires immediately without waiting for cooldown.
+    assert(scroll.requestedRange(false, 1265) == (deskport::QualityRange{18, 26}));
+    scroll.completed(true, 1265);
+    assert(scroll.requestedRange(false, 1330) == (deskport::QualityRange{22, 51}));
+    scroll.completed(true, 1330);
+    // Still inside cooldown at t=1399 -> fresh motion stays lenient.
+    scroll.captured();
+    assert(scroll.requestedRange(false, 1399) == (deskport::QualityRange{22, 51}));
+    scroll.completed(true, 1399);
+    // Once cooldown expires at t=1400 -> fresh motion resumes QP 30.
+    scroll.captured();
+    assert(scroll.requestedRange(false, 1400) == (deskport::QualityRange{22, 30}));
+    scroll.completed(true, 1400);
+    // KEY frame or disable clears cooldown immediately.
+    scroll.captured();
+    assert(scroll.requestedRange(false, 2000) == (deskport::QualityRange{22, 30}));
+    scroll.completed(false, 2000);
+    assert(scroll.requestedRange(true, 2050) == (deskport::QualityRange{22, 51}));
+    scroll.completed(true, 2050);
+    scroll.captured();
+    assert(scroll.requestedRange(false, 2100) == (deskport::QualityRange{22, 30}));
+    scroll.completed(true, 2100);
+    std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, motion cooldown, continuous capture, KEY and policy transitions\n";
 }

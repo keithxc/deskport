@@ -40,9 +40,14 @@ patch('src/video.cpp', '''    // send the frame to the encoder
     const bool deskport_timed_vt = deskport_vt_codec &&
         (session.deskport_complete_vt_frames || session.deskport_clock.active());
     const bool deskport_quality_vt = deskport_vt_codec && session.deskport_complete_vt_frames;
+    const auto deskport_now_us = (deskport_timed_vt || deskport_quality_vt)
+        ? std::chrono::duration_cast<std::chrono::microseconds>(
+              std::chrono::steady_clock::now().time_since_epoch()).count()
+        : 0;
     bool deskport_current_produced = false;
     if (deskport_quality_vt) {
-      const auto deskport_qp = session.deskport_quality.requestedRange(frame->flags & AV_FRAME_FLAG_KEY);
+      const auto deskport_qp = session.deskport_quality.requestedRange(
+          frame->flags & AV_FRAME_FLAG_KEY, deskport_now_us / 1000);
       if (session.deskport_quality.needsRange(deskport_qp)) {
         const bool deskport_qp_ok = (deskport_qp.minimum == session.deskport_quality.appliedMinimum())
             ? deskport::vt::applyQualityCeiling(deskport::vt::session(ctx.get()), deskport_qp.maximum)
@@ -57,9 +62,7 @@ patch('src/video.cpp', '''    // send the frame to the encoder
       }
     }
     if (deskport_timed_vt) {
-      const auto now_us = std::chrono::duration_cast<std::chrono::microseconds>(
-          std::chrono::steady_clock::now().time_since_epoch()).count();
-      const auto pts = session.deskport_clock.submit(now_us, frame_nr, ctx->time_base.num, ctx->time_base.den);
+      const auto pts = session.deskport_clock.submit(deskport_now_us, frame_nr, ctx->time_base.num, ctx->time_base.den);
       if (!pts) { BOOST_LOG(error) << "Invalid VideoToolbox frame clock"; return -1; }
       frame->pts = *pts;
     }
@@ -80,7 +83,7 @@ for call in ('    auto ret = avcodec_send_frame(ctx.get(), frame);',
 patch('src/video.cpp', '''      if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
         return 0;''', '''      if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
 #ifdef __APPLE__
-        if (deskport_quality_vt) session.deskport_quality.completed(deskport_current_produced);
+        if (deskport_quality_vt) session.deskport_quality.completed(deskport_current_produced, deskport_now_us / 1000);
 #endif
         return 0;''')
 # Match recovery against native PTS, then restore the submitted frame ID before

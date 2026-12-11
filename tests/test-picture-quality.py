@@ -66,14 +66,15 @@ __SETTER__
 void capture(std::unique_ptr<Base>& session) {
 __CAPTURE__
 }
-struct Call { std::int64_t frame_nr, native = -1; bool currentProduced = false; };
+struct Call { std::int64_t frame_nr, native = -1; std::int64_t nowUs = -1; bool currentProduced = false; };
 int before(avcodec_encode_session_t& session, Call& call, bool key = false) {
     struct Frame { int flags; } value {key ? AV_FRAME_FLAG_KEY : 0};
     auto* frame = &value;
     auto& ctx = session.avcodec_ctx;
     const bool deskport_quality_vt = session.deskport_complete_vt_frames;
+    const std::int64_t deskport_now_us = call.nowUs >= 0 ? call.nowUs : call.frame_nr * 125000;
 __BEFORE__
-    call.native = *session.deskport_clock.submit(call.frame_nr * 125000, call.frame_nr, 1, 60);
+    call.native = *session.deskport_clock.submit(deskport_now_us, call.frame_nr, 1, 60);
     return 0;
 }
 int output(avcodec_encode_session_t& session, Call& call, std::int64_t native) {
@@ -86,6 +87,7 @@ __OUTPUT__
 }
 int finish(avcodec_encode_session_t& session, Call& call) {
     const bool deskport_quality_vt = session.deskport_complete_vt_frames;
+    const std::int64_t deskport_now_us = call.nowUs >= 0 ? call.nowUs : call.frame_nr * 125000;
     auto& deskport_current_produced = call.currentProduced;
     const int ret = AVERROR(EAGAIN);
 __DRAIN__
@@ -252,6 +254,33 @@ int main() {
     assert(liveToggle.deskport_clock.submit(1000000, 46, 1, 60) == 46);
     assert(liveToggle.deskport_set_bitrate(992, false, false));
     assert(!liveToggle.deskport_complete_vt_frames && liveToggle.deskport_clock.active());
+
+    // Production adapter cooldown under 32 fps scrolling: after one QP 30 drop,
+    // stay lenient QP 51 with zero property thrashing, then sharpen on stop.
+    auto scrollEnc = std::make_unique<avcodec_encode_session_t>();
+    auto* sp = scrollEnc.get(); auto& sc = *sp->avcodec_ctx;
+    std::unique_ptr<Base> sbase = std::move(scrollEnc);
+    assert(sp->deskport_set_bitrate(992, false, true));
+    sc.writes.clear();
+    capture(sbase);
+    Call s0 {1, -1, 1000000}; assert(before(*sp, s0) == 0 && sc.max == 30);
+    assert(finish(*sp, s0) == 0); // dropped at t=1000ms -> cooldown until 1400ms
+    capture(sbase);
+    Call s1 {2, -1, 1032000}; assert(before(*sp, s1) == 0 && sc.max == 51);
+    assert(output(*sp, s1, s1.native) == 0 && finish(*sp, s1) == 0);
+    const auto writesAfterRelax = sc.writes.size();
+    for (int i = 0; i < 6; ++i) {
+        capture(sbase);
+        Call sn {3 + i, -1, 1064000 + i * 32000};
+        assert(before(*sp, sn) == 0 && sc.max == 51);
+        assert(output(*sp, sn, sn.native) == 0 && finish(*sp, sn) == 0);
+    }
+    assert(sc.writes.size() == writesAfterRelax); // zero QP property thrashing during scroll cooldown
+    Call sStop {9, -1, 1300000}; assert(before(*sp, sStop) == 0 && sc.min == 18 && sc.max == 26);
+    assert(output(*sp, sStop, sStop.native) == 0 && finish(*sp, sStop) == 0);
+    capture(sbase);
+    Call sAfter {10, -1, 1450000}; assert(before(*sp, sAfter) == 0 && sc.min == 22 && sc.max == 30);
+    assert(output(*sp, sAfter, sAfter.native) == 0 && finish(*sp, sAfter) == 0);
 }
 '''
 

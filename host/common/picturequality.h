@@ -17,6 +17,7 @@ constexpr int kSharpFreshMaxQp = 30;
 constexpr int kSharpRefineMinQp = 18;
 constexpr int kSharpRefineMaxQp = 26;
 constexpr int kSharpSmallUpdateBytes = 512;
+constexpr std::int64_t kSharpDropCooldownMs = 400;
 
 struct QualityRange {
     int minimum = 22;
@@ -42,11 +43,15 @@ public:
         baseMinimum = minQp;
         applied = {minQp, 51}; // the regular rate setter successfully wrote this range
         strictStage = Stage::None;
-        if (!active) { fresh = refine = retry = retryNeedsRefine = false; }
+        if (!active) {
+            fresh = refine = retry = retryNeedsRefine = false;
+            freshCooldownUntilMs = -1;
+        }
     }
 
     // Mark a popped capture; conversion failure exits before it is consumed.
-    // Continuous motion keeps re-marking fresh, staying at QP 34 until motion stops.
+    // Continuous motion keeps re-marking fresh, staying at QP 30 (or lenient
+    // QP 51 during a drop cooldown) until motion stops.
     void captured() {
         if (active) {
             fresh = true;
@@ -62,10 +67,11 @@ public:
 
     bool pendingRefine() const { return active && refine; }
 
-    QualityRange requestedRange(bool key) {
+    QualityRange requestedRange(bool key, std::int64_t nowMs = -1) {
         if (key || !active) {
             strictStage = Stage::None;
             fresh = refine = retry = retryNeedsRefine = false;
+            freshCooldownUntilMs = -1;
             return {baseMinimum, 51};
         }
         if (retry) {
@@ -78,6 +84,13 @@ public:
         if (fresh) {
             fresh = false;
             refine = true;
+            // After a strict drop under tight low-bitrate scrolling, hold fresh
+            // motion lenient briefly so VideoToolbox does not drop every other
+            // frame; refine stays armed to sharpen once motion stops.
+            if (nowMs >= 0 && nowMs < freshCooldownUntilMs) {
+                strictStage = Stage::None;
+                return {baseMinimum, 51};
+            }
             strictStage = Stage::Fresh;
             return {baseMinimum, kSharpFreshMaxQp};
         }
@@ -90,7 +103,7 @@ public:
         return {baseMinimum, 51};
     }
 
-    int requestedMaximum(bool key) { return requestedRange(key).maximum; }
+    int requestedMaximum(bool key, std::int64_t nowMs = -1) { return requestedRange(key, nowMs).maximum; }
     bool needsRange(QualityRange requested) const { return applied != requested; }
     bool needsMaximum(int requested) const { return applied.maximum != requested; }
     int appliedMinimum() const { return applied.minimum; }
@@ -99,11 +112,12 @@ public:
 
     // Only output for this call's logical frame counts. A delayed older packet
     // is not proof that the new picture survived the bounded attempt.
-    void completed(bool currentPictureProduced) {
+    void completed(bool currentPictureProduced, std::int64_t nowMs = -1) {
         if (strictStage != Stage::None && !currentPictureProduced) {
             retry = true;
             retryNeedsRefine = (strictStage == Stage::Fresh);
             refine = false;
+            if (nowMs >= 0) freshCooldownUntilMs = nowMs + kSharpDropCooldownMs;
         }
         strictStage = Stage::None;
     }
@@ -113,6 +127,7 @@ private:
     bool active = false, fresh = false, refine = false, retry = false, retryNeedsRefine = false;
     Stage strictStage = Stage::None;
     int baseMinimum = 22;
+    std::int64_t freshCooldownUntilMs = -1;
     QualityRange applied {22, 51};
 };
 }
