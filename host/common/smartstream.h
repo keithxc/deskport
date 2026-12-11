@@ -130,7 +130,8 @@ public:
             lastChange = nowMs; episodes = 0; activeFrames = 0;
         }
     }
-    int frameRate(std::int64_t nowMs) {
+    int frameRate(std::int64_t nowMs, bool game = false) {
+        if (game) return ceiling;
         if (target < ceiling && nowMs - lastLoss >= 30000 &&
             nowMs - lastChange >= 30000 && activeFrames >= 300) {
             target = std::min(ceiling, target * 2);
@@ -138,16 +139,17 @@ public:
         }
         return target;
     }
-    bool admit(std::int64_t nowUs, bool recovery = false) {
-        if (recovery || target == ceiling) { ++activeFrames; nextFrame = nowUs; return true; }
-        if (nowUs + 1000 < nextFrame) return false;
+    bool admit(std::int64_t nowUs, bool recovery = false, bool game = false) {
+        if (recovery || game || target == ceiling) { ++activeFrames; nextFrame = nowUs; return true; }
+        constexpr std::int64_t kJitterUs = 2000;
+        if (nowUs + kJitterUs < nextFrame) return false;
         ++activeFrames;
         const auto period = 1000000 / target;
-        nextFrame = std::max(nextFrame + period, nowUs + period - 1000);
+        nextFrame = (nextFrame <= 0 || nowUs > nextFrame + period) ? (nowUs + period) : (nextFrame + period);
         return true;
     }
-    std::int64_t readyUs(std::int64_t nowUs) const {
-        return target == ceiling ? nowUs : std::max(nowUs, nextFrame - 1000);
+    std::int64_t readyUs(std::int64_t nowUs, bool game = false) const {
+        return (game || target == ceiling) ? nowUs : std::max(nowUs, nextFrame - 2000);
     }
 private:
     int ceiling, target, episodes = 0;

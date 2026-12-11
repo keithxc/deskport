@@ -1,3 +1,12 @@
+## Streaming modes, video-rate game field and UI catalog — 2026-12-11
+
+Core `9d44de083e7a0b27afd02f5f1313cecc9795964a` adds portable `STREAM_MODE_STANDARD`/`STREAM_MODE_GAME`/`STREAM_MODE_DATA_SAVER`
+contracts, documents the optional `game` boolean on `video-rate` (protocol version 1,
+backward compatible), unifies additive portable UI strings across all 22 locales, and
+registers desktop streaming-mode labels in `i18n/strings.json` and `i18n/qt.json`.
+Desktop Git and Nix pins advance together and Qt catalogs are regenerated. No existing
+workspace arithmetic or wire constants change.
+
 ## Browser clipboard, live quality and Sharing URL labels — 2026-12-01
 
 Core `93e78be16d84ea291e668a5d0900060c73c55e60` enables existing clipboard,

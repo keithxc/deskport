@@ -1825,6 +1825,30 @@
             <source>Failed</source>
             <translation>Error</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Modo de transmisión</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Estándar</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Juego</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Calidad adaptativa y ritmo de fotogramas fluido</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Tasa de fotogramas continua y menor latencia de entrada</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>Escritorio 1x, ≤8 fps, audio silenciado</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3694,6 +3718,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Confirma texto con el método de entrada de este equipo. Los candidatos aparecen arriba a la izquierda; el cursor de texto remoto no está disponible. Desactívalo para la entrada remota o los juegos. Vuelve a conectar para aplicar.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Automático ajusta el ancho de banda según la resolución y se adapta a la red. 30 fps · 5 Mbps limita ese dispositivo manualmente. El selector de modo de transmisión en la barra superior se aplica a todos los dispositivos.</translation>
         </message>
     </context>
     <context>

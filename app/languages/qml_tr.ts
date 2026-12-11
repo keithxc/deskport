@@ -1830,6 +1830,30 @@
             <source>Failed</source>
             <translation>Arızalı</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Akış modu</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standart</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Oyun</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Uyarlanabilir kalite ve akıcı kare temposu</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Kesintisiz kare hızı ve en düşük giriş gecikmesi</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x masaüstü, ≤8 fps, ses kapalı</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3699,6 +3723,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Metni bu bilgisayarın giriş yöntemiyle onaylayın. Adaylar sol üstte kalır; uzak metin imleci kullanılamaz. Uzak giriş veya oyunlar için kapatın. Uygulamak için yeniden bağlanın.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Otomatik, bant genişliğini çözünürlüğe göre ayarlar ve ağa uyum sağlar. 30 fps · 5 Mbps bu cihazı elle sınırlar. Üst çubuktaki akış modu seçicisi tüm cihazlara uygulanır.</translation>
         </message>
     </context>
     <context>

@@ -198,7 +198,7 @@ NvHTTP::startApp(QString verb,
                  bool persistGameControllersOnDisconnect,
                  QString& rtspSessionUrl,
                  int timeoutMs, bool remoteAudio, bool remoteInput, bool smart, bool dataSaver, int rateCapKbps,
-                 bool* hostSessionSettings)
+                 bool* hostSessionSettings, bool gameMode)
 {
     if (httpsPort() == 0) getServerInfo(NVLL_NONE);
     // Capability decisions must come from the pinned endpoint, never the
@@ -210,13 +210,16 @@ NvHTTP::startApp(QString verb,
         throw GfeHttpResponseException(400, tr("This host does not support per-session audio capture or view-only control. Update the DeskPort host, then reconnect."));
     }
     if (hostSessionSettings) *hostSessionSettings = sessionSettings;
-    const auto media = DeskPortStream::sessionMediaSettings(dataSaver, remoteAudio, smart, sessionSettings);
+    const int mode = dataSaver ? DP_STREAM_MODE_DATA_SAVER : (gameMode ? DP_STREAM_MODE_GAME : DP_STREAM_MODE_STANDARD);
+    const auto media = DeskPortStream::sessionMediaSettingsForMode(mode, remoteAudio, smart, false, sessionSettings);
     const QString options = sessionSettings ?
         "&deskportAudio=" + QString::number(media.remoteAudio ? 1 : 0) +
         "&deskportInput=" + QString::number(remoteInput ? 1 : 0) +
         "&deskportSmart=" + QString::number(media.smartStreaming ? 1 : 0) +
         // Older hosts ignore it; newer ones refresh a still picture less often.
         "&deskportSaver=" + QString::number(dataSaver ? 1 : 0) +
+        // Older hosts ignore it; newer ones keep continuous cadence with live rate control.
+        "&deskportGame=" + QString::number(media.gameMode ? 1 : 0) +
         // Initial live ceiling (protocol/VIDEO_RATE.md); 0 when uncapped.
         "&deskportRateCap=" + QString::number(qMax(0, rateCapKbps)) : QString();
     int riKeyId;

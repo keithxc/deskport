@@ -1825,6 +1825,30 @@
             <source>Failed</source>
             <translation>Fehlgeschlagen</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Streaming-Modus</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standard</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Spiel</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Adaptive Qualität und gleichmäßige Bildausgabe</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Durchgehende Bildrate und geringste Eingabelatenz</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x-Desktop, ≤8 fps, Ton stumm</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3694,6 +3718,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Text mit der Eingabemethode dieses Computers bestätigen. Kandidaten bleiben oben links; der entfernte Textcursor ist nicht verfügbar. Für entfernte Eingabemethoden oder Spiele ausschalten. Zum Anwenden neu verbinden.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Automatisch legt die Bandbreite anhand der Auflösung fest und passt sie an das Netzwerk an. 30 fps · 5 Mbps begrenzt dieses Gerät manuell. Die Auswahl des Streaming-Modus in der oberen Leiste gilt für alle Geräte.</translation>
         </message>
     </context>
     <context>

@@ -68,6 +68,51 @@ off.
   build, and not checked live: held-key repeat on Windows, KDE Wayland and
   macOS clients, and the absence of repeats under a delayed release.
 
+## LAN non-saver stability and desktop streaming modes — 2026-12-11
+
+Implemented the global three-mode desktop streaming selector (`Standard`, `Game`,
+`Data saver`) and fixed the four home-LAN / overlay non-saver stall and jitter
+causes diagnosed from real `pk4 → mm4` sessions:
+
+1. **Non-saver LAN stall and cadence fixes (`host/`)**:
+   - Capped remote/overlay UDP burst pacing at `80 Mbps` (`remotePacketsPerMs`)
+     so high-bitrate streams do not burst at 190–320 Mbps into Wi-Fi AP or
+     `tailscale0` queues, and guarded mid-stream VideoToolbox recovery IDRs
+     (`frame_nr > 1`) with a one-frame `min_qp = 28` floor (restored to `0` on
+     the next P-frame, zero per-frame property writes in steady state) so a
+     2848×1780 recovery IDR fits inside a single FEC block (`<= 212` shards).
+   - Woke non-saver FFmpeg encoders immediately on accepted reference-frame
+     invalidation (`deskport_invalidation_wake`) instead of sleeping up to
+     1000 ms on a still screen, while calling `request_idr_frame()` once and
+     leaving data-saver refinement untouched; lowered `KeyframeGate` floor to
+     `100 ms` on low-RTT LAN links (`<= 15 ms`).
+   - Added underused low-RTT LAN Wi-Fi jitter headroom (`+45 ms`, 3 consecutive
+     samples when `base <= 10 ms` and `sentKbps * 2 < target`) to avoid false
+     bitrate cuts during brief Wi-Fi scans while retaining full congestion
+     response on loss or saturated traffic.
+   - Added a `+4 ms` duplicate fallback guard margin above `1000 / fps` outside
+     Data Saver (`fps >= 15`) to stop 60 Hz async capture/duplicate collisions
+     (65–66 fps overshoot), and phase-locked `StreamPolicy::admit()` to eliminate
+     31.9 fps upward drift during 30 fps congestion clamping.
+2. **Global three-mode streaming selector and Game mode (`deskport-core` + `host/` + `app/`)**:
+   - Added `DP_STREAM_MODE_STANDARD` (0), `DP_STREAM_MODE_GAME` (1), and
+     `DP_STREAM_MODE_DATA_SAVER` (2) contracts plus optional `video-rate` `game`
+     field and 22-locale UI entries in `deskport-core`.
+   - Replaced the top-bar data-saver icon toggle (`MainTopBar.qml`) with a
+     global `Standard / Game / Data saver` selector (`StreamingPreferences::streamingMode`,
+     migrating legacy `"datasaver"` automatically), labeled the per-device
+     `30 fps · 5 Mbps` preset clearly in `DeviceAdvanced.qml`, and preserved the
+     daily traffic budget's once-per-day transition to Data saver.
+   - **Game mode** keeps continuous negotiated frame cadence (`deskportGame=1` /
+     `deskport::liveGame`, disabling idle downclocking, PipeWire redundancy
+     suppression, and congestion FPS halving while keeping dynamic bitrate
+     adaptation), disables client smooth frame pacing (`enableFramePacing = false`)
+     for lowest input latency, and leaves each device's saved `absoluteMouseMode`,
+     audio, and workspace scale unchanged.
+   - Offline host/client/UI unit suites and M4 VideoToolbox hardware live-rate /
+     data-saver regression checks run against this revision; live LAN and Game
+     mode visual/latency acceptance on `pk4 → mm4` remains pending activation.
+
 ## Planned desktop streaming modes — 2026-11-07
 
 Replace the global leaf toggle beside the traffic counter with one streaming

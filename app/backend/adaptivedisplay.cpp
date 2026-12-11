@@ -54,22 +54,24 @@ int AdaptiveDisplay::selectedScale(int requested) { QMutexLocker lock(&m_Mutex);
 QSize AdaptiveDisplay::negotiatedSize() { QMutexLocker lock(&m_Mutex); return m_NegotiatedSize; }
 bool AdaptiveDisplay::admissionRequired() { QMutexLocker lock(&m_Mutex); return m_AdmissionRequired; }
 bool AdaptiveDisplay::liveRateSupported() { QMutexLocker lock(&m_Mutex); return m_RateSupported; }
-void AdaptiveDisplay::beginRateStream(int initialKbps, bool saver) {
+void AdaptiveDisplay::beginRateStream(int initialKbps, bool saver, bool game) {
     QMutexLocker lock(&m_Mutex);
     m_RateReady = false;
     ++m_RateGeneration;
     m_RateCeiling = initialKbps > 0 ? qBound(DP_VIDEO_RATE_MIN_KBPS, initialKbps, DP_VIDEO_RATE_MAX_KBPS) : 0;
     m_RateSaver = saver;
+    m_RateGame = !saver && game;
 }
 void AdaptiveDisplay::markRateStreamReady() {
     QMutexLocker lock(&m_Mutex);
     m_RateReady = true;
     m_Wake.wakeAll();
 }
-void AdaptiveDisplay::setRateCeiling(int kbps, bool saver) {
+void AdaptiveDisplay::setRateCeiling(int kbps, bool saver, bool game) {
     QMutexLocker lock(&m_Mutex);
     m_RateCeiling = qBound(DP_VIDEO_RATE_MIN_KBPS, kbps, DP_VIDEO_RATE_MAX_KBPS);
     m_RateSaver = saver;
+    m_RateGame = !saver && game;
     m_Wake.wakeAll();
 }
 bool AdaptiveDisplay::takeRateFallback() {
@@ -237,7 +239,7 @@ void AdaptiveDisplay::run() {
         }
     }
     int sequence = 0, videoSequence = 0, rateSequence = 0, rateSent = 0;
-    bool rateSaverSent = false;
+    bool rateSaverSent = false, rateGameSent = false;
     quint64 rateGenerationSent = 0;
     bool videoPaused = false;
     QElapsedTimer heartbeat; heartbeat.start();
@@ -309,23 +311,26 @@ void AdaptiveDisplay::run() {
             if (!connected) { QMutexLocker lock(&m_Mutex); m_Retryable = false; }
             heartbeat.restart();
         } else if ([&] { QMutexLocker lock(&m_Mutex); return m_RateSupported && m_RateReady && m_RateCeiling > 0 &&
-                (m_RateCeiling != rateSent || m_RateSaver != rateSaverSent || m_RateGeneration != rateGenerationSent); }()) {
-            int desired; bool saver; quint64 generation;
+                (m_RateCeiling != rateSent || m_RateSaver != rateSaverSent || m_RateGame != rateGameSent || m_RateGeneration != rateGenerationSent); }()) {
+            int desired; bool saver, game; quint64 generation;
             { QMutexLocker lock(&m_Mutex);
               // A new stream can begin between the pending check and this lock.
               if (!m_RateSupported || !m_RateReady || m_RateCeiling <= 0) continue;
-              desired = m_RateCeiling; saver = m_RateSaver; generation = m_RateGeneration;
+              desired = m_RateCeiling; saver = m_RateSaver; game = m_RateGame; generation = m_RateGeneration;
             }
-            send({{"type", DP_MESSAGE_VIDEO_RATE}, {"seq", ++rateSequence}, {"ceilingKbps", desired}, {"saver", saver}});
+            QJsonObject rateMessage{{"type", DP_MESSAGE_VIDEO_RATE}, {"seq", ++rateSequence}, {"ceilingKbps", desired}, {"saver", saver}};
+            if (game || rateGameSent) rateMessage["game"] = game;
+            send(rateMessage);
             const auto reply = receive(12000);
-            // Hosts predating the saver field omit its echo; that is still applied.
+            // Hosts predating the saver/game fields omit their echo; that is still applied.
             connected = reply["type"].toString() == DP_MESSAGE_VIDEO_RATE_RESULT &&
                 reply["live"].isBool() && (!reply.contains("saver") || reply["saver"] == saver) &&
+                (!reply.contains("game") || reply["game"] == game) &&
                 dp_rate_result(rateSequence, reply["seq"].toInt(), desired,
                     reply["ceilingKbps"].toInt(), reply["live"].toBool(),
                     reply.contains("error")) != DP_RATE_ACK_TERMINATE;
             if (connected) {
-                rateSent = desired; rateSaverSent = saver; rateGenerationSent = generation;
+                rateSent = desired; rateSaverSent = saver; rateGameSent = game; rateGenerationSent = generation;
                 if (!reply["live"].toBool()) {
                     QMutexLocker lock(&m_Mutex);
                     // Keep the discovered fixed-backend result across the

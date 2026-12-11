@@ -1825,6 +1825,30 @@
             <source>Failed</source>
             <translation>فشل</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>وضع البث</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>قياسي</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>ألعاب</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>جودة متكيفة وسلاسة إطارات</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>معدل إطارات مستمر وأقل زمن استجابة</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>سطح مكتب 1x، ‏≤8 fps، كتم الصوت</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3694,6 +3718,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>أكّد النص بأسلوب الإدخال على هذا الكمبيوتر. تبقى الاقتراحات أعلى اليسار؛ موضع مؤشر النص البعيد غير متاح. عطّل هذا الخيار للإدخال البعيد أو الألعاب. أعد الاتصال لتطبيق التغيير.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>يحدد الوضع التلقائي النطاق الترددي حسب الدقة ويتكيف مع الشبكة. يحد خيار 30 fps · 5 Mbps هذا الجهاز يدوياً. ينطبق محدد وضع البث في الشريط العلوي على جميع الأجهزة.</translation>
         </message>
     </context>
     <context>

@@ -80,7 +80,7 @@ inline void enable_mouse_keys() {}
 }
 namespace config { inline struct { int max_bitrate = 0; double minimum_fps_target = 0; } video; }
 namespace deskport_admission { /* ADMISSION */ }
-struct config_t { int framerate = 60, bitrate = 10000; bool deskport_smart = true, deskport_saver = true; };
+struct config_t { int framerate = 60, bitrate = 10000; bool deskport_smart = true, deskport_saver = true, deskport_game = false; };
 struct Record { int picture, frame; bool key; std::optional<Clock::time_point> timestamp; };
 struct State {
   std::mutex mutex;

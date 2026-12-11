@@ -77,6 +77,7 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
     parser.addToggleOption("hdr", "HDR streaming");
     parser.addToggleOption("yuv444", "YUV 4:4:4 sampling, if supported");
     parser.addToggleOption("data-saver", "low-bandwidth data saver mode");
+    parser.addToggleOption("game-mode", "continuous-cadence low-latency game mode");
     parser.addChoiceOption("capture-system-keys", "capture system key combos", m_CaptureSysKeysModeMap.keys());
     parser.addChoiceOption("video-codec", "video codec", m_VideoCodecMap.keys());
     parser.addChoiceOption("video-decoder", "video decoder", m_VideoDecoderMap.keys());
@@ -200,8 +201,16 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
     // Resolve --yuv444 and --no-yuv444 options
     preferences->enableYUV444 = parser.getToggleOptionValue("yuv444", preferences->enableYUV444);
 
-    // Resolve --data-saver and --no-data-saver options
-    preferences->dataSaver = parser.getToggleOptionValue("data-saver", preferences->dataSaver);
+    // Resolve --data-saver / --game-mode options, keeping streamingMode synchronized.
+    const bool saverValue = parser.getToggleOptionValue("data-saver", preferences->dataSaver);
+    const bool gameValue = parser.getToggleOptionValue("game-mode", preferences->isGameMode());
+    if (saverValue) {
+        preferences->setStreamingModeProperty(StreamingPreferences::SM_DATA_SAVER);
+    } else if (gameValue) {
+        preferences->setStreamingModeProperty(StreamingPreferences::SM_GAME);
+    } else {
+        preferences->setStreamingModeProperty(StreamingPreferences::SM_STANDARD);
+    }
 
     // Resolve --capture-system-keys option
     if (parser.isSet("capture-system-keys")) {

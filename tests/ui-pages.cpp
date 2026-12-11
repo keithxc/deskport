@@ -92,6 +92,7 @@ TestPreferences {
  property int width: 2048; property int height: 1152; property int fps: 75; property int bitrateKbps: 125000
  property int windowMode: 2; property int recommendedFullScreenMode: 1; property int captureSysKeysMode: 1; property int saves: 0
  property bool smartStreaming: true; property bool framePacing: false; property bool showPerformanceOverlay: false
+ property int streamingMode: 0; property bool dataSaver: streamingMode === 2; property bool gameMode: streamingMode === 1
  property bool localTextInput: false; property bool sharedClipboard: false; property bool showLocalCursor: true; property bool adaptiveResolution: true; property bool enableVsync: true; property bool absoluteMouseMode: true; property bool reverseScrollDirection: false
  property bool muteOnFocusLoss: true; property bool playAudioOnHost: false; property bool enableMdns: true; property bool keepAwake: true
  function forDevice(id) { deviceId = id; return this }

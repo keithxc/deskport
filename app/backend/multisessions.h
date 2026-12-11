@@ -57,6 +57,7 @@ public:
     Q_INVOKABLE void showDevices();
     Q_INVOKABLE void disconnectSession(QString id);
     Q_INVOKABLE void reconnect(QString id);
+    Q_INVOKABLE void setStreamingModeAll(int mode);
     Q_INVOKABLE void setDataSaverAll(bool on);
     // Applies a saved desktop tuning value to that desktop's running stream.
     Q_INVOKABLE void setDesktopAdjustment(QString id, double value);

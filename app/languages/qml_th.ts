@@ -1830,6 +1830,30 @@
             <source>Failed</source>
             <translation>ล้มเหลว</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>โหมดสตรีมมิง</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>มาตรฐาน</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>เกม</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>คุณภาพปรับตามเครือข่ายและเฟรมเรตลื่นไหล</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>เฟรมเรตต่อเนื่องและหน่วงอินพุตต่ำสุด</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>เดสก์ท็อป 1x, ≤8 fps, ปิดเสียง</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3699,6 +3723,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>ยืนยันข้อความด้วยวิธีป้อนข้อมูลของคอมพิวเตอร์นี้ รายการคำอยู่ที่มุมซ้ายบน ไม่สามารถระบุตำแหน่งเคอร์เซอร์ข้อความระยะไกลได้ ปิดเมื่อใช้วิธีป้อนข้อมูลระยะไกลหรือเล่นเกม เชื่อมต่อใหม่เพื่อใช้การตั้งค่า</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>อัตโนมัติจะตั้งค่าแบนด์วิดท์ตามความละเอียดและปรับตามเครือข่าย 30 fps · 5 Mbps จำกัดอุปกรณ์นี้ด้วยตนเอง ตัวเลือกโหมดสตรีมมิงที่แถบด้านบนใช้กับทุกอุปกรณ์</translation>
         </message>
     </context>
     <context>

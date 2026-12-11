@@ -181,7 +181,8 @@ public:
              // them only on hosts with per-session settings, reported back
              // through hostSessionSettings.
              int timeoutMs = 0, bool remoteAudio = true, bool remoteInput = true, bool smart = true,
-             bool dataSaver = false, int rateCapKbps = 0, bool* hostSessionSettings = nullptr);
+             bool dataSaver = false, int rateCapKbps = 0, bool* hostSessionSettings = nullptr,
+             bool gameMode = false);
 
     QVector<NvApp>
     getAppList();

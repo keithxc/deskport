@@ -23,11 +23,37 @@ inline int dataSaverBitrate(int width, int height) {
 struct SessionMediaSettings {
     bool remoteAudio;
     bool smartStreaming;
+    bool gameMode = false;
+    bool framePacing = false;
     bool operator==(const SessionMediaSettings& other) const {
-        return remoteAudio == other.remoteAudio && smartStreaming == other.smartStreaming;
+        return remoteAudio == other.remoteAudio && smartStreaming == other.smartStreaming &&
+            gameMode == other.gameMode && framePacing == other.framePacing;
     }
     bool operator!=(const SessionMediaSettings& other) const { return !(*this == other); }
 };
+
+// Global streaming modes (Standard / Game / Data saver) override the running
+// session without mutating per-device preferences.
+inline int normalizeStreamingMode(int mode, bool dataSaver = false) {
+    if (dataSaver) return DP_STREAM_MODE_DATA_SAVER;
+    return dp_contract_stream_mode_valid(mode) ? mode : DP_STREAM_MODE_STANDARD;
+}
+
+inline SessionMediaSettings sessionMediaSettingsForMode(int mode, bool remoteAudio, bool smartStreaming,
+                                                        bool savedFramePacing, bool hostSessionSettings = true) {
+    const int normalized = dp_contract_stream_mode_valid(mode) ? mode : DP_STREAM_MODE_STANDARD;
+    if (normalized == DP_STREAM_MODE_GAME) {
+        // Game mode prioritizes continuous negotiated cadence and lowest input
+        // latency: disable smooth pacing queue and host idle downclocking while
+        // preserving audio, resolution/scale, and the device's mouse setting.
+        return {remoteAudio, false, hostSessionSettings, false};
+    }
+    if (normalized == DP_STREAM_MODE_DATA_SAVER) {
+        if (!hostSessionSettings) return {remoteAudio, smartStreaming, false, smartStreaming || savedFramePacing};
+        return {false, true, false, true};
+    }
+    return {remoteAudio, smartStreaming, false, smartStreaming || savedFramePacing};
+}
 
 // Data saver overrides the running session without changing saved preferences.
 // Audio capture and smart cadence are launch-time options on the current host.
@@ -35,12 +61,17 @@ struct SessionMediaSettings {
 // the bitrate, so enabling it never makes the launch request fail.
 inline SessionMediaSettings sessionMediaSettings(bool dataSaver, bool remoteAudio, bool smartStreaming,
                                                  bool hostSessionSettings = true) {
-    if (!hostSessionSettings) return {remoteAudio, smartStreaming};
-    return {remoteAudio && !dataSaver, smartStreaming || dataSaver};
+    if (!hostSessionSettings) return {remoteAudio, smartStreaming, false, false};
+    return {remoteAudio && !dataSaver, smartStreaming || dataSaver, false, false};
 }
 
 inline bool dataSaverNeedsReconnect(const SessionMediaSettings& negotiated,
                                    const SessionMediaSettings& requested, bool liveRateSupported) {
+    return negotiated != requested || !liveRateSupported;
+}
+
+inline bool modeNeedsReconnect(const SessionMediaSettings& negotiated,
+                               const SessionMediaSettings& requested, bool liveRateSupported) {
     return negotiated != requested || !liveRateSupported;
 }
 

@@ -1830,6 +1830,30 @@
             <source>Failed</source>
             <translation>असफल</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>स्ट्रीमिंग मोड</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>मानक</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>गेम</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>अनुकूली गुणवत्ता और स्मूथ फ्रेम पेसिंग</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>निरंतर फ्रेम दर और न्यूनतम इनपुट विलंबता</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x डेस्कटॉप, ≤8 fps, ऑडियो बंद</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3699,6 +3723,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>इस कंप्यूटर की इनपुट विधि से पाठ की पुष्टि करें। विकल्प ऊपर बाईं ओर रहेंगे; दूरस्थ पाठ कर्सर उपलब्ध नहीं है। दूरस्थ इनपुट या गेम के लिए बंद करें। लागू करने के लिए फिर से कनेक्ट करें।</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>स्वचालित रिज़ॉल्यूशन के अनुसार बैंडविड्थ सेट करता है और नेटवर्क के अनुकूल होता है। 30 fps · 5 Mbps उस डिवाइस को मैन्युअल रूप से सीमित करता है। शीर्ष बार में स्ट्रीमिंग मोड चयनकर्ता हर डिवाइस पर लागू होता है।</translation>
         </message>
     </context>
     <context>

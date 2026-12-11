@@ -157,7 +157,7 @@ struct avcodec_encode_session_t : Encoder {
   void invalidate_ref_frames(std::int64_t, std::int64_t) override { ++invalidations; request_idr_frame(); }
 };
 struct Runner {
-  bool smart = true, requested = false;
+  bool smart = true, requested = false, woke = false;
   std::unique_ptr<Encoder> session = std::make_unique<avcodec_encode_session_t>();
   Event<std::pair<std::int64_t, std::int64_t>> invalidation;
   Event<bool> idr;
@@ -173,6 +173,7 @@ struct Runner {
     bool requested_idr_frame = false;
 __RECOVERY_BLOCK__
     requested = requested_idr_frame;
+    woke = deskport_invalidation_wake;
   }
   void denyRequests() {
     const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -185,17 +186,17 @@ __RECOVERY_BLOCK__
   }
 };
 int main() {
-  // Without data saver an accepted invalidation keeps the original path: only
-  // the encoder's own IDR answers it, with no extra request or refinement.
+  // Without data saver an accepted invalidation wakes the idle encoder
+  // immediately without calling request_idr_frame() twice or starting saver refinement.
   deskport::liveSaver = 0;
   Runner plain;
   plain.invalidation.raise({10, 11}); plain.step();
-  assert(!plain.requested && plain.session->invalidations == 1 && plain.session->idrs == 1);
-  assert(!plain.refining() && plain.deskport_change_candidate_ms == -1);
+  assert(!plain.requested && plain.woke && plain.session->invalidations == 1 && plain.session->idrs == 1);
+  assert(!plain.refining() && plain.deskport_change_candidate_ms == -1 && plain.deskport_last_change_ms >= 0);
   deskport::liveSaver = 1;
   Runner ref;
   ref.invalidation.raise({10, 11}); ref.step();
-  assert(ref.requested && ref.session->invalidations == 1 && ref.session->idrs > 0);
+  assert(ref.requested && !ref.woke && ref.session->invalidations == 1 && ref.session->idrs > 0);
   assert(ref.refining() && ref.deskport_change_candidate_ms >= 0);
   // A simultaneous explicit request is coalesced, but accepted invalidation
   // must still bypass the saver idle/content wait and start refinement.
@@ -206,13 +207,13 @@ int main() {
   assert(combined.deskport_key_gate.coalesced == 1);
   Runner denied;
   denied.denyRequests(); denied.invalidation.raise({10, 11}); denied.idr.raise(true); denied.step();
-  assert(!denied.requested && denied.session->invalidations == 0 && denied.session->idrs == 0);
+  assert(!denied.requested && !denied.woke && denied.session->invalidations == 0 && denied.session->idrs == 0);
   assert(!denied.refining() && denied.deskport_change_candidate_ms == -1);
   // Native reference invalidation remains ungated and does not request an IDR.
   Runner native;
   native.session = std::make_unique<Encoder>(); native.denyRequests();
   native.invalidation.raise({10, 11}); native.step();
-  assert(!native.requested && native.session->invalidations == 1 && native.session->idrs == 0);
+  assert(!native.requested && !native.woke && native.session->invalidations == 1 && native.session->idrs == 0);
   assert(!native.refining() && native.deskport_change_candidate_ms == -1);
   Runner explicitIdr;
   explicitIdr.idr.raise(true); explicitIdr.step();

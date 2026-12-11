@@ -1830,6 +1830,30 @@
             <source>Failed</source>
             <translation>Thất bại</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Chế độ phát trực tuyến</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Tiêu chuẩn</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Trò chơi</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Chất lượng thích ứng và nhịp khung hình mượt</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Tốc độ khung hình liên tục và độ trễ đầu vào thấp nhất</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>Màn hình 1x, ≤8 fps, tắt âm thanh</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3699,6 +3723,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Xác nhận văn bản bằng bộ gõ của máy tính này. Danh sách gợi ý ở góc trên bên trái; không có vị trí con trỏ văn bản từ xa. Tắt khi dùng bộ gõ từ xa hoặc chơi trò chơi. Kết nối lại để áp dụng.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Tự động đặt băng thông theo độ phân giải và thích ứng với mạng. 30 fps · 5 Mbps giới hạn thủ công cho thiết bị này. Bộ chọn chế độ phát trực tuyến ở thanh trên áp dụng cho mọi thiết bị.</translation>
         </message>
     </context>
     <context>

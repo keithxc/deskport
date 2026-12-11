@@ -146,6 +146,49 @@ private slots:
         QVERIFY(preferences->retranslate());
         QGuiApplication::setLayoutDirection(previousDirection);
     }
+    void globalStreamingModePersistsMigratesAndStaysGlobal() {
+        auto global = StreamingPreferences::get();
+        // Legacy migration from datasaver=true without streamingMode key.
+        {
+            QSettings raw;
+            raw.remove("streamingMode");
+            raw.setValue("datasaver", true);
+            raw.sync();
+        }
+        global->reload();
+        QCOMPARE(global->getStreamingMode(), int(StreamingPreferences::SM_DATA_SAVER));
+        QVERIFY(global->isDataSaver());
+        QVERIFY(!global->isGameMode());
+        // Switch to Game mode globally; device snapshots inherit and cannot override it.
+        QSignalSpy modeSpy(global, &StreamingPreferences::streamingModeChanged);
+        QSignalSpy saverSpy(global, &StreamingPreferences::dataSaverChanged);
+        QVERIFY(global->setProperty("streamingMode", int(StreamingPreferences::SM_GAME)));
+        QCOMPARE(modeSpy.count(), 1);
+        QCOMPARE(saverSpy.count(), 1);
+        QVERIFY(global->isGameMode());
+        QVERIFY(!global->isDataSaver());
+        global->save();
+        global->reload();
+        QCOMPARE(global->getStreamingMode(), int(StreamingPreferences::SM_GAME));
+        QVERIFY(global->isGameMode());
+        QObject owner;
+        auto device = global->snapshot("game-device", &owner);
+        QCOMPARE(device->getStreamingMode(), int(StreamingPreferences::SM_GAME));
+        device->setStreamingModeProperty(StreamingPreferences::SM_STANDARD);
+        device->save();
+        global->reload();
+        QCOMPARE(global->getStreamingMode(), int(StreamingPreferences::SM_GAME));
+        // Invalid stored value falls back safely to Standard.
+        {
+            QSettings raw;
+            raw.setValue("streamingMode", 99);
+            raw.sync();
+        }
+        global->reload();
+        QCOMPARE(global->getStreamingMode(), int(StreamingPreferences::SM_STANDARD));
+        QVERIFY(!global->isDataSaver() && !global->isGameMode());
+        global->save();
+    }
 };
 QTEST_MAIN(DevicePreferences)
 #include "device-preferences.moc"

@@ -72,6 +72,8 @@ patch('src/video.cpp', '    deskport::KeyframeRequests deskport_keys;', '''    d
       if (applied) {
         deskport_previous_limit_bps = bps * burst;
         deskport_saver_configured = saver;
+        deskport_applied_min_qp = deskport::encoderMinQp(saver, constrained);
+        deskport_recovery_idr_qp = false;
         if (saver && !deskport_complete_vt_frames && !deskport_clock.active() && deskport_last_submitted_pts >= 0) {
           deskport_clock.rebase(deskport_last_submitted_pts);
         }
@@ -170,6 +172,7 @@ patch('src/video.cpp', '      if (smart && congestion->pop(0ms)) policy.loss(now
         }
         if (deskport_live) {
           deskport::appliedSaver = saver ? 1 : 0;
+          deskport::appliedGame = (!saver && deskport::liveGame.load() == 1) ? 1 : 0;
           deskport::appliedCeilingPermille = deskport_permille;
         }
       }''')
@@ -236,7 +239,7 @@ patch('src/stream.cpp', '''        size_t ratecontrol_packets_in_1ms = std::giga
           session->deskport_remote.store(remote ? 1 : 0, std::memory_order_relaxed);
           BOOST_LOG(info) << "DeskPort network path: " << (remote ? "remote" : "local");
         }
-        const bool deskport_remote_paced = session->config.monitor.deskport_smart &&
+        const bool deskport_remote_paced = (session->config.monitor.deskport_smart || session->config.monitor.deskport_game) &&
             session->deskport_remote.load(std::memory_order_relaxed) == 1;
         if (deskport_remote_paced) {
           if (auto kbps = session->mail->event<int>("deskport_rate_kbps")->pop(0ms)) session->deskport_pace_kbps = *kbps;
@@ -271,11 +274,13 @@ patch('src/stream.cpp', '''        send_batch_size = std::min<size_t>(64, send_b
 patch('src/rtsp.h', '''    bool deskport_smart = true;''', '''    bool deskport_smart = true;
     bool deskport_saver = false;''')
 patch('src/video.h', '''    bool deskport_smart = true;''', '''    bool deskport_smart = true;
-    bool deskport_saver = false;''')
+    bool deskport_saver = false;
+    bool deskport_game = false;''')
 patch('src/nvhttp.cpp', '''    launch_session->deskport_smart = get_arg(args, "deskportSmart", "1") == "1";''', '''    launch_session->deskport_smart = get_arg(args, "deskportSmart", "1") == "1";
     launch_session->deskport_saver = get_arg(args, "deskportSaver", "0") == "1";''')
 patch('src/rtsp.cpp', '''    config.monitor.deskport_smart = session.deskport_smart;''', '''    config.monitor.deskport_smart = session.deskport_smart;
-    config.monitor.deskport_saver = session.deskport_saver;''')
+    config.monitor.deskport_saver = session.deskport_saver;
+    config.monitor.deskport_game = session.deskport_game;''')
 # An unchanged picture is refreshed every 5 s instead of every second while
 # saving data; a lost final frame is then noticed up to 5 s later.
 patch('src/video.cpp', '''        max_frametime = std::chrono::duration<double, std::milli>(1000.0 / fps);''', '''        max_frametime = std::chrono::duration<double, std::milli>(1000.0 / fps);
@@ -296,14 +301,22 @@ patch('src/video.cpp', '''      while (invalidate_ref_frames_events->peek()) {
       // FFmpeg encoders answer reference invalidation with a key frame, so
       // both requests share one gate; true invalidation encoders are untouched.
       const bool deskport_idr_only = dynamic_cast<avcodec_encode_session_t *>(session.get()) != nullptr;
+      bool deskport_invalidation_wake = false;
       while (invalidate_ref_frames_events->peek()) {
         if (auto frames = invalidate_ref_frames_events->pop(0ms)) {
           if (!deskport_idr_only || deskport_key_gate.allow(deskport_key_ms, deskport_last_rtt)) {
             session->invalidate_ref_frames(frames->first, frames->second);
             // FFmpeg answers invalidation with an IDR too. With data saver,
             // bypass the idle wait and refine as for an explicit request;
-            // otherwise keep the original single encoder-driven IDR.
-            if (deskport_idr_only && deskport::liveSaver.load() == 1) requested_idr_frame = true;
+            // outside data saver, wake immediately without calling
+            // request_idr_frame() a second time or starting saver refinement.
+            if (deskport_idr_only) {
+              if (deskport::liveSaver.load() == 1) requested_idr_frame = true;
+              else {
+                deskport_invalidation_wake = true;
+                deskport_last_change_ms = deskport_key_ms;
+              }
+            }
           }
         }
       }
@@ -337,6 +350,7 @@ patch('src/video.cpp', '''    std::int64_t deskport_last_change_ms = -1;''', '''
       if (deskport_live) {
         deskport_applied_rate.applied(start, false, saver);
         deskport::appliedSaver = saver ? 1 : 0;
+        deskport::appliedGame = (!saver && deskport::liveGame.load() == 1) ? 1 : 0;
         mail->event<int>("deskport_rate_kbps")->raise(start);
         mail->event<int>("deskport_rate_constrained")->raise(0);
         BOOST_LOG(info) << "DeskPort live rate: target_kbps=" << start << ", rtt_ms=0"
@@ -350,11 +364,13 @@ patch('src/video.cpp', '''    std::int64_t deskport_last_change_ms = -1;''', '''
     std::uint64_t deskport_coalesced_logged = 0;
     std::int64_t deskport_coalesced_log_ms = 0;''')
 
-# Live ceiling: the launch request may carry one, and the stream records the
-# bitrate the viewer requested so later ceilings scale the encoder target.
+# Live ceiling and game mode: the launch request may carry them, and the stream
+# records the bitrate the viewer requested so later ceilings scale the target.
 patch('src/rtsp.h', '''    bool deskport_saver = false;''', '''    bool deskport_saver = false;
+    bool deskport_game = false;
     int deskport_rate_cap = 0;''')
 patch('src/nvhttp.cpp', '''    launch_session->deskport_saver = get_arg(args, "deskportSaver", "0") == "1";''', '''    launch_session->deskport_saver = get_arg(args, "deskportSaver", "0") == "1";
+    launch_session->deskport_game = get_arg(args, "deskportGame", "0") == "1";
     launch_session->deskport_rate_cap = std::max(0, std::atoi(get_arg(args, "deskportRateCap", "0").c_str()));''')
 patch('src/rtsp.cpp', '''#include "rtsp.h"''', '''#include "rtsp.h"
 #include "deskport/common/ratecontrol.h"''')
@@ -362,6 +378,7 @@ patch('src/rtsp.cpp', '''      BOOST_LOG(debug) << "Client configured bitrate is
       deskport::liveEncoder = 0;
       deskport::appliedCeilingPermille = -1;
       deskport::appliedSaver = -1;
+      deskport::appliedGame = -1;
       deskport::requestedKbps = (int) configuredBitrateKbps;
       deskport::liveCeilingPermille = deskport::ceilingPermille(session.deskport_rate_cap, configuredBitrateKbps);''')
 

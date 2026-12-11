@@ -1830,6 +1830,30 @@
             <source>Failed</source>
             <translation>Mislukt</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Streamingmodus</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standaard</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Spel</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Adaptieve kwaliteit en vloeiende frametiming</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Continue framerate en laagste invoervertraging</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x bureaublad, ≤8 fps, geluid gedempt</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3699,6 +3723,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Bevestig tekst met de invoermethode van deze computer. Kandidaten blijven linksboven; de externe tekstcursor is niet beschikbaar. Schakel uit voor externe invoer of games. Verbind opnieuw om toe te passen.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Automatisch stelt de bandbreedte in op basis van de resolutie en past zich aan het netwerk aan. 30 fps · 5 Mbps begrenst dit apparaat handmatig. De kiezer voor streamingmodus in de bovenbalk geldt voor elk apparaat.</translation>
         </message>
     </context>
     <context>

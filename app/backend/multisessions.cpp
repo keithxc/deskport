@@ -514,8 +514,12 @@ void MultiSessions::stopSession(Entry* entry, const QString& error) {
     emit changed();
 }
 void MultiSessions::reconnect(QString id) { auto entry=m_Entries.value(id.toLower()); if (entry) send(entry,{{"command","reconnect"}}); }
-// Each live session applies data saver itself: live on hosts that accept a
-// bitrate ceiling, otherwise by reconnecting with its saved profile.
+// Each live session applies the global streaming mode itself: live on hosts
+// that accept a bitrate ceiling without launch-time media changes, otherwise
+// by reconnecting with its saved profile.
+void MultiSessions::setStreamingModeAll(int mode) {
+    for (auto entry : m_Entries) if (entry->state == "connected") send(entry, {{"command","streamingmode"},{"mode",mode}});
+}
 void MultiSessions::setDataSaverAll(bool on) {
     for (auto entry : m_Entries) if (entry->state == "connected") send(entry, {{"command","datasaver"},{"on",on}});
 }

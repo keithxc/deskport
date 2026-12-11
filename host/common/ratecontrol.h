@@ -7,6 +7,11 @@
 #include <cstdint>
 
 namespace deskport {
+// Non-saver recovery IDR frames (frame_nr > 1) use a one-frame QP floor on
+// VideoToolbox so a mid-stream keyframe fits inside a single FEC block instead
+// of bursting 335-413 KB into a Wi-Fi or overlay queue. The next P-frame
+// restores the normal floor immediately.
+constexpr int kRecoveryIdrMinQp = 28;
 // Saver avoids spending its small budget on near-lossless frames/backgrounds
 // before the next application switch. Congestion retains the existing stronger
 // quantization; the qualified native adapter applies these values.
@@ -77,9 +82,15 @@ public:
         for (std::size_t i = 0; i < mins.size(); ++i)
             if (nowMs / 5000 - bucketTime[i] >= std::int64_t(mins.size())) mins[i] = -1;
         const int base = baselineMs();
-        const bool queued = base >= 0 && rttMs > base + std::max(30, base / 4);
+        // Low-RTT home LAN/overlay links can see brief Wi-Fi scan jitter while
+        // the stream is idle or lightly loaded; require slightly more headroom
+        // and three consecutive samples before cutting an underused high target.
+        const bool lowRttUnderused = base >= 0 && base <= 10 && sentKbps >= 0 && sentKbps * 2 < target;
+        const int headroom = lowRttUnderused ? 45 : std::max(30, base / 4);
+        const int needed = lowRttUnderused ? 3 : 2;
+        const bool queued = base >= 0 && rttMs > base + headroom;
         delayed = queued ? delayed + 1 : 0;
-        if (delayed >= 2) congested(nowMs, rttMs);
+        if (delayed >= needed) congested(nowMs, rttMs);
     }
     void loss(std::int64_t nowMs) { congested(nowMs, -1); }
     // Measured video send rate. When it is far below the target, a delay spike
@@ -147,7 +158,8 @@ struct RateMemory {
 class KeyframeGate {
 public:
     bool allow(std::int64_t nowMs, int rttMs) {
-        const std::int64_t window = std::clamp<std::int64_t>(std::int64_t(rttMs) * 2, 250, 1000);
+        const std::int64_t floorMs = (rttMs > 0 && rttMs <= 15) ? 100 : 250;
+        const std::int64_t window = std::clamp<std::int64_t>(std::int64_t(rttMs) * 2, floorMs, 1000);
         if (last >= 0 && nowMs - last < window) { ++coalesced; return false; }
         last = nowMs;
         return true;
@@ -167,8 +179,10 @@ inline std::atomic<int> liveEncoder {-1};
 // must not acknowledge a queued request using the previous capability alone.
 inline std::atomic<int> appliedCeilingPermille {-1};
 inline std::atomic<int> appliedSaver {-1};
-// Viewer's data saver state: from the launch request, then from video-rate.
+inline std::atomic<int> appliedGame {-1};
+// Viewer's data saver and game mode state: from the launch request, then video-rate.
 inline std::atomic<int> liveSaver {0};
+inline std::atomic<int> liveGame {0};
 
 // Data saver FEC: one parity shard per block instead of the viewer's minimum
 // (two) while no block has been unrecoverable for kSaverCleanMs. A small frame
@@ -185,15 +199,15 @@ inline int applyPermille(int kbps, int permille) {
     return permille > 0 ? std::max(1, int((long long)kbps * permille / 1000)) : kbps;
 }
 
-// Packets per millisecond for the inherited pacer. Remote sessions pace at four
-// times the live target (at least 20 Mbps, or 8 Mbps in congested/high-RTT data
-// saver so a scene switch does not burst-flood a mobile hotspot queue). On a clean
-// low-RTT remote/overlay path, data saver uses a 32 Mbps floor so scene switches
-// do not sit in the sender pacer for tens of milliseconds.
+// Packets per millisecond for the inherited pacer. Remote/overlay sessions pace
+// at four times the live target, capped at 80 Mbps so large keyframes do not
+// burst at 190-320 Mbps into Wi-Fi AP or overlay interface queues.
 inline std::size_t remotePacketsPerMs(int targetKbps, std::size_t blockSize, bool saver = false, bool saverThrottle = true) {
+    constexpr std::int64_t kMaxPacingKbps = 80000;
     const std::int64_t floorKbps = saver ? (saverThrottle ? 8000 : 32000) : 20000;
     const std::int64_t multiplier = (saver && saverThrottle) ? 3 : 4;
-    const std::int64_t kbps = std::max<std::int64_t>(floorKbps, std::int64_t(targetKbps) * multiplier);
+    const std::int64_t kbps = std::min<std::int64_t>(
+        kMaxPacingKbps, std::max<std::int64_t>(floorKbps, std::int64_t(targetKbps) * multiplier));
     const std::int64_t bytesPerMs = kbps / 8;
     return std::max<std::size_t>(1, (bytesPerMs + blockSize / 2) / std::max<std::size_t>(1, blockSize));
 }

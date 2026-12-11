@@ -22,12 +22,13 @@ def patch(name, old, new):
 
 # Launch state; a later video-rate command may change it.
 patch('src/rtsp.cpp', '''      deskport::liveCeilingPermille = deskport::ceilingPermille(session.deskport_rate_cap, configuredBitrateKbps);''', '''      deskport::liveCeilingPermille = deskport::ceilingPermille(session.deskport_rate_cap, configuredBitrateKbps);
-      deskport::liveSaver = session.deskport_saver ? 1 : 0;''')
+      deskport::liveSaver = session.deskport_saver ? 1 : 0;
+      deskport::liveGame = (session.deskport_game && !session.deskport_saver) ? 1 : 0;''')
 
 # Asynchronous encoder (VideoToolbox and other FFmpeg encoders).
-# Saver is an explicit session policy even when automatic streaming is disabled.
-# A manual-mode toggle reconnects so disabling saver restores the original policy.
-patch('src/video.cpp', '''    const bool smart = config.deskport_smart;''', '''    const bool smart = config.deskport_smart || config.deskport_saver;''')
+# Saver and game mode are explicit session policies even when automatic
+# streaming is disabled.
+patch('src/video.cpp', '''    const bool smart = config.deskport_smart;''', '''    const bool smart = config.deskport_smart || config.deskport_saver || config.deskport_game;''')
 
 # A capture lifecycle tick must not broadcast an old picture as new content.
 # Retain one real image for encoders joining an idle shared capture, and release it
@@ -107,14 +108,22 @@ patch('src/video.cpp', '''        if (requested_idr_frame) deskport_last_change_
         }''')
 patch('src/video.cpp', '''      if (smart) {
         if (auto event = activity->pop(0ms)) boost = *event;''', '''      const bool deskport_saving = smart && deskport::liveSaver.load() == 1;
+      const bool deskport_game = smart && !deskport_saving && deskport::liveGame.load() == 1;
       if (smart) {
         if (auto event = activity->pop(0ms)) boost = *event;''')
 patch('src/video.cpp', '''        const int fps = std::max(deskport::activityFrameRate(boost, absolute_ms, policy.frameRate(now_us / 1000)),
-                                 deskport::refineFrameRate(absolute_ms, deskport_last_change_ms, policy.frameRate(now_us / 1000)));''', '''        const int fps = deskport_saving
-            ? deskport::saverFrameRate(absolute_ms, deskport_refinement.active(absolute_ms), boost, policy.frameRate(now_us / 1000))
-            : std::max(deskport::activityFrameRate(boost, absolute_ms, policy.frameRate(now_us / 1000)),
-                       deskport::refineFrameRate(absolute_ms, deskport_last_change_ms, policy.frameRate(now_us / 1000)));''')
-patch('src/video.cpp', '''        if (config.deskport_saver && fps <= 1) max_frametime = std::chrono::duration<double, std::milli>(5000.0);''', '''        if (deskport_saving && fps <= 1) max_frametime = std::chrono::duration<double, std::milli>(double(deskport::kSaverIdleMs));''')
+                                 deskport::refineFrameRate(absolute_ms, deskport_last_change_ms, policy.frameRate(now_us / 1000)));''', '''        const int deskport_ceiling_fps = policy.frameRate(now_us / 1000, deskport_game);
+        const int fps = deskport_saving
+            ? deskport::saverFrameRate(absolute_ms, deskport_refinement.active(absolute_ms), boost, deskport_ceiling_fps)
+            : deskport_game
+            ? deskport_ceiling_fps
+            : std::max(deskport::activityFrameRate(boost, absolute_ms, deskport_ceiling_fps),
+                       deskport::refineFrameRate(absolute_ms, deskport_last_change_ms, deskport_ceiling_fps));''')
+patch('src/video.cpp', '''        if (config.deskport_saver && fps <= 1) max_frametime = std::chrono::duration<double, std::milli>(5000.0);''', '''        if (deskport_saving && fps <= 1) max_frametime = std::chrono::duration<double, std::milli>(double(deskport::kSaverIdleMs));
+        else if (!deskport_saving && fps >= 15) max_frametime = std::chrono::duration<double, std::milli>(1000.0 / fps + 4.0);''')
+patch('src/video.cpp', '''          if (!policy.admit(captured_us, requested_idr_frame)) {
+            const auto ready = smart_start + std::chrono::microseconds(policy.readyUs(captured_us));''', '''          if (!policy.admit(captured_us, requested_idr_frame || deskport_invalidation_wake, deskport_game)) {
+            const auto ready = smart_start + std::chrono::microseconds(policy.readyUs(captured_us, deskport_game));''')
 # Content frames: most images arrive while the loop waits in pop(), so the gate
 # applies after a pop. A denied image is still converted (the encoder input holds
 # the latest picture) and is sent as soon as the gate opens.
@@ -145,12 +154,19 @@ patch('src/video.cpp', '''          if (session->convert(*img)) {
         } else if (deskport_saving && !deskport_saver_pending && deskport_fast_refine &&
                    std::chrono::steady_clock::now() - last_encoded >= std::chrono::milliseconds(deskport::kSaverFastRefineMs)) {
           // One fast-settle sharpen pass after content stops changing.
+        } else if (deskport_invalidation_wake) {
+          // Non-saver reference invalidation already queued an encoder IDR;
+          // encode immediately rather than waiting for the idle timer.
         } else if (smart && !requested_idr_frame''')
 
 # Synchronous encoder (VAAPI and other shared-capture encoders).
-patch('src/video.cpp', '''          if (ctx->config.deskport_smart) {''', '''          if (ctx->config.deskport_smart || deskport::liveSaver.load() == 1) {''')
+patch('src/video.cpp', '''          if (ctx->config.deskport_smart) {''', '''          if (ctx->config.deskport_smart || ctx->config.deskport_game || deskport::liveSaver.load() == 1 || deskport::liveGame.load() == 1) {''')
 patch('src/video.cpp', '''            const int floor = cadence.floor(now_us);''', '''            cadence.saver = deskport::liveSaver.load() == 1;
+            cadence.game = !cadence.saver && (deskport::liveGame.load() == 1 || ctx->config.deskport_game);
             const int floor = cadence.floor(now_us);''')
+patch('src/video.cpp', '''            const int ceiling = cadence.policy.frameRate(now_us / 1000);''', '''            const int ceiling = cadence.policy.frameRate(now_us / 1000, cadence.game && !cadence.saver);''')
+patch('src/video.cpp', '''          if (deskport::pipewireControlTicks && !ctx->config.deskport_smart && deskport::liveSaver.load() != 1 &&''', '''          if (deskport::pipewireControlTicks && !ctx->config.deskport_smart && !ctx->config.deskport_game && deskport::liveSaver.load() != 1 && deskport::liveGame.load() != 1 &&''')
+patch('src/video.cpp', '''            const auto ready_us = ctx->config.deskport_smart || deskport::liveSaver.load() == 1''', '''            const auto ready_us = ctx->config.deskport_smart || ctx->config.deskport_game || deskport::liveSaver.load() == 1 || deskport::liveGame.load() == 1''')
 patch('src/video.cpp', '''          if (encode(ctx->frame_nr++, *pos->session, ctx->packets, ctx->channel_data, frame_timestamp)) {
             BOOST_LOG(error) << "Could not encode video packet"sv;
             ctx->shutdown_event->raise(true);
@@ -184,6 +200,7 @@ patch('src/stream.cpp', '''        const bool deskport_saver_throttle = session-
 # overlay already owns the event-driven wait and its stable pause anchors.
 patch('src/video.cpp', '''        auto deadline = last_encoded + std::chrono::duration_cast<std::chrono::steady_clock::duration>(max_frametime);
 ''', '''        auto deadline = last_encoded + std::chrono::duration_cast<std::chrono::steady_clock::duration>(max_frametime);
+        if (deskport_invalidation_wake) deadline = last_encoded;
         if (deskport_saving && deskport_saver_pending) {
           const auto pending_us = std::chrono::duration_cast<std::chrono::microseconds>(
               std::chrono::steady_clock::now() - smart_start).count();
@@ -196,3 +213,19 @@ patch('src/video.cpp', '''        auto deadline = last_encoded + std::chrono::du
           deadline = std::min(deadline, last_encoded + std::chrono::milliseconds(deskport::kSaverFastRefineMs));
         }
 ''')
+
+# Keep Linux RADV Vulkan bounded VBR enabled in game mode too, and disable
+# PipeWire redundant-frame suppression while game mode requests continuous fps.
+if 'deskport::rateControl(config.deskport_smart,' in (root / 'src/video.cpp').read_text():
+    patch('src/video.cpp', 'deskport::rateControl(config.deskport_smart,',
+          'deskport::rateControl(config.deskport_smart || config.deskport_game,')
+pipewire_path = root / 'src/platform/linux/pipewire.cpp'
+if pipewire_path.is_file() and 'deskport_smart = config.deskport_smart || config.deskport_saver;' in pipewire_path.read_text():
+    patch('src/platform/linux/pipewire.cpp', '#include "src/deskport/common/smartstream.h"',
+          '#include "src/deskport/common/smartstream.h"\n#include "src/deskport/common/ratecontrol.h"')
+    patch('src/platform/linux/pipewire.cpp', 'deskport_smart = config.deskport_smart || config.deskport_saver;',
+          'deskport_smart = config.deskport_smart || config.deskport_saver || config.deskport_game;')
+    patch('src/platform/linux/pipewire.cpp', '''      if (deskport_smart && last_seq && img->seq && *img->seq == *last_seq + 1 &&
+          img->pw_damage.has_value() && !*img->pw_damage) {''', '''      const bool deskport_game = deskport::liveGame.load() == 1 && deskport::liveSaver.load() != 1;
+      if (deskport_smart && !deskport_game && last_seq && img->seq && *img->seq == *last_seq + 1 &&
+          img->pw_damage.has_value() && !*img->pw_damage) {''')

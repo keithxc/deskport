@@ -1825,6 +1825,30 @@
             <source>Failed</source>
             <translation>실패</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>스트리밍 모드</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>표준</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>게임</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>적응형 화질 및 부드러운 프레임 페이싱</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>연속 프레임 유지 및 최저 입력 지연</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x 데스크톱, ≤8 fps, 오디오 음소거</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3694,6 +3718,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>이 컴퓨터의 입력기로 텍스트를 확정합니다. 후보 창은 왼쪽 위에 표시되며 원격 커서 위치는 사용할 수 없습니다. 원격 입력기나 게임에서는 끄세요. 다시 연결하면 적용됩니다.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>자동은 해상도에 따라 대역폭을 설정하고 네트워크에 적응합니다. 30 fps · 5 Mbps는 이 기기를 수동으로 제한합니다. 상단 바의 스트리밍 모드 선택은 모든 기기에 적용됩니다.</translation>
         </message>
     </context>
     <context>

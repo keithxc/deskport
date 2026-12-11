@@ -143,18 +143,20 @@ ApplicationWindow {
         }
         return activeStreamPage && activeStreamPage.session ? activeStreamPage.session.hostName : ""
     }
-    // Data saver applies to every device. Live sessions change their bitrate
-    // ceiling in place where the host supports it, otherwise reconnect once.
-    function setDataSaver(on) {
-        if (StreamingPreferences.dataSaver === on) return
-        StreamingPreferences.dataSaver = on
+    // Streaming mode (0 Standard, 1 Game, 2 Data saver) applies to every device.
+    // Live sessions adjust bitrate ceiling in place when compatible, otherwise reconnect once.
+    function setStreamingMode(mode) {
+        var next = (mode === 1 || mode === 2) ? mode : 0
+        if (StreamingPreferences.streamingMode === next) return
+        StreamingPreferences.streamingMode = next
         StreamingPreferences.save()
-        if (typeof sessionManager !== "undefined" && sessionManager.busy) sessionManager.setDataSaverAll(on)
-        else if (activeStreamPage && activeStreamPage.session) activeStreamPage.session.setDataSaver(on)
+        if (typeof sessionManager !== "undefined" && sessionManager.busy) sessionManager.setStreamingModeAll(next)
+        else if (activeStreamPage && activeStreamPage.session) activeStreamPage.session.setStreamingMode(next)
     }
+    function setDataSaver(on) { setStreamingMode(on ? 2 : 0) }
     Connections {
         target: typeof trafficBudget !== "undefined" ? trafficBudget : null
-        function onExceeded() { window.setDataSaver(true) }
+        function onExceeded() { window.setStreamingMode(2) }
     }
     function showDevices() {
         if (typeof sessionManager !== "undefined") sessionManager.showDevices()

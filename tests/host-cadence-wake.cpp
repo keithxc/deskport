@@ -33,7 +33,7 @@ struct EncoderWait {
     std::shared_ptr<deskport::CadenceWake> deskport_wake = std::make_shared<deskport::CadenceWake>();
     Clock::time_point smart_start = Clock::now(), last_encoded = smart_start;
     std::chrono::duration<double, std::milli> max_frametime {5000};
-    bool deskport_saving = true, deskport_saver_pending = false, deskport_fast_refine = false;
+    bool deskport_saving = true, deskport_saver_pending = false, deskport_fast_refine = false, deskport_invalidation_wake = false;
     int frame_nr = 2;
     deskport::SaverGate deskport_saver_gate;
     deskport::ActivityBoost boost;

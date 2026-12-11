@@ -78,8 +78,8 @@ for archive in ('sunshine-nix.tar.gz', 'sunshine.tar.gz'):
         compact_wire = video.index('av_packet->pts -= session.deskport_pts_shift;')
         assert native_key < restore_identity < compact_wire
         assert video.index('av_packet->pts = *identity;', restore_identity) < compact_wire
-        assert 'const bool smart = config.deskport_smart || config.deskport_saver;' in video
-        assert 'if (ctx->config.deskport_smart || deskport::liveSaver.load() == 1)' in video
+        assert 'const bool smart = config.deskport_smart || config.deskport_saver || config.deskport_game;' in video
+        assert 'if (ctx->config.deskport_smart || ctx->config.deskport_game || deskport::liveSaver.load() == 1 || deskport::liveGame.load() == 1)' in video
         assert 'deskport_cadence.emplace(ctx.config.framerate,' in video
         assert 'pos->deskport_timestamp.reset()' in video
         assert video.count('av_packet->pts -= session.deskport_pts_shift;') == 1
@@ -95,14 +95,18 @@ for archive in ('sunshine-nix.tar.gz', 'sunshine.tar.gz'):
         assert video.count('pos->deskport_cadence->encoded(deskport::encodedBytes(ctx->frame_nr - 1));') == 1
         assert video.count('deskport_key_gate.allow(deskport_key_ms, deskport_last_rtt)') == 2
         assert video.count('if (deskport_saving && fps <= 1)') == 1
+        assert video.count('else if (!deskport_saving && fps >= 15) max_frametime = std::chrono::duration<double, std::milli>(1000.0 / fps + 4.0);') == 1
         assert video.count('deskport::saverFrameRate(absolute_ms, deskport_refinement.active(absolute_ms), boost,') == 1
         assert video.count('deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive)') == 1
         assert video.count('deskport_saver_pending = true;') == 1
         assert video.count('cadence.saver = deskport::liveSaver.load() == 1;') == 1
+        assert video.count('cadence.game = !cadence.saver && (deskport::liveGame.load() == 1 || ctx->config.deskport_game);') == 1
         assert stream.count('deskport::saverMinParity(deskport::liveSaver.load() == 1,') == 1
         assert stream.count('session->deskport_unrecoverable_ms = ') == 1
         assert (target / 'src/rtsp.cpp').read_text().count('deskport::liveSaver = session.deskport_saver') == 1
+        assert (target / 'src/rtsp.cpp').read_text().count('deskport::liveGame = (session.deskport_game && !session.deskport_saver)') == 1
         assert (target / 'src/nvhttp.cpp').read_text().count('get_arg(args, "deskportSaver", "0")') == 1
+        assert (target / 'src/nvhttp.cpp').read_text().count('get_arg(args, "deskportGame", "0")') == 1
         # Check the final source after remote-rate, saver and reapplication;
         # checking every stage also guards against reintroducing polling.
         assert 'sleep_for(2ms)' not in video

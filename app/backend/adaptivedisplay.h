@@ -39,10 +39,10 @@ public:
     void setVideoPaused(bool paused);
     // Hello enables the protocol; a rejected backend stays fixed for this controller.
     bool liveRateSupported();
-    void beginRateStream(int initialKbps, bool saver);
+    void beginRateStream(int initialKbps, bool saver, bool game = false);
     void markRateStreamReady();
-    // saver tells the host that data saver is on (optional field of the contract).
-    void setRateCeiling(int kbps, bool saver);
+    // saver/game tell the host the active streaming mode (optional contract fields).
+    void setRateCeiling(int kbps, bool saver, bool game = false);
     // True once if the host recorded a ceiling but cannot apply it live; the
     // viewer then applies it by reconnecting.
     bool takeRateFallback();
@@ -69,6 +69,6 @@ private:
     bool m_RateSupported = false, m_RateFallback = false, m_RateReady = false;
     quint64 m_RateGeneration = 0;
     int m_RateCeiling = 0;
-    bool m_RateSaver = false;
+    bool m_RateSaver = false, m_RateGame = false;
     bool m_Pending = false, m_Complete = false, m_Result = false, m_Failed = false;
 };

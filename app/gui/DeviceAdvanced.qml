@@ -16,12 +16,12 @@ ColumnLayout {
 
     UiGroup {
         title: qsTr("Picture")
-        footnote: qsTr("Automatic sets the bandwidth from the resolution and adapts to the network. Save data uses 30 fps with a 5 Mbps video limit. The data saver switch in the top bar limits every device.")
+        footnote: qsTr("Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.")
         UiChoiceRow {
             objectName: "devicePictureMode"
             iconSource: "qrc:/res/ui/picture.svg"
             title: qsTr("Picture mode")
-            options: [qsTr("Automatic (recommended)"), qsTr("Clear"), qsTr("Smooth"), qsTr("Save data"), qsTr("Custom")]
+            options: [qsTr("Automatic (recommended)"), qsTr("Clear"), qsTr("Smooth"), qsTr("30 fps · 5 Mbps"), qsTr("Custom")]
             currentIndex: preferences.smartStreaming ? 0 : preferences.fps === 60 && preferences.bitrateKbps === 40000 ? 1 : preferences.fps === 60 && preferences.bitrateKbps === 15000 ? 2 : preferences.fps === 30 && preferences.bitrateKbps === 5000 ? 3 : 4
             onActivated: function(index) {
                 if (index === 4) { preferences.smartStreaming = false; save(); return }

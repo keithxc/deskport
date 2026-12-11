@@ -65,8 +65,9 @@ public:
     void releaseForClientLock();
     void setClientBlocked(bool blocked) { m_ClientBlocked = blocked; }
     Q_INVOKABLE void requestReconnect();
-    // Applies the global data saver live when only its video ceiling changes;
-    // audio capture or smart-cadence changes require launch/resume negotiation.
+    // Applies the global streaming mode (Standard / Game / Data saver) live when
+    // only the video ceiling changes; audio, cadence or pacing changes reconnect.
+    Q_INVOKABLE void setStreamingMode(int mode);
     Q_INVOKABLE void setDataSaver(bool on);
     bool leaveFullscreen();
     // Asks a multi-session shell to present its next connected desktop.
@@ -148,7 +149,7 @@ private:
     // Live ceiling state: negotiated at the full budget with a capped start.
     bool m_LiveRateNegotiated = false;
     int m_AutomaticKbps = 0, m_RateCapKbps = 0;
-    DeskPortStream::SessionMediaSettings m_NegotiatedMediaSettings{true, true};
+    DeskPortStream::SessionMediaSettings m_NegotiatedMediaSettings{true, true, false, true};
     // Whether the host accepted per-session audio/cadence at the last launch.
     bool m_HostSessionSettings = true;
     void setViewerReady(bool ready) { if (m_ViewerReady.exchange(ready) != ready) emit viewerReadyChanged(); }

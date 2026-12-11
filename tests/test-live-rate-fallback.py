@@ -41,7 +41,7 @@ ready = block(adaptive, 'void AdaptiveDisplay::markRateStreamReady(')
 set_rate = block(adaptive, 'void AdaptiveDisplay::setRateCeiling(')
 pending = block(adaptive, '[&] { QMutexLocker lock(&m_Mutex); return m_RateSupported && m_RateReady')
 assert 'if (!m_RateSupported || !m_RateReady || m_RateCeiling <= 0) continue;' in adaptive
-assert 'm_AdaptiveDisplay->beginRateStream(m_RateCapKbps, m_Preferences->dataSaver);' in session
+assert 'm_AdaptiveDisplay->beginRateStream(m_RateCapKbps, m_Preferences->dataSaver, m_Preferences->isGameMode());' in session
 start = session.index('    m_StreamConfig.bitrate = DeskPortStream::sessionBitrate(')
 end = session.index(');', start) + 2
 budget = session[start:end]
@@ -70,25 +70,25 @@ struct Preferences {
 struct Stream { int width = 2560, height = 1440, fps = 60, bitrate = 0; };
 struct AdaptiveDisplay {
     std::mutex m_Mutex;
-    bool m_RateSupported = true, m_RateFallback = false, m_RateReady = false, m_RateSaver = false;
+    bool m_RateSupported = true, m_RateFallback = false, m_RateReady = false, m_RateSaver = false, m_RateGame = false;
     int m_RateCeiling = 0;
     quint64 m_RateGeneration = 0, sentGeneration = 0;
     Wake m_Wake;
     int requests = 0, lastCap = 0;
-    bool lastSaver = false;
+    bool lastSaver = false, lastGame = false;
     bool liveRateSupported();
     bool takeRateFallback();
-    void beginRateStream(int initialKbps, bool saver);
+    void beginRateStream(int initialKbps, bool saver, bool game = false);
     void markRateStreamReady();
-    void setRateCeiling(int kbps, bool saver);
-    bool pending(int rateSent, bool rateSaverSent, quint64 rateGenerationSent) {
+    void setRateCeiling(int kbps, bool saver, bool game = false);
+    bool pending(int rateSent, bool rateSaverSent, bool rateGameSent, quint64 rateGenerationSent) {
         return (''' + pending + r''')();
     }
-    bool pending() { return pending(lastCap, lastSaver, sentGeneration); }
+    bool pending() { return pending(lastCap, lastSaver, lastGame, sentGeneration); }
     void pump() {
         if (!pending()) return;
         QMutexLocker lock(&m_Mutex);
-        ++requests; lastCap = m_RateCeiling; lastSaver = m_RateSaver; sentGeneration = m_RateGeneration;
+        ++requests; lastCap = m_RateCeiling; lastSaver = m_RateSaver; lastGame = m_RateGame; sentGeneration = m_RateGeneration;
     }
     void receive(bool accepted) {
         const Reply reply {accepted};

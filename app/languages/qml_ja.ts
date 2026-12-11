@@ -1833,6 +1833,30 @@
             <source>Failed</source>
             <translation>失敗</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>ストリーミングモード</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>標準</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>ゲーム</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>適応画質と滑らかなフレームペーシング</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>常時フレームレート維持と最小入力遅延</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x デスクトップ、≤8 fps、音声ミュート</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3718,6 +3742,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>このコンピューターのIMEで文字を確定します。候補は左上に表示され、リモートのキャレット位置は使用できません。リモートIMEやゲームではオフにしてください。再接続後に適用されます。</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>「自動」は解像度に応じて帯域を設定し、ネットワークに適応します。「30 fps · 5 Mbps」はこのデバイスを手動制限します。上部バーのストリーミングモード切替はすべてのデバイスに適用されます。</translation>
         </message>
     </context>
     <context>

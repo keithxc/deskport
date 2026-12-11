@@ -1825,6 +1825,30 @@
             <source>Failed</source>
             <translation>མ་བྱུང་བ</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>རྒྱུན་གཏོང་རྣམ་པ།</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>ཚད་ལྡན།</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>རྩེད་མོ།</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>རང་འགུལ་སྤུས་ཚད་དང་འཇམ་པོའི་སྒྲོམ་གཞི།</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>མུ་མཐུད་སྒྲོམ་ཚད་དང་འཇུག་འགོར་ཆུང་ཤོས།</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x ཅོག་ངོས། ≤8 fps སྒྲ་མེད།</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3694,6 +3718,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>རྩིས་འཁོར་འདིའི་ནང་འཇུག་ཐབས་ལམ་གྱིས་ཡི་གེ་གཏན་འཁེལ་བྱེད། འདེམས་ཚིག་གཡོན་སྟེང་དུ་ཡོད། ཐག་རིང་གི་ཡི་གེའི་འོད་རྟགས་གནས་ས་མེད། ཐག་རིང་ནང་འཇུག་གམ་རྩེད་མོར་ཁ་རྒྱག སླར་མཐུད་ནས་སྤྱོད།</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>རང་འགུལ་གྱིས་གསལ་ཚད་ལྟར་དྲ་རྒྱའི་ཁྱབ་ཚད་སྒྲིག་ཅིང་འཚམ་སྒྲིག་བྱེད། 30 fps · 5 Mbps ནི་སྒྲིག་ཆས་འདིར་ཚད་འཛིན་བྱེད། སྟེང་ཐིག་གི་རྒྱུན་གཏོང་རྣམ་པ་འདེམས་ཆས་སྒྲིག་ཆས་ཚང་མར་སྤྱོད།</translation>
         </message>
     </context>
     <context>

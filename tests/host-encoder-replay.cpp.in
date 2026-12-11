@@ -386,7 +386,7 @@ std::mutex deskport_rate_memory_mutex;
 deskport::RateMemory deskport_rate_memory;
 std::int64_t deskport_wall_ms() { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count(); }
 using img_event_t = std::shared_ptr<ImageMailbox>;
-struct config_t { int framerate = replay::fps, bitrate = replay::negotiatedKbps; bool deskport_smart = true, deskport_saver = true; };
+struct config_t { int framerate = replay::fps, bitrate = replay::negotiatedKbps; bool deskport_smart = true, deskport_saver = true, deskport_game = false; };
 inline constexpr int ASYNC_TEARDOWN = 1;
 struct encoder_t { int flags = 0; };
 struct CodecDeleter { void operator()(AVCodecContext* ctx) const { avcodec_free_context(&ctx); } };
@@ -415,6 +415,8 @@ struct avcodec_encode_session_t : encode_session_t {
     int deskport_initial_kbps = 0;
     std::int64_t deskport_previous_limit_bps = 0;
     bool deskport_saver_configured = false;
+    int deskport_applied_min_qp = 0;
+    bool deskport_recovery_idr_qp = false;
     int inject = 0;
     cbs::nal_t sps, vps;
     std::vector<packet_raw_avcodec::replace_t> replacements;

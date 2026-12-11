@@ -1,5 +1,9 @@
 #include "streamingpreferences.h"
 #include "../../shared/deskport-core/include/deskport/protocol.h"
+#ifndef DP_DISABLE_LOCAL_INPUT_ALIASES
+#define DP_DISABLE_LOCAL_INPUT_ALIASES
+#endif
+#include "../../shared/deskport-core/portable/include/deskport/contracts.h"
 #include "utils.h"
 #include "backend/shortcutbinding.h"
 
@@ -70,7 +74,7 @@ namespace {
 bool localSetting(const QString& key) {
     return key == "language" || key.startsWith("ui/") || key == "uidisplaymode" ||
         key == "startwindowed" || key == "mdns" || key == "defaultver" ||
-        key == "datasaver"; // One switch in the top bar applies to every device.
+        key == "datasaver" || key == "streamingMode"; // Global streaming mode applies to every device.
 }
 class DeviceSettings : public QSettings {
 public:
@@ -246,6 +250,13 @@ void StreamingPreferences::reload()
         ShortcutBinding::defaultSequence()).toString()).portable();
     if (globalShortcutSequence.isEmpty()) globalShortcutSequence = ShortcutBinding::defaultSequence();
     dataSaver = settings.value("datasaver", false).toBool();
+    if (settings.contains("streamingMode")) {
+        const int loadedMode = settings.value("streamingMode", SM_STANDARD).toInt();
+        streamingMode = dp_contract_stream_mode_valid(loadedMode) ? loadedMode : SM_STANDARD;
+        dataSaver = (streamingMode == SM_DATA_SAVER);
+    } else {
+        streamingMode = dataSaver ? SM_DATA_SAVER : SM_STANDARD;
+    }
     compactDevices = settings.value("ui/compactDevices", true).toBool();
     showLocalCursor = settings.value("showLocalCursor", true).toBool();
     absoluteTouchMode = settings.value(SER_ABSTOUCHMODE, true).toBool();
@@ -507,6 +518,10 @@ void StreamingPreferences::save()
     settings.setValue("ui/globalShortcutEnabled", globalShortcutEnabled);
     const auto shortcut = ShortcutBinding::parse(globalShortcutSequence).portable();
     settings.setValue("ui/globalShortcutSequence", shortcut.isEmpty() ? ShortcutBinding::defaultSequence() : shortcut);
+    const int normalizedMode = dataSaver ? SM_DATA_SAVER
+        : (dp_contract_stream_mode_valid(streamingMode) && streamingMode != SM_DATA_SAVER ? streamingMode : SM_STANDARD);
+    streamingMode = normalizedMode;
+    settings.setValue("streamingMode", streamingMode);
     settings.setValue("datasaver", dataSaver);
     settings.setValue("ui/compactDevices", compactDevices);
     settings.setValue("showLocalCursor", showLocalCursor);
@@ -536,6 +551,30 @@ void StreamingPreferences::save()
     settings.setValue(SER_CAPTURESYSKEYS, captureSysKeysMode);
     settings.setValue("localTextInput", localTextInput);
     settings.setValue(SER_KEEPAWAKE, keepAwake);
+}
+
+void StreamingPreferences::setDataSaverProperty(bool on)
+{
+    const int nextMode = on ? SM_DATA_SAVER
+        : (streamingMode == SM_DATA_SAVER ? SM_STANDARD : streamingMode);
+    const bool saverFlipped = (dataSaver != on);
+    const bool modeFlipped = (streamingMode != nextMode);
+    dataSaver = on;
+    streamingMode = nextMode;
+    if (saverFlipped) emit dataSaverChanged();
+    if (modeFlipped || saverFlipped) emit streamingModeChanged();
+}
+
+void StreamingPreferences::setStreamingModeProperty(int mode)
+{
+    const int normalized = dp_contract_stream_mode_valid(mode) ? mode : SM_STANDARD;
+    const bool nextSaver = (normalized == SM_DATA_SAVER);
+    const bool saverFlipped = (dataSaver != nextSaver);
+    const bool modeFlipped = (streamingMode != normalized);
+    streamingMode = normalized;
+    dataSaver = nextSaver;
+    if (saverFlipped) emit dataSaverChanged();
+    if (modeFlipped || saverFlipped) emit streamingModeChanged();
 }
 
 int StreamingPreferences::getDefaultBitrate(int width, int height, int fps, bool yuv444)

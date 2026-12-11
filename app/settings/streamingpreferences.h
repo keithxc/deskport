@@ -74,6 +74,14 @@ public:
     };
     Q_ENUM(WindowMode)
 
+    enum StreamingMode
+    {
+        SM_STANDARD = 0,
+        SM_GAME = 1,
+        SM_DATA_SAVER = 2
+    };
+    Q_ENUM(StreamingMode)
+
     enum UIDisplayMode
     {
         UI_WINDOWED,
@@ -157,7 +165,14 @@ public:
     Q_INVOKABLE QString shortcutDisplay(const QString& sequence) const;
     Q_INVOKABLE QVariantList shortcutKeys() const;
     Q_INVOKABLE QVariantMap shortcutParts(const QString& sequence) const;
-    Q_PROPERTY(bool dataSaver MEMBER dataSaver NOTIFY dataSaverChanged)
+    Q_PROPERTY(bool dataSaver READ isDataSaver WRITE setDataSaverProperty NOTIFY dataSaverChanged)
+    Q_PROPERTY(int streamingMode READ getStreamingMode WRITE setStreamingModeProperty NOTIFY streamingModeChanged)
+    Q_PROPERTY(bool gameMode READ isGameMode NOTIFY streamingModeChanged)
+    bool isDataSaver() const { return dataSaver; }
+    void setDataSaverProperty(bool on);
+    int getStreamingMode() const { return dataSaver ? SM_DATA_SAVER : streamingMode; }
+    void setStreamingModeProperty(int mode);
+    bool isGameMode() const { return !dataSaver && streamingMode == SM_GAME; }
     Q_PROPERTY(bool compactDevices MEMBER compactDevices NOTIFY compactDevicesChanged)
     Q_PROPERTY(bool showLocalCursor MEMBER showLocalCursor NOTIFY showLocalCursorChanged)
     Q_PROPERTY(bool absoluteTouchMode MEMBER absoluteTouchMode NOTIFY absoluteTouchModeChanged)
@@ -214,6 +229,7 @@ public:
     bool globalShortcutEnabled;
     QString globalShortcutSequence;
     bool dataSaver;
+    int streamingMode;
     bool compactDevices;
     bool showLocalCursor;
     bool absoluteTouchMode;
@@ -268,6 +284,7 @@ signals:
     void globalShortcutEnabledChanged();
     void globalShortcutSequenceChanged();
     void dataSaverChanged();
+    void streamingModeChanged();
     void compactDevicesChanged();
     void showLocalCursorChanged();
     void absoluteTouchModeChanged();

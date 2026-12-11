@@ -265,8 +265,9 @@ bool Session::initialize()
     m_VideoCallbacks.setup = drSetup;
 
     m_StreamConfig.fps = m_Preferences->fps;
-    m_NegotiatedMediaSettings = DeskPortStream::sessionMediaSettings(
-        m_Preferences->dataSaver, m_Preferences->remoteAudio, m_Preferences->smartStreaming);
+    const int initialMode = DeskPortStream::normalizeStreamingMode(m_Preferences->streamingMode, m_Preferences->dataSaver);
+    m_NegotiatedMediaSettings = DeskPortStream::sessionMediaSettingsForMode(
+        initialMode, m_Preferences->remoteAudio, m_Preferences->smartStreaming, m_Preferences->framePacing);
     m_AutomaticKbps = DeskPortStream::automaticBitrate(m_StreamConfig.width, m_StreamConfig.height,
                                                        m_StreamConfig.fps, m_Preferences->enableYUV444);
     m_LiveRateNegotiated = m_AdaptiveDisplay && m_AdaptiveDisplay->liveRateSupported();
@@ -283,7 +284,7 @@ bool Session::initialize()
         if (cap < m_StreamConfig.bitrate) m_RateCapKbps = cap;
     }
     if (m_AdaptiveDisplay)
-        m_AdaptiveDisplay->beginRateStream(m_RateCapKbps, m_Preferences->dataSaver);
+        m_AdaptiveDisplay->beginRateStream(m_RateCapKbps, m_Preferences->dataSaver, m_Preferences->isGameMode());
 
 #ifndef STEAM_LINK
     // Opt-in to all encryption features if we detect that the platform
@@ -1025,9 +1026,11 @@ bool Session::startConnectionAsync()
                               rtspSessionUrl,
                               m_RecoveryDeadline ? qBound(1, int(m_RecoveryDeadline - QDateTime::currentMSecsSinceEpoch()), ADAPTIVE_RESUME_TIMEOUT_MS) : m_AdaptiveResume ? ADAPTIVE_RESUME_TIMEOUT_MS : 0,
                               m_Preferences->remoteAudio, m_Preferences->remoteInput, m_Preferences->smartStreaming,
-                              m_Preferences->dataSaver, m_RateCapKbps, &m_HostSessionSettings);
-                m_NegotiatedMediaSettings = DeskPortStream::sessionMediaSettings(
-                    m_Preferences->dataSaver, m_Preferences->remoteAudio, m_Preferences->smartStreaming,
+                              m_Preferences->dataSaver, m_RateCapKbps, &m_HostSessionSettings,
+                              m_Preferences->isGameMode());
+                const int launchMode = DeskPortStream::normalizeStreamingMode(m_Preferences->streamingMode, m_Preferences->dataSaver);
+                m_NegotiatedMediaSettings = DeskPortStream::sessionMediaSettingsForMode(
+                    launchMode, m_Preferences->remoteAudio, m_Preferences->smartStreaming, m_Preferences->framePacing,
                     m_HostSessionSettings);
                 break;
             } catch (const GfeHttpResponseException& e) {
@@ -2018,7 +2021,7 @@ void Session::execInternal()
                                    m_Window, m_ActiveVideoFormat, m_ActiveVideoWidth,
                                    m_ActiveVideoHeight, m_ActiveVideoFrameRate,
                                    enableVsync,
-                                   enableVsync && (m_NegotiatedMediaSettings.smartStreaming || m_Preferences->framePacing),
+                                   enableVsync && m_NegotiatedMediaSettings.framePacing,
                                    false,
                                    s_ActiveSession->m_VideoDecoder)) {
                     SDL_AtomicUnlock(&m_DecoderLock);

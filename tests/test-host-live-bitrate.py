@@ -186,13 +186,13 @@ int main() {
 #include <map>
 #include <string>
 #include <thread>
-bool response(int permille, int saver = 0) {
+bool response(int permille, int saver = 0, int game = 0) {
     std::map<std::string, bool> output;
 ''' + api[begin:end] + r'''
     return output["live"];
 }
 int main() {
-    deskport::liveEncoder = 0; deskport::appliedCeilingPermille = 0; deskport::appliedSaver = 0;
+    deskport::liveEncoder = 0; deskport::appliedCeilingPermille = 0; deskport::appliedSaver = 0; deskport::appliedGame = 0;
     assert(!response(250)); // fixed backend / previous stream capability reset
     deskport::liveEncoder = 1;
     std::thread success([] {
@@ -202,6 +202,9 @@ int main() {
     assert(response(250)); success.join();
     assert(!response(250, 1)); // Equal bitrate must still acknowledge saver properties.
     deskport::appliedSaver = 1; assert(response(250, 1));
+    assert(!response(250, 0, 1)); // Equal bitrate must still acknowledge game cadence.
+    deskport::appliedSaver = 0; deskport::appliedGame = 1; assert(response(250, 0, 1));
+    deskport::appliedGame = 0;
     std::thread failure([] {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
         deskport::liveEncoder = 0;

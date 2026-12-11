@@ -142,22 +142,30 @@ Session* Session::continuationSession() {
     return next;
 }
 
-void Session::setDataSaver(bool on) {
-    if (m_Preferences->dataSaver == on) return;
-    m_Preferences->dataSaver = on;
-    const auto settings = DeskPortStream::sessionMediaSettings(
-        on, m_Preferences->remoteAudio, m_Preferences->smartStreaming, m_HostSessionSettings);
+void Session::setStreamingMode(int mode) {
+    const int normalized = DeskPortStream::normalizeStreamingMode(mode);
+    const bool on = normalized == DP_STREAM_MODE_DATA_SAVER;
+    const bool game = normalized == DP_STREAM_MODE_GAME;
+    if (m_Preferences->getStreamingMode() == normalized) return;
+    m_Preferences->setStreamingModeProperty(normalized);
+    const auto settings = DeskPortStream::sessionMediaSettingsForMode(
+        normalized, m_Preferences->remoteAudio, m_Preferences->smartStreaming, m_Preferences->framePacing,
+        m_HostSessionSettings);
     const bool liveRateSupported = m_LiveRateNegotiated && m_AdaptiveDisplay && m_AdaptiveDisplay->liveRateSupported();
-    if (DeskPortStream::dataSaverNeedsReconnect(m_NegotiatedMediaSettings, settings, liveRateSupported)) {
-        // The current host cannot pause/resume audio or change smart cadence
-        // through video-rate. Older hosts also require a new bitrate negotiation.
+    if (DeskPortStream::modeNeedsReconnect(m_NegotiatedMediaSettings, settings, liveRateSupported)) {
+        // Audio, cadence, pacing, or legacy host changes require a clean
+        // launch/resume negotiation.
         requestReconnect();
         return;
     }
     const int cap = std::min(m_StreamConfig.bitrate, DeskPortStream::dataSaverBitrate(m_StreamConfig.width, m_StreamConfig.height));
     m_RateCapKbps = on && cap < m_StreamConfig.bitrate ? cap : 0;
     // Lifting the ceiling sends the negotiated bitrate, which removes it.
-    m_AdaptiveDisplay->setRateCeiling(m_RateCapKbps ? m_RateCapKbps : m_StreamConfig.bitrate, on);
+    m_AdaptiveDisplay->setRateCeiling(m_RateCapKbps ? m_RateCapKbps : m_StreamConfig.bitrate, on, game);
+}
+
+void Session::setDataSaver(bool on) {
+    setStreamingMode(on ? DP_STREAM_MODE_DATA_SAVER : DP_STREAM_MODE_STANDARD);
 }
 
 void Session::requestReconnect() {

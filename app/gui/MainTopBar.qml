@@ -1,5 +1,6 @@
 import QtQuick 2.9
-import QtQuick.Controls 2.2
+import QtQuick.Controls 2.5
+import QtQuick.Controls.impl 2.12
 import QtQuick.Layouts 1.3
 import QtQuick.Window 2.2
 
@@ -129,24 +130,67 @@ Rectangle {
                 }
             }
         }
-        // One office data saver switch for every device. Launch-time media
-        // changes reconnect; compatible video-only changes apply live.
+        // Global three-mode streaming selector (Standard / Game / Data saver)
+        // for every device. Compatible video-only changes apply live; audio,
+        // cadence or frame-pacing changes reconnect once cleanly.
         ToolButton {
-            objectName: "dataSaverButton"
-            Layout.preferredWidth: 34; Layout.preferredHeight: 32
-            checkable: true; checked: StreamingPreferences.dataSaver === true
-            icon.source: "qrc:/res/data-saver.svg"
-            icon.color: checked ? ui.accent : ui.muted
-            icon.width: 18; icon.height: 18
+            id: streamingModeButton
+            objectName: "streamingModeButton"
+            readonly property int currentMode: StreamingPreferences.streamingMode === 1 ? 1
+                : (StreamingPreferences.streamingMode === 2 || StreamingPreferences.dataSaver === true) ? 2 : 0
+            readonly property string modeLabel: currentMode === 1 ? qsTranslate("main", "Game")
+                : currentMode === 2 ? qsTranslate("main", "Data saver") : qsTranslate("main", "Standard")
+            readonly property string modeIcon: currentMode === 1 ? "qrc:/res/game-mode.svg"
+                : currentMode === 2 ? "qrc:/res/data-saver.svg" : "qrc:/res/ui/screen.svg"
+            readonly property bool modeHighlighted: currentMode !== 0
+            Layout.preferredHeight: 32
+            implicitWidth: topBar.compact ? 34 : (modeRow.implicitWidth + 18)
+            leftPadding: topBar.compact ? 0 : 9; rightPadding: topBar.compact ? 0 : 9
             background: Rectangle {
-                radius: 8; implicitWidth: 32; implicitHeight: 30
-                color: parent.checked ? Qt.rgba(ui.accent.r, ui.accent.g, ui.accent.b, 0.16)
-                    : parent.hovered ? Qt.rgba(ui.text.r, ui.text.g, ui.text.b, 0.06) : "transparent"
+                radius: 8; implicitWidth: 34; implicitHeight: 30
+                color: streamingModeButton.modeHighlighted
+                    ? Qt.rgba(ui.accent.r, ui.accent.g, ui.accent.b, streamingModeButton.hovered ? 0.22 : 0.16)
+                    : streamingModeButton.hovered ? Qt.rgba(ui.text.r, ui.text.g, ui.text.b, 0.06) : "transparent"
             }
-            Accessible.name: qsTranslate("main", "Data saver")
+            contentItem: Item {
+                implicitWidth: modeRow.implicitWidth
+                implicitHeight: modeRow.implicitHeight
+                Row {
+                    id: modeRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    IconImage {
+                        source: streamingModeButton.modeIcon
+                        color: streamingModeButton.modeHighlighted ? ui.accent : ui.muted
+                        sourceSize.width: 18; sourceSize.height: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        visible: !topBar.compact
+                        text: streamingModeButton.modeLabel
+                        color: streamingModeButton.modeHighlighted ? ui.accent : ui.text
+                        font.pixelSize: ui.small
+                        font.weight: streamingModeButton.modeHighlighted ? Font.DemiBold : Font.Normal
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+            Accessible.name: qsTranslate("main", "Streaming mode") + " · " + modeLabel
             ToolTip.visible: hovered
-            ToolTip.text: qsTranslate("main", "Data saver") + (checked ? " · 1x · ≤8 fps" : "")
-            onToggled: window.setDataSaver(checked)
+            ToolTip.text: qsTranslate("main", "Streaming mode") + ": " + modeLabel
+            onClicked: streamingModePanel.open()
+            UiOptionPanel {
+                id: streamingModePanel
+                objectName: "streamingModePanel"
+                title: qsTranslate("main", "Streaming mode")
+                currentIndex: streamingModeButton.currentMode
+                model: [
+                    { label: qsTranslate("main", "Standard"), detail: qsTranslate("main", "Adaptive quality and smooth frame pacing") },
+                    { label: qsTranslate("main", "Game"), detail: qsTranslate("main", "Continuous frame rate and lowest input latency") },
+                    { label: qsTranslate("main", "Data saver"), detail: qsTranslate("main", "1x desktop, ≤8 fps, audio muted") }
+                ]
+                onChosen: function(index) { window.setStreamingMode(index) }
+            }
         }
         UiButton {
             id: memorySummary; objectName: "memorySummary"

@@ -1825,6 +1825,30 @@
             <source>Failed</source>
             <translation>gagal</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Mod penstriman</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standard</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Permainan</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Kualiti adaptif dan rentak bingkai lancar</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Kadar bingkai berterusan dan kependaman input terendah</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>Desktop 1x, ≤8 fps, audio dibisukan</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3694,6 +3718,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Sahkan teks dengan kaedah input komputer ini. Calon kekal di kiri atas; kursor teks jauh tidak tersedia. Matikan untuk input jauh atau permainan. Sambung semula untuk menggunakan tetapan.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Automatik menetapkan lebar jalur daripada resolusi dan menyesuaikan diri dengan rangkaian. 30 fps · 5 Mbps mengehadkan peranti itu secara manual. Pemilih mod penstriman di bar atas terpakai pada semua peranti.</translation>
         </message>
     </context>
     <context>

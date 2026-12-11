@@ -1830,6 +1830,30 @@
             <source>Failed</source>
             <translation>Niepowodzenie</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Tryb strumieniowania</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standardowy</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Gra</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Adaptacyjna jakość i płynne taktowanie klatek</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Stała płynność klatek i najniższe opóźnienie wejścia</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>Pulpit 1x, ≤8 fps, dźwięk wyciszony</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3699,6 +3723,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Wpisuj i zatwierdzaj tekst za pomocą IME tego komputera. Propozycje są wyświetlane w lewym górnym rogu, ponieważ pozycja zdalnego kursora tekstowego jest niedostępna. Wyłącz tę opcję, aby korzystać ze zdalnego IME lub grać. Połącz się ponownie, aby zastosować zmianę.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Tryb automatyczny dobiera przepustowość do rozdzielczości i dostosowuje się do sieci. 30 fps · 5 Mbps ręcznie ogranicza to urządzenie. Wybór trybu strumieniowania na górnym pasku dotyczy wszystkich urządzeń.</translation>
         </message>
     </context>
     <context>

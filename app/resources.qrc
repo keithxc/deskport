@@ -100,6 +100,7 @@
         <file>res/edit-square.svg</file>
         <file>res/refresh.svg</file>
         <file>res/data-saver.svg</file>
+        <file>res/game-mode.svg</file>
         <file>res/fullscreen-exit.svg</file>
         <file>res/devices-grid.svg</file>
         <file>res/share-screen.svg</file>

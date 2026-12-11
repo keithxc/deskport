@@ -248,14 +248,24 @@ void UiPages::navigationAndDeviceIdentity() {
         QVERIFY(std::abs(refresh->property("rotation").toReal()) > 1.0);
         QVERIFY(findVisual(window->contentItem(),"settingsButton"));
         QVERIFY(findVisual(window->contentItem(),"sharingButton")); QVERIFY(findVisual(window->contentItem(),"trafficSummary"));
-        // The data saver switch is one icon beside the traffic chip and starts off.
-        auto saver=findVisual(window->contentItem(),"dataSaverButton"); QVERIFY(saver);
+        // The global three-mode streaming selector sits beside the traffic chip and defaults to Standard (0).
+        auto modeButton=findVisual(window->contentItem(),"streamingModeButton"); QVERIFY(modeButton);
         auto traffic=findVisual(window->contentItem(),"trafficSummary");
-        QVERIFY(saver->property("checkable").toBool());
-        QVERIFY(!saver->property("checked").toBool());
-        QVERIFY(saver->width() <= 44);
-        QVERIFY(traffic->mapToScene(QPointF()).x() < saver->mapToScene(QPointF()).x());
-        QVERIFY(saver->mapToScene(QPointF()).x() < arrange->mapToScene(QPointF()).x());
+        QCOMPARE(modeButton->property("currentMode").toInt(), 0);
+        QVERIFY(!modeButton->property("modeHighlighted").toBool());
+        QVERIFY(traffic->mapToScene(QPointF()).x() < modeButton->mapToScene(QPointF()).x());
+        QVERIFY(modeButton->mapToScene(QPointF()).x() < arrange->mapToScene(QPointF()).x());
+        // Selecting Game (1), Data saver (2), and back to Standard (0) updates mode highlight cleanly.
+        auto modePanel=window->findChild<QObject*>("streamingModePanel"); QVERIFY(modePanel);
+        QVERIFY(QMetaObject::invokeMethod(modePanel,"choose",Q_ARG(QVariant,1)));
+        QTRY_COMPARE(modeButton->property("currentMode").toInt(), 1);
+        QVERIFY(modeButton->property("modeHighlighted").toBool());
+        QVERIFY(QMetaObject::invokeMethod(modePanel,"choose",Q_ARG(QVariant,2)));
+        QTRY_COMPARE(modeButton->property("currentMode").toInt(), 2);
+        QVERIFY(modeButton->property("modeHighlighted").toBool());
+        QVERIFY(QMetaObject::invokeMethod(modePanel,"choose",Q_ARG(QVariant,0)));
+        QTRY_COMPARE(modeButton->property("currentMode").toInt(), 0);
+        QVERIFY(!modeButton->property("modeHighlighted").toBool());
         // Daily budget: the chip turns amber at 70% and red at 85% of the limit.
         auto budgetChip = findVisual(window->contentItem(),"trafficBudgetChip"); QVERIFY(budgetChip);
         QVERIFY(!budgetChip->isVisible());
@@ -267,17 +277,17 @@ void UiPages::navigationAndDeviceIdentity() {
         QTRY_VERIFY(budgetChip->property("text").toString().contains("75%"));
         const auto warningColor = budgetChip->property("labelColor").value<QColor>();
         if(!qEnvironmentVariable("DESKPORT_UI_SCREENSHOTS").isEmpty()) {
-            QVERIFY(QMetaObject::invokeMethod(saver,"toggle"));
+            QVERIFY(QMetaObject::invokeMethod(modePanel,"choose",Q_ARG(QVariant,2)));
             QTest::qWait(200);
             QVERIFY(window->grabWindow().save(qEnvironmentVariable("DESKPORT_UI_SCREENSHOTS")+"/topbar-budget.png"));
-            QVERIFY(QMetaObject::invokeMethod(saver,"toggle"));
+            QVERIFY(QMetaObject::invokeMethod(modePanel,"choose",Q_ARG(QVariant,0)));
         }
         budget.account("test-session", 900000000);
         QCOMPARE(budget.level(), 2);
         const auto criticalColor = budgetChip->property("labelColor").value<QColor>();
-        // The budget chip sits between the traffic chip and the data saver switch.
+        // The budget chip sits between the traffic chip and the streaming mode selector.
         QTRY_VERIFY(traffic->mapToScene(QPointF()).x() < budgetChip->mapToScene(QPointF()).x());
-        QTRY_VERIFY(budgetChip->mapToScene(QPointF()).x() < saver->mapToScene(QPointF()).x());
+        QTRY_VERIFY(budgetChip->mapToScene(QPointF()).x() < modeButton->mapToScene(QPointF()).x());
         QVERIFY(normalColor != warningColor && warningColor != criticalColor && normalColor != criticalColor);
         auto budgetSection = window->findChild<QObject*>("trafficBudgetSection");
         QVERIFY(budgetSection);
@@ -314,9 +324,9 @@ void UiPages::navigationAndDeviceIdentity() {
             QCOMPARE(grid->property("rightMargin").toReal(),0.0);
             auto settingsButton=findVisual(window->contentItem(),"settingsButton");
             QVERIFY(settingsButton->mapToScene(QPointF(settingsButton->width(),0)).x() <= width);
-            auto saverButton=findVisual(window->contentItem(),"dataSaverButton");
-            QVERIFY(saverButton->isVisible());
-            QVERIFY(saverButton->mapToScene(QPointF(saverButton->width(),0)).x() <= width);
+            auto streamingModeBtn=findVisual(window->contentItem(),"streamingModeButton");
+            QVERIFY(streamingModeBtn->isVisible());
+            QVERIFY(streamingModeBtn->mapToScene(QPointF(streamingModeBtn->width(),0)).x() <= width);
         }
         // Exercise full rows across fractional widths and every column boundary.
         auto resizeModel=qobject_cast<TestComputers*>(grid->property("model").value<QObject*>());

@@ -115,6 +115,9 @@ public:
     Q_INVOKABLE bool adaptiveRestartPending() const { return next != nullptr; }
     Q_INVOKABLE TestSession* adaptiveContinuation() { auto value = refuseContinuation ? nullptr : next; next = nullptr; return value; }
     Q_INVOKABLE void exec(QQuickWindow* window) { receivedWindow = window; ++executions; if (duringExec) duringExec(); }
+    int lastMode = -1;
+    Q_INVOKABLE void setStreamingMode(int mode) { lastMode = mode; }
+    Q_INVOKABLE void setDataSaver(bool on) { lastMode = on ? 2 : 0; }
 signals:
     void viewerReadyChanged();
     void stageStarting(QString stage);

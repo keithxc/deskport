@@ -61,6 +61,8 @@ struct avcodec_encode_session_t : Base {
     bool deskport_complete_vt_frames = false;
     deskport::vt::FrameClock deskport_clock;
     std::int64_t deskport_last_submitted_pts = -1;
+    int deskport_applied_min_qp = 0;
+    bool deskport_recovery_idr_qp = false;
 __SETTER__
 };
 void capture(std::unique_ptr<Base>& session) {
@@ -71,6 +73,8 @@ int before(avcodec_encode_session_t& session, Call& call, bool key = false) {
     struct Frame { int flags; } value {key ? AV_FRAME_FLAG_KEY : 0};
     auto* frame = &value;
     auto& ctx = session.avcodec_ctx;
+    const auto frame_nr = call.frame_nr;
+    const bool deskport_vt_codec = true;
     const bool deskport_quality_vt = session.deskport_complete_vt_frames;
     const std::int64_t deskport_now_us = call.nowUs >= 0 ? call.nowUs : call.frame_nr * 125000;
 __BEFORE__
@@ -166,6 +170,15 @@ int main() {
     capture(base);
     Call ordinary {11}; assert(before(*ptr, ordinary) == 0 && ctx.min == 0 && ctx.max == 51);
     assert(finish(*ptr, ordinary) == 0);
+    // Non-saver recovery IDR (frame_nr > 1) applies min_qp 28 for one frame,
+    // then restores min_qp 0 on the next P-frame with zero writes afterward.
+    ctx.writes.clear();
+    Call initialKey {1}; assert(before(*ptr, initialKey, true) == 0 && ctx.min == 0 && ctx.writes.empty());
+    Call recoveryKey {12}; assert(before(*ptr, recoveryKey, true) == 0 && ctx.min == 28 && ptr->deskport_recovery_idr_qp);
+    assert((ctx.writes == Writes{{'m', 28}}));
+    Call nextP {13}; assert(before(*ptr, nextP, false) == 0 && ctx.min == 0 && !ptr->deskport_recovery_idr_qp);
+    assert((ctx.writes == Writes{{'m', 28}, {'m', 0}}));
+    Call steadyP {14}; assert(before(*ptr, steadyP, false) == 0 && ctx.min == 0 && ctx.writes.size() == 2);
 
     // Without data saver only the original rate and QP-floor writes occur:
     // no cadence hint and no QP ceiling after the saver-off transition.

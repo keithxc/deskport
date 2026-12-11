@@ -30,6 +30,8 @@ patch('src/video.cpp', '  class avcodec_encode_session_t: public encode_session_
 #ifdef __APPLE__
     deskport::vt::FrameClock deskport_clock;
     std::int64_t deskport_last_submitted_pts = -1;
+    int deskport_applied_min_qp = 0;
+    bool deskport_recovery_idr_qp = false;
 #endif''')
 patch('src/video.cpp', '''    // send the frame to the encoder
     auto ret = avcodec_send_frame(ctx.get(), frame);''', '''#ifdef __APPLE__
@@ -59,6 +61,21 @@ patch('src/video.cpp', '''    // send the frame to the encoder
         BOOST_LOG(info) << "DeskPort live quality: min_qp=" << deskport_qp.minimum
                         << ", max_qp=" << deskport_qp.maximum
                         << ", strict=" << (deskport_qp.maximum < 51 ? "on" : "off");
+      }
+    } else if (deskport_vt_codec) {
+      const bool deskport_recovery_key = frame_nr > 1 && (frame->flags & AV_FRAME_FLAG_KEY);
+      if (deskport_recovery_key && session.deskport_applied_min_qp < deskport::kRecoveryIdrMinQp) {
+        if (auto *deskport_vt = deskport::vt::session(ctx.get())) {
+          if (deskport::vt::applyQualityFloor(deskport_vt, deskport::kRecoveryIdrMinQp)) {
+            session.deskport_recovery_idr_qp = true;
+          }
+        }
+      } else if (!deskport_recovery_key && session.deskport_recovery_idr_qp) {
+        if (auto *deskport_vt = deskport::vt::session(ctx.get())) {
+          if (deskport::vt::applyQualityFloor(deskport_vt, session.deskport_applied_min_qp)) {
+            session.deskport_recovery_idr_qp = false;
+          }
+        }
       }
     }
     if (deskport_timed_vt) {

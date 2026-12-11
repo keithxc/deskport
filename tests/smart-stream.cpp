@@ -81,6 +81,18 @@ int main() {
         assert(legacy.remoteAudio == audio && legacy.smartStreaming == smart);
         assert(legacy == sessionMediaSettings(false, audio, smart, false));
     }
+    // Global three-mode settings (Standard / Game / Data saver).
+    for (bool audio : {false, true}) for (bool smart : {false, true}) for (bool pacing : {false, true}) {
+        const auto stdMedia = sessionMediaSettingsForMode(DP_STREAM_MODE_STANDARD, audio, smart, pacing);
+        assert(stdMedia.remoteAudio == audio && stdMedia.smartStreaming == smart && !stdMedia.gameMode && stdMedia.framePacing == (smart || pacing));
+        const auto gameMedia = sessionMediaSettingsForMode(DP_STREAM_MODE_GAME, audio, smart, pacing);
+        assert(gameMedia.remoteAudio == audio && !gameMedia.smartStreaming && gameMedia.gameMode && !gameMedia.framePacing);
+        const auto saverMedia = sessionMediaSettingsForMode(DP_STREAM_MODE_DATA_SAVER, audio, smart, pacing);
+        assert(!saverMedia.remoteAudio && saverMedia.smartStreaming && !saverMedia.gameMode && saverMedia.framePacing);
+        assert(modeNeedsReconnect(stdMedia, gameMedia, true));
+        assert(modeNeedsReconnect(gameMedia, stdMedia, true));
+        assert(modeNeedsReconnect(gameMedia, saverMedia, true));
+    }
 
     // Remote classification: on-link/private paths keep LAN behavior.
     auto v4 = [](unsigned a, unsigned b, unsigned c, unsigned d) {
@@ -158,6 +170,23 @@ int main() {
     assert(saturated.targetKbps(10500) == 14000); // our own queue: 30%
     saturated.rtt(12500, 300); saturated.rtt(13000, 310);
     assert(saturated.targetKbps(13000) == 9800); // still growing: cut again
+    // Low-RTT home LAN/overlay Wi-Fi scan jitter while underused must not slash
+    // a high bitrate target on two brief 35-45 ms spikes; sustained queueing or
+    // loss still cuts promptly.
+    deskport::BitrateController homeLan(47500, 0);
+    for (int t = 0; t <= 4000; t += 500) homeLan.rtt(t, 2);
+    homeLan.sent(3000);
+    homeLan.rtt(5000, 36); homeLan.rtt(5500, 44); // Wi-Fi scan blip (<= base + 45)
+    assert(homeLan.targetKbps(5500) == 47500);
+    homeLan.rtt(6000, 60); homeLan.rtt(6500, 62); // Only two samples while underused
+    assert(homeLan.targetKbps(6500) == 47500);
+    homeLan.rtt(7000, 64); // Three consecutive samples > base + 45: gentle cut
+    assert(homeLan.targetKbps(7000) == 47500 * 85 / 100);
+    deskport::BitrateController homeLanBusy(47500, 0);
+    for (int t = 0; t <= 4000; t += 500) homeLanBusy.rtt(t, 2);
+    homeLanBusy.sent(35000);
+    homeLanBusy.rtt(5000, 40); homeLanBusy.rtt(5500, 40); // Saturated: immediate 2-sample cut
+    assert(homeLanBusy.targetKbps(5500) == 47500 * 7 / 10);
     // Live viewer ceiling: scales the encoder target from the requested bitrate,
     // never above the negotiated rate; lifting it restores the full range.
     assert(deskport::ceilingPermille(12000, 56000) == 214);
@@ -204,6 +233,10 @@ int main() {
     assert(!gate.allow(1700, 300) && gate.allow(1850, 300)); // 2 x RTT
     assert(!gate.allow(2800, 900) && gate.allow(2850, 900)); // capped at 1 s
     assert(gate.coalesced == 4);
+    // Low-RTT home LAN uses a 100 ms coalescing floor for quicker recovery.
+    deskport::KeyframeGate lanGate;
+    assert(lanGate.allow(1000, 3));
+    assert(!lanGate.allow(1099, 3) && lanGate.allow(1100, 3));
     deskport::RateMemory memory;
     assert(memory.resumeFor(8000, 0) == 0);
     memory.store(8000, 3000, 1000);
@@ -215,6 +248,8 @@ int main() {
     assert(deskport::remotePacketsPerMs(15000, 1040) == 7);         // 4x target
     assert(deskport::remotePacketsPerMs(15000, 1040, true) == 5);   // 3x throttled saver target
     assert(deskport::remotePacketsPerMs(15000, 1040, true, false) == 7); // 4x clean saver target
+    assert(deskport::remotePacketsPerMs(47500, 912) == 11);         // capped at 80 Mbps (not 190 Mbps burst)
+    assert(deskport::remotePacketsPerMs(80000, 912) == 11);         // 80 Mbps ceiling holds
     assert(deskport::remotePacketsPerMs(1, 1 << 20) == 1);
 
     // Scroll pacing: bounded steps, total and direction preserved.
@@ -299,7 +334,27 @@ int main() {
     p.loss(9500);p.loss(11000);assert(p.frameRate(11000)==30);
     int admitted=0;
     for(int n=0;n<600;++n) admitted+=p.admit(12000000LL+n*1000000LL/60);
-    assert(admitted>=299 && admitted<=302);
+    assert(admitted>=299 && admitted<=301);
+    // Even with realistic capture jitter, 30 fps target must not drift upward to 32 fps.
+    deskport::StreamPolicy jittered(60);
+    jittered.loss(8000); jittered.loss(9500); jittered.loss(11000);
+    assert(jittered.frameRate(11000) == 30);
+    int jitterAdmitted = 0;
+    for (int n = 0; n < 300; ++n) {
+        const std::int64_t jitter = (n % 3 == 0) ? 1500 : ((n % 3 == 1) ? -800 : 400);
+        jitterAdmitted += jittered.admit(12000000LL + n * 16667LL + jitter);
+    }
+    assert(jitterAdmitted >= 149 && jitterAdmitted <= 151);
+    // Game mode never halves frame rate on congestion and keeps continuous cadence.
+    assert(jittered.frameRate(11000, true) == 60);
+    assert(jittered.admit(12000500LL, false, true));
+    deskport::FrameCadence gameCadence(60);
+    gameCadence.game = true;
+    gameCadence.policy.loss(8000); gameCadence.policy.loss(9500); gameCadence.policy.loss(11000);
+    assert(gameCadence.floor(12000000) == 60);
+    assert(gameCadence.admit(12000000, false, false));
+    assert(!gameCadence.admit(12010000, false, false));
+    assert(gameCadence.admit(12016667, false, false)); // continuous 60 fps even when static
     // A denied update stays pending until the next slot; no new capture is required.
     assert(!p.admit(21984000));
     assert(p.admit(22000000,true)); // recovery never waits

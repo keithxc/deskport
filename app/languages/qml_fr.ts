@@ -1825,6 +1825,30 @@
             <source>Failed</source>
             <translation>Échec</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Mode de diffusion</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standard</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Jeu</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Qualité adaptative et rythme d’images fluide</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Fréquence d’images continue et latence d’entrée minimale</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>Bureau 1x, ≤8 fps, audio coupé</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3694,6 +3718,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Valide le texte avec la méthode de saisie de cet ordinateur. Les candidats restent en haut à gauche ; le curseur de texte distant est indisponible. Désactivez pour la saisie distante ou les jeux. Reconnectez-vous pour appliquer.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Automatique règle la bande passante selon la résolution et s’adapte au réseau. 30 fps · 5 Mbps limite cet appareil manuellement. Le sélecteur de mode de diffusion de la barre supérieure s’applique à tous les appareils.</translation>
         </message>
     </context>
     <context>

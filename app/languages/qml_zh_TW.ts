@@ -1846,6 +1846,30 @@
             <translation>失敗</translation>
         </message>
         <message>
+            <source>Streaming mode</source>
+            <translation>串流模式</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>標準</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>遊戲</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>自適應畫質與平滑影格率</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>持續滿幀輸出與最低輸入延遲</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>1x 桌面、≤8 fps、靜音省流</translation>
+        </message>
+        <message>
             <source>Disconnected</source>
             <translation>已中斷</translation>
         </message>
@@ -3786,6 +3810,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>使用此電腦的輸入法提交文字。候選視窗固定在左上角，無法取得遠端文字游標。遠端輸入法或遊戲請關閉此選項。重新連線後生效。</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>「自動」會依解析度設定頻寬並隨網路動態調整。「30 fps · 5 Mbps」僅對此裝置手動限速。頂列的串流模式切換適用於所有裝置。</translation>
         </message>
     </context>
     <context>

@@ -1830,6 +1830,30 @@
             <source>Failed</source>
             <translation>Не вдалося</translation>
         </message>
+        <message>
+            <source>Streaming mode</source>
+            <translation>Режим трансляції</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Стандартний</translation>
+        </message>
+        <message>
+            <source>Game</source>
+            <translation>Ігровий</translation>
+        </message>
+        <message>
+            <source>Adaptive quality and smooth frame pacing</source>
+            <translation>Адаптивна якість і плавна зміна кадрів</translation>
+        </message>
+        <message>
+            <source>Continuous frame rate and lowest input latency</source>
+            <translation>Безперервна частота кадрів і мінімальна затримка вводу</translation>
+        </message>
+        <message>
+            <source>1x desktop, ≤8 fps, audio muted</source>
+            <translation>Робочий стіл 1x, ≤8 fps, без звуку</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
@@ -3699,6 +3723,14 @@
         <message>
             <source>Commit text with this computer's IME. Candidates stay at the top left; the remote caret is unavailable. Turn off for remote IME or games. Reconnect to apply.</source>
             <translation>Підтверджуйте текст методом введення цього комп’ютера. Кандидати відображаються вгорі ліворуч; позиція віддаленого текстового курсора недоступна. Вимкніть для віддаленого введення чи ігор. Підключіться знову для застосування.</translation>
+        </message>
+        <message>
+            <source>30 fps · 5 Mbps</source>
+            <translation>30 fps · 5 Mbps</translation>
+        </message>
+        <message>
+            <source>Automatic sets the bandwidth from the resolution and adapts to the network. 30 fps · 5 Mbps caps that device manually. The streaming mode selector in the top bar applies to every device.</source>
+            <translation>Автоматичний режим задає пропускну здатність за роздільністю та адаптується до мережі. 30 fps · 5 Mbps вручну обмежує цей пристрій. Перемикач режиму трансляції на верхній панелі діє для всіх пристроїв.</translation>
         </message>
     </context>
     <context>

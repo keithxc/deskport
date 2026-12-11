@@ -93,9 +93,12 @@ public:
     StreamPolicy policy;
     ActivityBoost boost;
     bool saver = false;
+    bool game = false;
     int floor(std::int64_t nowUs) {
-        const int ceiling = policy.frameRate(nowUs / 1000);
+        const bool continuous = game && !saver;
+        const int ceiling = policy.frameRate(nowUs / 1000, continuous);
         if (saver) return saverFrameRate(nowUs / 1000, refinement.active(nowUs / 1000), boost, ceiling);
+        if (continuous) return ceiling;
         return std::max(activityFrameRate(boost, nowUs / 1000, ceiling),
                         refineFrameRate(nowUs / 1000, lastChange / 1000, ceiling));
     }
@@ -107,13 +110,14 @@ public:
             candidate = nowUs; // the recovery output is not a converged duplicate
         }
         pending = pending || changed;
+        const bool continuous = game && !saver;
         const int fps = floor(nowUs);
         if (recovery || pending) {
             const bool interactive = nowUs / 1000 < boost.untilMs;
-            if (!recovery && (nowUs < policy.readyUs(nowUs) ||
+            if (!recovery && (nowUs < policy.readyUs(nowUs, continuous) ||
                 (saver && nowUs < gate.readyUs(nowUs, interactive)))) return false;
             if (saver && !gate.admit(nowUs, recovery, interactive)) return false;
-            if (!policy.admit(nowUs, recovery)) return false;
+            if (!policy.admit(nowUs, recovery, continuous)) return false;
         } else if (sent && nowUs - lastEncoded < (saver && fps <= 1 ? kSaverIdleMs * 1000 : 1000000 / fps)) {
             return false;
         }
@@ -132,7 +136,8 @@ public:
         candidate = -1;
     }
     std::int64_t readyUs(std::int64_t nowUs) {
-        if (pending) return std::max(policy.readyUs(nowUs),
+        const bool continuous = game && !saver;
+        if (pending) return std::max(policy.readyUs(nowUs, continuous),
             saver ? gate.readyUs(nowUs, nowUs / 1000 < boost.untilMs) : nowUs);
         const int fps = floor(nowUs);
         return sent ? std::max(nowUs, lastEncoded +

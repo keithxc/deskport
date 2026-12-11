@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-01 from desktop base `745c7d40253ef2d8739fdd316b91830fae5f165d` and pinned core
-`93e78be16d84ea291e668a5d0900060c73c55e60`. This source review covers the browser-access and Sharing UI catalog pin update.
+Reviewed 2026-12-11 from desktop base `c756937f0d62325ff214fc2e5d0eebb78ca6c090` and pinned core
+`9d44de083e7a0b27afd02f5f1313cecc9795964a`. This source review covers the streaming-mode contracts, Game mode, LAN anti-stall host fixes, and UI catalog pin update.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix
