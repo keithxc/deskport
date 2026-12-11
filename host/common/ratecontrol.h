@@ -201,13 +201,20 @@ inline int applyPermille(int kbps, int permille) {
 
 // Packets per millisecond for the inherited pacer. Remote/overlay sessions pace
 // at four times the live target, capped at 80 Mbps so large keyframes do not
-// burst at 190-320 Mbps into Wi-Fi AP or overlay interface queues.
-inline std::size_t remotePacketsPerMs(int targetKbps, std::size_t blockSize, bool saver = false, bool saverThrottle = true) {
+// burst into Wi-Fi AP or WAN queues. Clean low-RTT LAN (or direct-LAN overlay
+// with RTT <= 10 ms) uses a 240 Mbps ceiling so 5K frames do not queue 40-60 ms
+// inside the host pacer while still staying well below 800 Mbps microbursts.
+inline std::size_t remotePacketsPerMs(int targetKbps, std::size_t blockSize,
+                                      bool saver = false, bool saverThrottle = true,
+                                      bool lowRttLan = false) {
     constexpr std::int64_t kMaxPacingKbps = 80000;
-    const std::int64_t floorKbps = saver ? (saverThrottle ? 8000 : 32000) : 20000;
-    const std::int64_t multiplier = (saver && saverThrottle) ? 3 : 4;
+    constexpr std::int64_t kLanMaxPacingKbps = 240000;
+    const bool lanFast = lowRttLan && !saver && !saverThrottle;
+    const std::int64_t capKbps = lanFast ? kLanMaxPacingKbps : kMaxPacingKbps;
+    const std::int64_t floorKbps = saver ? (saverThrottle ? 8000 : 32000) : (lanFast ? 40000 : 20000);
+    const std::int64_t multiplier = (saver && saverThrottle) ? 3 : (lanFast ? 6 : 4);
     const std::int64_t kbps = std::min<std::int64_t>(
-        kMaxPacingKbps, std::max<std::int64_t>(floorKbps, std::int64_t(targetKbps) * multiplier));
+        capKbps, std::max<std::int64_t>(floorKbps, std::int64_t(targetKbps) * multiplier));
     const std::int64_t bytesPerMs = kbps / 8;
     return std::max<std::size_t>(1, (bytesPerMs + blockSize / 2) / std::max<std::size_t>(1, blockSize));
 }

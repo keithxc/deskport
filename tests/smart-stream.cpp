@@ -250,6 +250,11 @@ int main() {
     assert(deskport::remotePacketsPerMs(15000, 1040, true, false) == 7); // 4x clean saver target
     assert(deskport::remotePacketsPerMs(47500, 912) == 11);         // capped at 80 Mbps (not 190 Mbps burst)
     assert(deskport::remotePacketsPerMs(80000, 912) == 11);         // 80 Mbps ceiling holds
+    assert(deskport::remotePacketsPerMs(47500, 912, false, false, true) == 33); // 240 Mbps clean low-RTT LAN ceiling
+    assert(deskport::remotePacketsPerMs(80000, 912, false, false, true) == 33); // 240 Mbps LAN ceiling holds
+    assert(deskport::remotePacketsPerMs(3000, 1040, false, false, true) == 5);  // 40 Mbps clean LAN floor
+    assert(deskport::remotePacketsPerMs(47500, 912, false, true, true) == 11);  // congested falls back to 80 Mbps
+    assert(deskport::remotePacketsPerMs(47500, 912, true, false, true) == 11);  // saver keeps 80 Mbps ceiling
     assert(deskport::remotePacketsPerMs(1, 1 << 20) == 1);
 
     // Scroll pacing: bounded steps, total and direction preserved.

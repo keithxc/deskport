@@ -300,11 +300,45 @@ static void pacing(int mode)
     check(pixels == renderer.rendered, "paced synthetic frames released");
 }
 
+static void renderQueueDrainBreaksLatch()
+{
+    Renderer renderer;
+    VIDEO_STATS stats{};
+    std::atomic<int> pixels{0};
+    VideoPresentationCallbacks presentation;
+    presentation.firstFrame = [] {};
+    Pacer pacer(&renderer, &stats, presentation);
+    pacer.m_MaxVideoFps = 60;
+    pacer.m_DisplayFps = 60;
+    pacer.m_RendererAttributes = 0;
+
+    // Simulate 500 ms of a single frame hovering in m_RenderQueue.
+    for (int i = 0; i < 30; ++i) {
+        pacer.m_RenderQueueHistory.enqueue(1);
+    }
+    pacer.m_RenderQueue.enqueue(frame(pixels));
+    pacer.renderFrame(frame(pixels));
+    check(stats.pacerDroppedFrames == 1, "catch-up drains persistent single-frame render backlog");
+    check(pacer.m_RenderQueue.isEmpty(), "render queue empty after catch-up drain");
+    check(!pacer.m_RenderQueueHistory.isEmpty() && pacer.m_RenderQueueHistory.last() == 0,
+          "post-drop empty queue recorded in history");
+
+    // Next borderline frame with 1 queued frame must not stay latched in drop mode.
+    pacer.m_RenderQueue.enqueue(frame(pixels));
+    pacer.renderFrame(frame(pixels));
+    check(stats.pacerDroppedFrames == 1, "single queued frame does not re-drop immediately after catch-up");
+    check(pacer.m_RenderQueue.size() == 1, "lenient drop target restored after drain");
+    AVFrame* leftover = pacer.m_RenderQueue.dequeue();
+    av_frame_free(&leftover);
+    check(pixels == 4, "all synthetic frames released");
+}
+
 int main()
 {
     check(SDL_Init(SDL_INIT_TIMER) == 0, "initialize SDL timer only");
     snapshots();
     snapshotTeardown();
+    renderQueueDrainBreaksLatch();
     for (int mode = 0; mode != 3; ++mode) {
         pacing(mode);
         // Exercise stop at thread startup as well as the idle stop above.

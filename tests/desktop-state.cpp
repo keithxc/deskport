@@ -101,10 +101,16 @@ private slots:
         StreamSnapshot::captured(5000);
         QVERIFY(!StreamSnapshot::due(5000 + StreamSnapshot::IntervalMs - 1));
         QVERIFY(StreamSnapshot::due(5000 + StreamSnapshot::IntervalMs));
+        QVERIFY(!StreamSnapshot::due(5000 + StreamSnapshot::IntervalMs, nullptr, StreamSnapshot::HighResIntervalMs));
+        QVERIFY(StreamSnapshot::due(5000 + StreamSnapshot::HighResIntervalMs, nullptr, StreamSnapshot::HighResIntervalMs));
         StreamSnapshot::captured(9000);
         StreamSnapshot::request(); // A resize asks for a newer picture.
         QVERIFY(StreamSnapshot::due(9001));
         QVERIFY(!StreamSnapshot::due(9002));
+        QVERIFY(!StreamSnapshot::takeRequest());
+        StreamSnapshot::request();
+        QVERIFY(StreamSnapshot::takeRequest());
+        QVERIFY(!StreamSnapshot::takeRequest());
 
         QImage edge(96, 54, QImage::Format_RGB32);
         edge.fill(Qt::black);

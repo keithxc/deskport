@@ -517,10 +517,16 @@ void Pacer::renderFrame(AVFrame* frame)
 
     bool snapshotRequested = false;
     if (!m_SnapshotBusy) {
+        const bool highResHw = frame->hw_frames_ctx != nullptr &&
+            int64_t(frame->width) * int64_t(frame->height) >= 3840LL * 2160LL;
+        const quint32 intervalMs = highResHw ? StreamSnapshot::HighResIntervalMs : StreamSnapshot::IntervalMs;
         if (m_Callbacks.snapshotReady) {
-            if (!m_LastPresentationSnapshot || Uint32(beforeRender - m_LastPresentationSnapshot) >= StreamSnapshot::IntervalMs)
-                captureSnapshot(frame, false);
-        } else if (!m_Callbacks.firstFrame && StreamSnapshot::due(beforeRender, &snapshotRequested)) {
+            const bool explicitRequest = StreamSnapshot::takeRequest();
+            if (explicitRequest || !m_LastPresentationSnapshot ||
+                Uint32(beforeRender - m_LastPresentationSnapshot) >= intervalMs) {
+                captureSnapshot(frame, explicitRequest);
+            }
+        } else if (!m_Callbacks.firstFrame && StreamSnapshot::due(beforeRender, &snapshotRequested, intervalMs)) {
             captureSnapshot(frame, snapshotRequested);
         }
     }
@@ -565,8 +571,6 @@ void Pacer::renderFrame(AVFrame* frame)
         if (m_RenderQueueHistory.count() == m_MaxVideoFps / 2) {
             m_RenderQueueHistory.dequeue();
         }
-
-        m_RenderQueueHistory.enqueue(m_RenderQueue.count());
     }
 
     // Catch up if we're several frames ahead
@@ -578,6 +582,12 @@ void Pacer::renderFrame(AVFrame* frame)
         m_VideoStats->pacerDroppedFrames++;
         av_frame_free(&frame);
         m_FrameQueueLock.lock();
+    }
+
+    // Record the post-drop depth so draining to zero breaks any sustained
+    // single-frame drop latch when stream cadence hovers near a VBlank boundary.
+    if (!(m_RendererAttributes & RENDERER_ATTRIBUTE_NO_BUFFERING)) {
+        m_RenderQueueHistory.enqueue(m_RenderQueue.count());
     }
 
     m_FrameQueueLock.unlock();

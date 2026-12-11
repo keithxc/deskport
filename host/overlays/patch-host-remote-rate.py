@@ -250,10 +250,14 @@ patch('src/stream.cpp', '''        size_t ratecontrol_packets_in_1ms = std::giga
             : session->config.monitor.bitrate;
         const bool deskport_saver_throttle = session->deskport_pace_constrained ||
             session->deskport_pace_rtt_ms.load(std::memory_order_relaxed) >= 40;
+        const int deskport_pace_rtt = session->deskport_pace_rtt_ms.load(std::memory_order_relaxed);
+        const bool deskport_low_rtt_lan = !deskport_remote_paced ||
+            (!session->deskport_pace_constrained && deskport_pace_rtt > 0 && deskport_pace_rtt <= 10);
         // Pace UDP bursts on both Wi-Fi LAN and remote paths instead of 800 Mbps
         // 64-packet microbursts that overflow AP queues when Data Saver is off.
         ratecontrol_packets_in_1ms = deskport::remotePacketsPerMs(
-            deskport_pace_target, blocksize, deskport_remote_paced && deskport::liveSaver.load() == 1, deskport_saver_throttle);
+            deskport_pace_target, blocksize, deskport_remote_paced && deskport::liveSaver.load() == 1,
+            deskport_saver_throttle, deskport_low_rtt_lan);
         if (deskport_remote_paced) {
           // Actual video payload rate, once a second, for the rate controller.
           const auto sent_now = std::chrono::steady_clock::now();

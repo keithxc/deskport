@@ -11,15 +11,17 @@
 // progress indicator instead of switching abruptly to a flat background.
 class StreamSnapshot {
 public:
-    static constexpr quint32 IntervalMs = 3000;
+    static constexpr quint32 IntervalMs = 30000;
+    static constexpr quint32 HighResIntervalMs = 60000;
     // Asks the renderer for a newer picture, e.g. when a resize begins.
     static void request() { requested().store(true); }
+    static bool takeRequest() { return requested().exchange(false); }
     // Whether a frame rendered at now should be captured.
     // requestedNow tells whether this capture answers request().
-    static bool due(quint32 now, bool* requestedNow = nullptr) {
+    static bool due(quint32 now, bool* requestedNow = nullptr, quint32 intervalMs = IntervalMs) {
         const bool wanted = requested().exchange(false);
         if (requestedNow) *requestedNow = wanted;
-        return wanted || !lastCapture().load() || quint32(now - lastCapture().load()) >= IntervalMs;
+        return wanted || !lastCapture().load() || quint32(now - lastCapture().load()) >= intervalMs;
     }
     static void captured(quint32 now) { lastCapture().store(now ? now : 1); }
     static void store(QImage image) {
