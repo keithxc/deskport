@@ -8,6 +8,11 @@
 #ifdef Q_OS_LINUX
 #include <cerrno>
 #include <csignal>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <sys/prctl.h>
 #include <unistd.h>
 #endif
@@ -143,7 +148,8 @@ bool HostManager::resizeDisplay(int width, int height, int scale, int sequence, 
                                   {"seq", sequence}, {"policy", policy}};
         return true;
     }
-    if(m_CaretMonitor) m_CaretMonitor->stop();
+    if (m_CaretMonitor) m_CaretMonitor->stop();
+    setLinuxIdleInhibit(sequence > 0);
     m_DisplaySequence = sequence;
     m_DisplayWireSequence = m_DisplayWireSequence == std::numeric_limits<int>::max() ? 1 : m_DisplayWireSequence + 1;
     const auto generation = ++m_DisplayGeneration;
@@ -208,6 +214,7 @@ void HostManager::parkDisplay(const QString& owner, int policy) {
         return;
     }
     if (m_CaretMonitor) m_CaretMonitor->stop();
+    setLinuxIdleInhibit(false);
 #ifdef Q_OS_MACOS
     if (m_Display.state() == QProcess::Running)
         m_Display.write("{\"parked\":true}\n");
@@ -229,6 +236,7 @@ void HostManager::parkDisplay(const QString& owner, int policy) {
 
 void HostManager::claimParkedDisplay(const QString& owner) {
     if (!m_DisplayParked || m_ParkedDisplayOwner != owner) return;
+    setLinuxIdleInhibit(true);
     // Stop local HID polling before the resumed client's input channel starts.
     m_ParkedInputArmed = false;
     m_ParkedInputMonitor.stop();
@@ -249,6 +257,7 @@ void HostManager::unparkDisplay(bool restore) {
 
 void HostManager::restoreDisplay() {
     unparkDisplay(false);
+    setLinuxIdleInhibit(false);
     m_QueuedDisplayRequest = {}; // A disconnected queued controller must never take over later.
     // Video renegotiation retains the controller. Restore promptly on actual
     // disconnect, while allowing an already pending helper request to settle.
@@ -258,6 +267,62 @@ void HostManager::restoreDisplay() {
         if (m_DisplaySequence) { restoreDisplay(); return; }
         resizeDisplay(sharingWidth(), sharingHeight(), 1, -1);
     });
+}
+
+void HostManager::setLinuxIdleInhibit(bool active) {
+#ifdef Q_OS_LINUX
+    if (m_Isolated) return;
+    const bool wasWanted = m_LinuxIdleInhibitWanted;
+    m_LinuxIdleInhibitWanted = active;
+    auto bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) return;
+    static const auto service = QStringLiteral("org.freedesktop.ScreenSaver");
+    static const auto path = QStringLiteral("/ScreenSaver");
+    static const auto iface = QStringLiteral("org.freedesktop.ScreenSaver");
+    if (active) {
+        if (!wasWanted) {
+            auto wake = QDBusMessage::createMethodCall(service, path, iface, QStringLiteral("SimulateUserActivity"));
+            bus.send(wake);
+        }
+        if (m_LinuxIdleInhibitCookie != 0 || m_LinuxIdleInhibitPending) return;
+        m_LinuxIdleInhibitPending = true;
+        auto call = QDBusMessage::createMethodCall(service, path, iface, QStringLiteral("Inhibit"));
+        call << QStringLiteral("DeskPort") << QStringLiteral("Active remote desktop session");
+        auto* watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 2000), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+            m_LinuxIdleInhibitPending = false;
+            QDBusPendingReply<quint32> reply = *watcher;
+            watcher->deleteLater();
+            if (!reply.isValid()) return;
+            const quint32 cookie = reply.value();
+            if (cookie == 0) return;
+            if (!m_LinuxIdleInhibitWanted || m_Stopping || m_ShuttingDown) {
+                auto bus = QDBusConnection::sessionBus();
+                if (bus.isConnected()) {
+                    auto uninhibit = QDBusMessage::createMethodCall(
+                        QStringLiteral("org.freedesktop.ScreenSaver"),
+                        QStringLiteral("/ScreenSaver"),
+                        QStringLiteral("org.freedesktop.ScreenSaver"),
+                        QStringLiteral("UnInhibit"));
+                    uninhibit << cookie;
+                    bus.send(uninhibit);
+                }
+                return;
+            }
+            m_LinuxIdleInhibitCookie = cookie;
+        });
+        return;
+    }
+    if (m_LinuxIdleInhibitCookie != 0) {
+        const quint32 cookie = m_LinuxIdleInhibitCookie;
+        m_LinuxIdleInhibitCookie = 0;
+        auto uninhibit = QDBusMessage::createMethodCall(service, path, iface, QStringLiteral("UnInhibit"));
+        uninhibit << cookie;
+        bus.send(uninhibit);
+    }
+#else
+    Q_UNUSED(active);
+#endif
 }
 
 void HostManager::syncLinuxTouchOutput() {

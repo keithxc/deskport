@@ -185,6 +185,7 @@ private:
     void beginStop(const QString &status);
     void finishStop();
     void syncLinuxTouchOutput();
+    void setLinuxIdleInhibit(bool active);
     QString helperPath() const;
     QString serverPath() const;
     QString m_Directory, m_Password, m_Status, m_StopStatus, m_DisplayWarning;
@@ -207,6 +208,11 @@ private:
     QString m_LinuxX11Lease;
     quint32 m_LinuxPipewireNode = 0;
     QString m_LinuxPipewireSerial;
+#ifdef Q_OS_LINUX
+    bool m_LinuxIdleInhibitWanted = false;
+    bool m_LinuxIdleInhibitPending = false;
+    quint32 m_LinuxIdleInhibitCookie = 0;
+#endif
     bool saveLinuxDisplayState();
     QJsonArray m_DisplayModes;
     int m_DisplayWireSequence = 0, m_DisplaySequence = 0, m_DisplayWidth = 0, m_DisplayHeight = 0;

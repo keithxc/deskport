@@ -520,6 +520,7 @@ void HostManager::stop() {
 
 void HostManager::beginStop(const QString &status) {
     unparkDisplay(false);
+    setLinuxIdleInhibit(false);
     if(m_CaretMonitor) m_CaretMonitor->stop();
 #ifdef Q_OS_LINUX
     if (m_LinuxTouchMapper) m_LinuxTouchMapper->clear();
