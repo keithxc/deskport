@@ -116,9 +116,9 @@ int main() {
     assert(other.requestedRange(false) == (deskport::QualityRange{22, 51}));
 
     // Motion-drop cooldown: a dropped strict fresh frame keeps continuous scrolling
-    // lenient for kSharpDropCooldownMs (1200 ms) instead of alternating 30/51 drops,
-    // while still running [18, 26] sharpen as soon as motion stops and resuming QP 30
-    // after the cooldown expires.
+    // AND stationary refine lenient for kSharpDropCooldownMs (1200 ms) so VideoToolbox
+    // drains its VBV bucket cleanly without alternating [18, 26] <-> 51 drops on 1 Hz
+    // clock ticks, then fires [18, 26] sharpen once after cooldown expires.
     deskport::PictureQuality scroll;
     scroll.configured(true, 22);
     scroll.captured();
@@ -130,22 +130,35 @@ int main() {
         assert(scroll.pendingRefine());
         scroll.completed(true, t);
     }
-    // User stops scrolling at t=1200: stationary sharpen fires immediately without waiting for cooldown.
-    assert(scroll.requestedRange(false, 1265) == (deskport::QualityRange{18, 26}));
+    // User stops scrolling at t=1200 while cooldown is still active until t=2200:
+    // stationary refine stays deferred (lenient QP 51) instead of immediately bursting [18, 26].
+    assert(scroll.requestedRange(false, 1265) == (deskport::QualityRange{22, 51}));
+    assert(scroll.pendingRefine());
     scroll.completed(true, 1265);
-    assert(scroll.requestedRange(false, 1330) == (deskport::QualityRange{22, 51}));
-    scroll.completed(true, 1330);
-    // Still inside cooldown at t=2199 -> fresh motion stays lenient.
+    scroll.noteEncoded(200, 1265); // tiny duplicate during cooldown must not erase pending refine
+    assert(scroll.pendingRefine());
+    // Even a 1 Hz menu-bar clock tick during cooldown must not loop [18, 26] <-> 51.
     scroll.captured();
+    assert(scroll.requestedRange(false, 2000) == (deskport::QualityRange{22, 51}));
+    scroll.completed(true, 2000);
+    scroll.noteEncoded(200, 2000);
+    assert(scroll.pendingRefine());
     assert(scroll.requestedRange(false, 2199) == (deskport::QualityRange{22, 51}));
     scroll.completed(true, 2199);
-    // Once cooldown expires at t=2200 -> fresh motion resumes QP 30.
-    scroll.captured();
-    assert(scroll.requestedRange(false, 2200) == (deskport::QualityRange{22, 30}));
+    // Once cooldown expires at t=2200, stationary refine fires [18, 26] ONCE cleanly.
+    assert(scroll.requestedRange(false, 2200) == (deskport::QualityRange{18, 26}));
+    assert(!scroll.pendingRefine());
     scroll.completed(true, 2200);
+    assert(scroll.requestedRange(false, 2325) == (deskport::QualityRange{22, 51}));
+    scroll.completed(true, 2325);
+    // After cooldown expires, fresh motion resumes QP 30.
+    scroll.captured();
+    assert(scroll.requestedRange(false, 2400) == (deskport::QualityRange{22, 30}));
+    scroll.completed(true, 2400);
+
     // Sliding cooldown: sustained non-tiny scrolling (> 1200 ms) slides the window
     // forward on noteEncoded so VideoToolbox does not drop periodically; once
-    // scrolling stops, stationary refine still sharpens immediately.
+    // scrolling stops and VBV drains (t >= 5000 + 1200 = 6200), stationary refine sharpens once.
     deskport::PictureQuality longScroll;
     longScroll.configured(true, 22);
     longScroll.captured();
@@ -155,18 +168,21 @@ int main() {
         longScroll.captured();
         assert(longScroll.requestedRange(false, t) == (deskport::QualityRange{22, 51}));
         longScroll.completed(true, t);
-        longScroll.noteEncoded(18000, t); // active motion slides cooldown forward
+        longScroll.noteEncoded(18000, t); // active motion slides cooldown forward -> 6200
     }
-    assert(longScroll.requestedRange(false, 5125) == (deskport::QualityRange{18, 26}));
+    assert(longScroll.requestedRange(false, 5125) == (deskport::QualityRange{22, 51}));
     longScroll.completed(true, 5125);
-    // Tiny caret update does not extend cooldown or arm refine.
-    longScroll.noteEncoded(200, 5200);
+    assert(longScroll.requestedRange(false, 6200) == (deskport::QualityRange{18, 26}));
+    longScroll.completed(true, 6200);
+    // Tiny caret update outside cooldown does not extend cooldown or arm refine.
     longScroll.captured();
     assert(longScroll.requestedRange(false, 6300) == (deskport::QualityRange{22, 30}));
     longScroll.completed(true, 6300);
+    longScroll.noteEncoded(200, 6300);
+    assert(!longScroll.pendingRefine());
 
     // Lenient VBV-drain drops (QP 51) also slide cooldown forward so strict QP 30
-    // never re-engages while VideoToolbox is still draining a burst frame.
+    // and [18, 26] never re-engage while VideoToolbox is still draining a burst frame.
     deskport::PictureQuality vbvDrain;
     vbvDrain.configured(true, 22);
     vbvDrain.captured();
@@ -177,15 +193,17 @@ int main() {
     for (int t = 10125; t <= 10875; t += 125) {
         vbvDrain.captured();
         assert(vbvDrain.requestedRange(false, t) == (deskport::QualityRange{22, 51}));
-        vbvDrain.completed(false, t); // VT drops during VBV drain -> slides cooldown to t+1200
+        vbvDrain.completed(false, t); // VT drops during VBV drain -> slides cooldown to t+1200 (12075)
     }
     // Even > 1200 ms after the original burst, VBV drop at 10875 keeps 11500 lenient.
     vbvDrain.captured();
     assert(vbvDrain.requestedRange(false, 11500) == (deskport::QualityRange{22, 51}));
     vbvDrain.completed(true, 11500);
-    // Once motion stops after the burst/drain, stationary refine still sharpens cleanly.
-    assert(vbvDrain.requestedRange(false, 11625) == (deskport::QualityRange{18, 26}));
+    assert(vbvDrain.requestedRange(false, 11625) == (deskport::QualityRange{22, 51}));
     vbvDrain.completed(true, 11625);
+    // Once VBV drain cooldown expires at 12075, stationary refine sharpens cleanly once.
+    assert(vbvDrain.requestedRange(false, 12075) == (deskport::QualityRange{18, 26}));
+    vbvDrain.completed(true, 12075);
     // After cooldown finally expires with no drops/motion, QP 30 resumes.
     vbvDrain.captured();
     assert(vbvDrain.requestedRange(false, 13000) == (deskport::QualityRange{22, 30}));

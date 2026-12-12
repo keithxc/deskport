@@ -226,8 +226,9 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
     if (!m_Host->canPair() || m_Host->changing()) { done(failure("sharing-off")); return; }
     const QString id = input.value("id").toString();
     const auto workspace = browserWorkspace(input);
-    const int policy = input.value("displayPolicy").toInt(0);
-    if (id.size() < 16 || id.size() > 64 || workspace.pixels.isEmpty() || (policy != 0 && policy != 2)) {
+    const int defaultPolicy = m_Host->displayPoliciesAvailable() ? 1 : 0;
+    const int policy = input.contains("displayPolicy") ? input.value("displayPolicy").toInt(-1) : defaultPolicy;
+    if (id.size() < 16 || id.size() > 64 || workspace.pixels.isEmpty() || (policy != 0 && policy != 1 && policy != 2)) {
         done(failure("invalid-session")); return;
     }
     if (policy && !m_Host->displayPoliciesAvailable()) { done(failure("policy-unavailable")); return; }

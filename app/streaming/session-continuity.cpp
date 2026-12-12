@@ -148,6 +148,10 @@ void Session::setStreamingMode(int mode) {
     const bool game = normalized == DP_STREAM_MODE_GAME;
     if (m_Preferences->getStreamingMode() == normalized) return;
     m_Preferences->setStreamingModeProperty(normalized);
+    // If the session is still pre-launch before media negotiation has run,
+    // updating m_Preferences is sufficient; initialize() will launch directly
+    // in the new mode without queuing a premature reconnect.
+    if (m_StreamConfig.bitrate <= 0) return;
     const auto settings = DeskPortStream::sessionMediaSettingsForMode(
         normalized, m_Preferences->remoteAudio, m_Preferences->smartStreaming, m_Preferences->framePacing,
         m_HostSessionSettings);
@@ -165,7 +169,8 @@ void Session::setStreamingMode(int mode) {
         if (m_AudioRenderer) m_AudioRenderer->setLowLatency(game);
     }
     // Lifting the ceiling sends the negotiated bitrate, which removes it.
-    m_AdaptiveDisplay->setRateCeiling(m_RateCapKbps ? m_RateCapKbps : m_StreamConfig.bitrate, on, game);
+    if (m_AdaptiveDisplay)
+        m_AdaptiveDisplay->setRateCeiling(m_RateCapKbps ? m_RateCapKbps : m_StreamConfig.bitrate, on, game);
 }
 
 void Session::setDataSaver(bool on) {

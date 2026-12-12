@@ -203,7 +203,7 @@
         width: Math.floor(width / 4) * 4, height: Math.floor(height / 4) * 4,
         fps: 60, bitrateKbps: qualityBitrate(quality),
         audio: state.wantAudio, input: true, videoCapabilities,
-        ...(state.capabilities.resize ? { ...layoutOptions(), displayPolicy: Number(ui['display-mode'].value) } : {})
+        ...(state.capabilities.resize ? { ...layoutOptions(), displayPolicy: state.capabilities.extendDisplay ? Number(ui['display-mode'].value) : 0 } : {})
       };
     }
 
@@ -477,8 +477,8 @@
         }
         if (ui['clipboard-toggle']) ui['clipboard-toggle'].hidden = !state.capabilities.clipboard;
         ctx.syncToolbarTabStops();
-        if (ui['display-mode'].value !== '0' && !state.capabilities.extendDisplay) {
-          ui['display-mode'].value = '0';
+        if (ui['display-mode'].value === '2' && !state.capabilities.extendDisplay) {
+          ui['display-mode'].value = '1';
           ctx.notice("This computer does not support an extended screen. Its desktop will fit this window.");
         }
         ctx.setPhase('connecting');

@@ -48,12 +48,14 @@ patch('src/confighttp.cpp', '''        if (action == "video") {''', '''        i
             output["status"] = true;
             output["ceilingKbps"] = ceiling;
             // The old capability describes the previous target. Wait briefly
-            // for the encode thread's acknowledgment; fixed backends return at
-            // once. A stalled/paused encoder safely uses the existing reconnect
+            // for encoder initialization and the encode thread's acknowledgment;
+            // fixed backends publish liveEncoder == -1 and return at once.
+            // A stalled/paused encoder safely uses the existing reconnect
             // fallback instead of claiming a queued change is applied.
             const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
-            while (deskport::liveEncoder.load() == 1 &&
-                   (deskport::appliedCeilingPermille.load() != permille || deskport::appliedSaver.load() != saver || deskport::appliedGame.load() != game) &&
+            while (rtsp_stream::session_count() == 1 && deskport::liveEncoder.load() != -1 &&
+                   (deskport::liveEncoder.load() != 1 || deskport::appliedCeilingPermille.load() != permille ||
+                    deskport::appliedSaver.load() != saver || deskport::appliedGame.load() != game) &&
                    std::chrono::steady_clock::now() < deadline)
               std::this_thread::sleep_for(std::chrono::milliseconds(5));
             output["live"] = deskport::liveEncoder.load() == 1 && deskport::appliedCeilingPermille.load() == permille &&

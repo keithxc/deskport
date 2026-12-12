@@ -154,7 +154,7 @@ patch('src/video.cpp', '      if (smart && congestion->pop(0ms)) policy.loss(now
           if (!session->deskport_set_bitrate(kbps, constrained, saver)) {
             BOOST_LOG(warning) << "DeskPort live rate control: encoder rejected " << kbps << " kbps";
             deskport_live = false;
-            deskport::liveEncoder = 0;
+            deskport::liveEncoder = -1;
           } else {
             deskport_applied_rate.applied(kbps, constrained, saver);
             BOOST_LOG(info) << "DeskPort live rate: target_kbps=" << kbps << ", rtt_ms=" << deskport_last_rtt
@@ -350,7 +350,7 @@ patch('src/video.cpp', '''    std::int64_t deskport_last_change_ms = -1;''', '''
       const int start = deskport::applyPermille(deskport_ceiling_kbps, deskport_permille);
       const bool saver = deskport::liveSaver.load() == 1;
       deskport_live = session->deskport_set_bitrate(start, false, saver);
-      deskport::liveEncoder = deskport_live ? 1 : 0;
+      deskport::liveEncoder = deskport_live ? 1 : -1;
       if (deskport_live) {
         deskport_applied_rate.applied(start, false, saver);
         deskport::appliedSaver = saver ? 1 : 0;
@@ -363,6 +363,8 @@ patch('src/video.cpp', '''    std::int64_t deskport_last_change_ms = -1;''', '''
                         << ", max_qp=" << deskport::encoderMaxQp(saver, false);
         deskport::appliedCeilingPermille = deskport_permille;
       }
+    } else {
+      deskport::liveEncoder = -1;
     }
     deskport::KeyframeGate deskport_key_gate;
     std::uint64_t deskport_coalesced_logged = 0;

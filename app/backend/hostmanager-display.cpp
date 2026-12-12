@@ -20,6 +20,7 @@
 #include "hostcaretmonitor.h"
 #include "linuxtouchmapper.h"
 #include <QDebug>
+#include <QFileInfo>
 #include <QScreen>
 #ifdef Q_OS_MACOS
 #include <CoreGraphics/CoreGraphics.h>
@@ -104,6 +105,18 @@ bool HostManager::displayPoliciesAvailable() const {
     return adaptiveDisplayAvailable() && (!m_LinuxGnome || m_LinuxGnomePolicies) && !m_LinuxX11 && (!m_LinuxHyprland || m_LinuxHyprlandPolicies);
 #else
     return adaptiveDisplayAvailable();
+#endif
+}
+
+bool HostManager::liveRateAvailable() const {
+#ifdef Q_OS_MACOS
+    return true;
+#elif defined(Q_OS_LINUX)
+    // Only NVENC supports live encoder bitrate updates on Linux; AMD/Intel VA-API
+    // cannot adjust bitrate without reconnect. Keep isolated protocol tests enabled.
+    return m_Isolated || QFileInfo::exists(QStringLiteral("/dev/nvidiactl"));
+#else
+    return false;
 #endif
 }
 

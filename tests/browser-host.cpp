@@ -146,6 +146,11 @@ private slots:
         QVERIFY(host.complete("start")); QVERIFY(result.value("status").toBool());
         send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
         body["displayPolicy"] = 1;
+        send(browser, body, result); QVERIFY(host.complete("reserve"));
+        QCOMPARE(host.lastPolicy, 1);
+        host.resized(); QVERIFY(host.complete("start")); QVERIFY(result.value("status").toBool());
+        send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
+        body["displayPolicy"] = 3;
         send(browser, body, result); QCOMPARE(result.value("code").toString(), QString("invalid-session"));
     }
     void liveResizeOrdersDisplayBeforeMediaAndCoalesces() {
@@ -163,7 +168,7 @@ private slots:
         QCOMPARE(secondCount, 1); QVERIFY(second.value("superseded").toBool());
         QCOMPARE(host.events.count("resize"), 1);
         QVERIFY(host.complete("pause-video"));
-        QCOMPARE(host.events.last(), QString("resize")); QCOMPARE(host.lastPolicy, 0);
+        QCOMPARE(host.events.last(), QString("resize")); QCOMPARE(host.lastPolicy, 1);
         QCOMPARE(host.events.count("resize"), 2);
         host.resized();
         QCOMPARE(host.operations.last().body.value("action").toString(), QString("resize"));

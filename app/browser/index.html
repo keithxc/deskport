@@ -37,7 +37,7 @@
         <form id="login-form" method="post" autocomplete="off">
           <div id="credential-fields">
           <label for="access-code"><span data-i18n="Access code">Access code</span></label>
-          <input id="access-code" dir="ltr" name="access-code" type="text" minlength="6" maxlength="9" pattern="[0-9]{3}[ -]?[0-9]{3}" required autocomplete="one-time-code" spellcheck="false" inputmode="numeric" placeholder="6 digits" data-i18n-placeholder="6 digits" aria-describedby="code-note">
+          <input id="access-code" dir="ltr" name="access-code" type="text" minlength="6" maxlength="9" pattern="[0-9]{3}[ \-]?[0-9]{3}" required autocomplete="one-time-code" spellcheck="false" inputmode="numeric" placeholder="6 digits" data-i18n-placeholder="6 digits" aria-describedby="code-note">
           <p id="code-note" class="hint"><span data-i18n="The code changes every 30 seconds. Each code can be used once.">The code changes every 30 seconds. Each code can be used once.</span></p>
           <label class="check"><input id="remember-browser" type="checkbox"><span data-i18n="Remember this browser for 7 days">Remember this browser for 7 days</span></label>
           <p class="hint remember-note"><span data-i18n="Only remember your own device. Otherwise, enter a new code after closing the browser.">Only remember your own device. Otherwise, enter a new code after closing the browser.</span></p>
@@ -54,7 +54,7 @@
             <summary><span data-i18n="Connection options">Connection options</span></summary>
             <div class="option-grid">
               <label><span data-i18n="Picture quality">Picture quality</span><select id="quality"><option value="balanced" data-i18n="Balanced · native resolution / 60 fps">Balanced · native resolution / 60 fps</option><option value="smooth" data-i18n="Save data · native resolution / 60 fps">Save data · native resolution / 60 fps</option><option value="sharp" data-i18n="Sharp · native resolution / 60 fps">Sharp · native resolution / 60 fps</option></select></label>
-              <label><span data-i18n="Virtual screen">Virtual screen</span><select id="display-mode"><option value="0" data-i18n="Fit the computer desktop to this window">Fit the computer desktop to this window</option><option value="2" data-i18n="Use client as an extended screen">Use client as an extended screen</option></select></label>
+              <label><span data-i18n="Virtual screen">Virtual screen</span><select id="display-mode"><option value="1" data-i18n="Fit the computer desktop to this window">Fit the computer desktop to this window</option><option value="2" data-i18n="Use client as an extended screen">Use client as an extended screen</option></select></label>
               <label><span data-i18n="Content size">Content size</span><select id="desktop-zoom"></select></label>
               <label class="check"><input id="request-audio" type="checkbox" checked><span data-i18n="Play computer audio">Play computer audio</span></label>
             </div>

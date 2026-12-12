@@ -56,7 +56,7 @@ QJsonObject PeerManager::metadata() const {
     meta["clientWindow"] = DP_CLIENT_WINDOW_VERSION;
 #if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
     meta["videoPause"] = DP_VIDEO_PAUSE_VERSION;
-    meta["videoRate"] = DP_VIDEO_RATE_VERSION;
+    if (m_Host->liveRateAvailable()) meta["videoRate"] = DP_VIDEO_RATE_VERSION;
 #endif
     meta["sessionLifecycle"] = DP_SESSION_LIFECYCLE_VERSION;
     if (m_SeamlessHost && m_SeamlessAvailable)

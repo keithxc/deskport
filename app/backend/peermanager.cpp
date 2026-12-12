@@ -498,8 +498,9 @@ void PeerManager::transportLost(Link* link) {
 void PeerManager::fail(Link* link, const QString& message) {
     if (link->ended) return;
     const bool binding = m_Link == link;
-    const bool visible = m_Link == link || m_SessionLink == link ||
-                         m_DisplayLink == link || m_ClipboardLink == link;
+    const bool wasSessionLink = m_SessionLink == link;
+    const bool wasDisplayLink = m_DisplayLink == link;
+    const bool wasClipboardLink = m_ClipboardLink == link;
     if (!link->endpointRefresh) qWarning() << "Binding:" << message;
     if (link->lifecycle && link->sessionAdmitted && !link->recovering &&
         link->socket->state() == QAbstractSocket::ConnectedState && link->socket->bytesToWrite() <= DeskPortClipboard::MaxFrame)
@@ -510,15 +511,14 @@ void PeerManager::fail(Link* link, const QString& message) {
         link->socket->abort(); link->deleteLater();
         return; // Background reachability failures must not replace UI status.
     }
-    const bool wasSessionLink = m_SessionLink == link;
     if (wasSessionLink) {
         m_SessionLink = nullptr; ++m_SessionEpoch;
         const auto lease = link->sessionLease;
         m_Host->sessionControl({{"action", "release"}, {"lease", lease}}, this, [](QJsonObject) {});
     }
-    if (m_ClipboardLink == link) { m_ClipboardLink = nullptr; ++m_SessionEpoch; }
+    if (wasClipboardLink) { m_ClipboardLink = nullptr; ++m_SessionEpoch; }
     if (link->clipboardHelper) link->clipboardHelper->closeWriteChannel();
-    if (m_DisplayLink == link) {
+    if (wasDisplayLink) {
         m_DisplayLink = nullptr; ++m_SessionEpoch;
         if (link->parkDisplayOnFail)
             m_Host->parkDisplay(link->fingerprint, link->displayPolicy);
@@ -529,7 +529,12 @@ void PeerManager::fail(Link* link, const QString& message) {
         m_Host->restoreDisplay();
     }
     if (m_Link == link) m_Link = nullptr;
-    if (visible) m_Status = message;
+    if (binding) m_Status = message;
+    else if (!m_Link && m_Healthy && !m_SessionLink && !m_DisplayLink && !m_ClipboardLink &&
+             (wasSessionLink || wasDisplayLink || wasClipboardLink)) {
+        m_Status = m_ClientOnly ? tr("Ready to request access to another computer")
+                                : tr("Ready for binding requests");
+    }
     connect(link->socket, &QSslSocket::disconnected, link, &QObject::deleteLater);
     link->socket->disconnectFromHost();
     QTimer::singleShot(2000, link, &QObject::deleteLater); emit changed();

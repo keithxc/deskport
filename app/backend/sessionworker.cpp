@@ -73,6 +73,7 @@ void SessionWorker::attach(Session* session) {
     m_Session=session; session->setViewerRequested(m_Visible);
     session->setClientBlocked(m_Sleeping || m_Locked);
     if (m_PendingTuning > 0) { session->applyDesktopAdjustment(m_PendingTuning); m_PendingTuning = 0; }
+    if (m_PendingStreamingMode >= 0) { session->setStreamingMode(m_PendingStreamingMode); m_PendingStreamingMode = -1; }
     if (m_Stopping) session->cancelRecovery();
     connect(session, &Session::canvasFullscreenRequested, this, [this] { send({{"type","canvas-fullscreen"}}); });
     connect(session, &Session::canvasMinimizeRequested, this, [this] { send({{"type","canvas-minimize"}}); });
@@ -168,8 +169,14 @@ void SessionWorker::command(const QJsonObject& message) {
         if(m_Session) m_Session->applyDesktopAdjustment(value); else m_PendingTuning=value;
     }
     else if(action=="fullscreen" && m_Session && m_Visible) postEvent(DeskPortFullscreen);
-    else if(action=="streamingmode" && m_Session && message.value("mode").isDouble()) m_Session->setStreamingMode(message.value("mode").toInt());
-    else if(action=="datasaver" && m_Session && message.value("on").isBool()) m_Session->setDataSaver(message.value("on").toBool());
+    else if(action=="streamingmode" && message.value("mode").isDouble()) {
+        const int mode = message.value("mode").toInt();
+        if (m_Session) m_Session->setStreamingMode(mode); else m_PendingStreamingMode = mode;
+    }
+    else if(action=="datasaver" && message.value("on").isBool()) {
+        const int mode = message.value("on").toBool() ? 2 : 0;
+        if (m_Session) m_Session->setStreamingMode(mode); else m_PendingStreamingMode = mode;
+    }
 }
 void SessionWorker::showDevicesDuringSession() { m_Visible=false; if(m_Session)m_Session->setViewerRequested(false); send({{"type","devices"}}); }
 void SessionWorker::prepareViewerRecall() { send({{"type","devices"}}); }

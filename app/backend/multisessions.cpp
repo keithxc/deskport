@@ -246,6 +246,10 @@ void MultiSessions::accept() {
                     if (canvasEnabled()) initialize["canvas"] = m_CanvasState;
                     send(*owner, initialize);
                     if ((*owner)->state == "stopping") send(*owner,{{"command","disconnect"}});
+                    if ((*owner)->pendingStreamingMode >= 0) {
+                        send(*owner, {{"command","streamingmode"},{"mode",(*owner)->pendingStreamingMode}});
+                        (*owner)->pendingStreamingMode = -1;
+                    }
                     send(*owner, {{"command","lifecycle"},{"sleeping",m_Sleeping},{"locked",m_Locked}});
                     present();
                 } else if ((*owner)->socket == socket) receive(*owner, message);
@@ -504,6 +508,20 @@ void MultiSessions::stopSession(Entry* entry, const QString& error) {
     if (m_ActivationTarget == id) setActivationToken({});
     const bool leavingViewer = m_Wanted == id || m_Visible == id;
     entry->state = "stopping";
+    if (m_Selected == id) {
+        QString fallback;
+        for (const auto& candidateId : ordered()) {
+            const auto candidate = m_Entries.value(candidateId);
+            if (candidate && candidate != entry && candidate->state == "connected") { fallback = candidate->id; break; }
+        }
+        if (fallback.isEmpty()) {
+            for (const auto& candidateId : ordered()) {
+                const auto candidate = m_Entries.value(candidateId);
+                if (candidate && candidate != entry && candidate->state == "starting") { fallback = candidate->id; break; }
+            }
+        }
+        if (!fallback.isEmpty()) m_Selected = fallback;
+    }
     if (leavingViewer) showDevices();
     send(entry, {{"command","disconnect"}});
     if (entry->process) {
@@ -518,10 +536,14 @@ void MultiSessions::reconnect(QString id) { auto entry=m_Entries.value(id.toLowe
 // that accept a bitrate ceiling without launch-time media changes, otherwise
 // by reconnecting with its saved profile.
 void MultiSessions::setStreamingModeAll(int mode) {
-    for (auto entry : m_Entries) if (entry->state == "connected") send(entry, {{"command","streamingmode"},{"mode",mode}});
+    for (auto entry : m_Entries) {
+        if (entry->state != "connected" && entry->state != "starting") continue;
+        if (entry->socket) send(entry, {{"command","streamingmode"},{"mode",mode}});
+        else entry->pendingStreamingMode = mode;
+    }
 }
 void MultiSessions::setDataSaverAll(bool on) {
-    for (auto entry : m_Entries) if (entry->state == "connected") send(entry, {{"command","datasaver"},{"on",on}});
+    setStreamingModeAll(on ? 2 : 0);
 }
 void MultiSessions::setDesktopAdjustment(QString id, double value) {
     auto entry=m_Entries.value(id.toLower()); if (entry) send(entry,{{"command","tuning"},{"value",value}});
@@ -576,7 +598,21 @@ void MultiSessions::ended(Entry* entry, const QString& error) {
     if (m_Visible==entry->id) m_Visible.clear();
     if (m_Wanted==entry->id) m_Wanted.clear();
     if (showDevices && foreground) emit devicesRequested();
-    if (m_Selected==entry->id) emit canvasChanged();
+    if (m_Selected==entry->id) {
+        QString fallback;
+        for (const auto& candidateId : ordered()) {
+            const auto candidate = m_Entries.value(candidateId);
+            if (candidate && candidate != entry && candidate->state == "connected") { fallback = candidate->id; break; }
+        }
+        if (fallback.isEmpty()) {
+            for (const auto& candidateId : ordered()) {
+                const auto candidate = m_Entries.value(candidateId);
+                if (candidate && candidate != entry && candidate->state == "starting") { fallback = candidate->id; break; }
+            }
+        }
+        if (!fallback.isEmpty()) m_Selected = fallback;
+        emit canvasChanged();
+    }
     present(awaited); emit changed();
 }
 

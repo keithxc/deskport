@@ -105,6 +105,7 @@ private:
         bool exposed = false;
         // Keyboard focus of the worker's viewer window, for the tray toggle.
         bool focused = false;
+        int pendingStreamingMode = -1;
         QElapsedTimer focusLost;
         quint64 hideEpoch = 0, hideRequest = 0;
     };

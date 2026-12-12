@@ -192,7 +192,8 @@
   if (['trackpad', 'direct'].includes(savedTouch)) ui['touch-mode'].value = savedTouch;
   const savedAudio = localStorageGet('deskport.audio');
   if (savedAudio === '0' || savedAudio === '1') ui['request-audio'].checked = savedAudio === '1';
-  ui['display-mode'].value = localStorageGet('deskport.displayMode') === '2' ? '2' : '0';
+  const savedDisplayMode = localStorageGet('deskport.displayMode');
+  ui['display-mode'].value = savedDisplayMode === '2' ? '2' : '1';
   ui['display-mode'].addEventListener('change', () => localStorageSet('deskport.displayMode', ui['display-mode'].value));
   ctx.closeAuxPanels();
   ctx.setPhase('idle');

@@ -30,8 +30,9 @@ private:
     ComputerManager* m_Computers = nullptr;
     bool m_Visible = false, m_Stopping = false, m_Finished = false;
     bool m_Sleeping = false, m_Locked = false;
-    // A saved tuning value that arrived between sessions.
+    // A saved tuning value or global streaming mode that arrived before session attach.
     double m_PendingTuning = 0;
+    int m_PendingStreamingMode = -1;
     quint64 m_HideEpoch = 0, m_InputEpoch = 0;
     QJsonObject m_LastCanvas;
     bool m_CanvasSent = false;

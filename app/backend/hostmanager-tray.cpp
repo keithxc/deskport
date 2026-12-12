@@ -156,11 +156,15 @@ void HostManager::updateSessionMenu(const QVariantList& sessions) {
         const auto state = row.value("state").toString();
         if (state == "connected" || state == "starting" || state == "stopping") live.append(row);
     }
-    // Actions address the presented desktop, else the last one shown if still live.
+    // Actions address the presented desktop, else the selected or any remaining live session.
     QVariantMap current;
     for (const auto& row : live) if (row.value("visible").toBool()) current = row;
     if (current.isEmpty())
         for (const auto& row : live) if (row.value("selected").toBool() && row.value("state") != "stopping") current = row;
+    if (current.isEmpty())
+        for (const auto& row : live) if (row.value("state") == "connected") { current = row; break; }
+    if (current.isEmpty())
+        for (const auto& row : live) if (row.value("state") == "starting") { current = row; break; }
     QString key = current.value("id").toString();
     for (const auto& row : live)
         key += '\n' + row.value("id").toString() + '\t' + row.value("name").toString() + '\t' +

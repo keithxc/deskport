@@ -45,7 +45,7 @@ public:
         applied = {minQp, 51}; // the regular rate setter successfully wrote this range
         strictStage = Stage::None;
         if (!active) {
-            fresh = refine = retry = retryNeedsRefine = false;
+            fresh = refine = retry = retryNeedsRefine = lastRequestedFresh = false;
             freshCooldownUntilMs = -1;
         }
     }
@@ -68,11 +68,12 @@ public:
     // proactively so VideoToolbox can drain its VBV bucket smoothly at QP 51
     // instead of immediately dropping the next frame at QP 30.
     void noteEncoded(int bytes, std::int64_t nowMs = -1) {
+        const bool inCooldown = nowMs >= 0 && freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs;
         if (bytes >= 0 && bytes <= kSharpSmallUpdateBytes) {
-            refine = false;
+            if (lastRequestedFresh && !inCooldown) refine = false;
         } else if (nowMs >= 0 &&
                    ((bytes >= kSharpBurstFrameBytes) ||
-                    (bytes > kSharpSmallUpdateBytes && freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs))) {
+                    (bytes > kSharpSmallUpdateBytes && inCooldown))) {
             freshCooldownUntilMs = std::max(freshCooldownUntilMs, nowMs + kSharpDropCooldownMs);
         }
     }
@@ -82,23 +83,24 @@ public:
     QualityRange requestedRange(bool key, std::int64_t nowMs = -1) {
         if (key || !active) {
             strictStage = Stage::None;
-            fresh = refine = retry = retryNeedsRefine = false;
+            fresh = refine = retry = retryNeedsRefine = lastRequestedFresh = false;
             freshCooldownUntilMs = -1;
             return {baseMinimum, 51};
         }
         if (retry) {
             const bool sharpenAfterRetry = fresh || retryNeedsRefine;
             strictStage = Stage::None;
-            fresh = retry = retryNeedsRefine = false;
+            fresh = retry = retryNeedsRefine = lastRequestedFresh = false;
             refine = sharpenAfterRetry;
             return {baseMinimum, 51};
         }
         if (fresh) {
             fresh = false;
             refine = true;
+            lastRequestedFresh = true;
             // After a strict drop under tight low-bitrate scrolling, hold fresh
             // motion lenient briefly so VideoToolbox does not drop every other
-            // frame; refine stays armed to sharpen once motion stops.
+            // frame; refine stays armed to sharpen once motion stops and VBV drains.
             if (nowMs >= 0 && nowMs < freshCooldownUntilMs) {
                 strictStage = Stage::None;
                 return {baseMinimum, 51};
@@ -107,10 +109,19 @@ public:
             return {baseMinimum, kSharpFreshMaxQp};
         }
         if (refine) {
+            lastRequestedFresh = false;
+            // Keep stationary sharpen deferred while the VBV bucket is still
+            // draining from a recent burst/drop so [18, 26] does not immediately
+            // drop and retry in a loop on 1 Hz menu-bar clock ticks.
+            if (nowMs >= 0 && nowMs < freshCooldownUntilMs) {
+                strictStage = Stage::None;
+                return {baseMinimum, 51};
+            }
             refine = false;
             strictStage = Stage::Refine;
             return {std::min(baseMinimum, kSharpRefineMinQp), kSharpRefineMaxQp};
         }
+        lastRequestedFresh = false;
         strictStage = Stage::None;
         return {baseMinimum, 51};
     }
@@ -145,7 +156,7 @@ public:
 
 private:
     enum class Stage { None, Fresh, Refine };
-    bool active = false, fresh = false, refine = false, retry = false, retryNeedsRefine = false;
+    bool active = false, fresh = false, refine = false, retry = false, retryNeedsRefine = false, lastRequestedFresh = false;
     Stage strictStage = Stage::None;
     int baseMinimum = 22;
     std::int64_t freshCooldownUntilMs = -1;
