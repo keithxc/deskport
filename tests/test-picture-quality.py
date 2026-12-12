@@ -143,20 +143,21 @@ int main() {
     assert(finish(*ptr, refine) == 0 && ctx.writes.size() == writes);
 
     // Delayed old output does not prove that the current strict picture exists.
+    // Advance past the prior drop's 1200 ms cooldown before checking a fresh strict attempt.
     capture(base);
-    Call strict {6}; assert(before(*ptr, strict) == 0 && ctx.min == 22 && ctx.max == 30);
+    Call strict {6, -1, 2000000}; assert(before(*ptr, strict) == 0 && ctx.min == 22 && ctx.max == 30);
     assert(output(*ptr, strict, refine.native) == 0 && !strict.currentProduced);
     assert(finish(*ptr, strict) == 0);
     capture(base);
-    Call forced {7}; assert(before(*ptr, forced) == 0 && ctx.min == 22 && ctx.max == 51);
+    Call forced {7, -1, 2125000}; assert(before(*ptr, forced) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(finish(*ptr, forced) == 0);
 
     // A fresh KEY always bypasses Max30/sharpen and cannot start the strict drop loop.
     capture(base);
-    Call key {8}; assert(before(*ptr, key, true) == 0 && ctx.min == 22 && ctx.max == 51);
+    Call key {8, -1, 2250000}; assert(before(*ptr, key, true) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(finish(*ptr, key) == 0);
     capture(base);
-    Call afterKey {9}; assert(before(*ptr, afterKey) == 0 && ctx.min == 22 && ctx.max == 30);
+    Call afterKey {9, -1, 2375000}; assert(before(*ptr, afterKey) == 0 && ctx.min == 22 && ctx.max == 30);
     assert(output(*ptr, afterKey, afterKey.native) == 0 && finish(*ptr, afterKey) == 0);
     assert(ctx.rateCalls == 1 && ctx.min == 22); // picture policy never changes Avg/DRL
 
@@ -277,7 +278,7 @@ int main() {
     sc.writes.clear();
     capture(sbase);
     Call s0 {1, -1, 1000000}; assert(before(*sp, s0) == 0 && sc.max == 30);
-    assert(finish(*sp, s0) == 0); // dropped at t=1000ms -> cooldown until 1400ms
+    assert(finish(*sp, s0) == 0); // dropped at t=1000ms -> cooldown until 2200ms
     capture(sbase);
     Call s1 {2, -1, 1032000}; assert(before(*sp, s1) == 0 && sc.max == 51);
     assert(output(*sp, s1, s1.native) == 0 && finish(*sp, s1) == 0);
@@ -292,7 +293,13 @@ int main() {
     Call sStop {9, -1, 1300000}; assert(before(*sp, sStop) == 0 && sc.min == 18 && sc.max == 26);
     assert(output(*sp, sStop, sStop.native) == 0 && finish(*sp, sStop) == 0);
     capture(sbase);
-    Call sAfter {10, -1, 1450000}; assert(before(*sp, sAfter) == 0 && sc.min == 22 && sc.max == 30);
+    Call sMid {10, -1, 1800000}; assert(before(*sp, sMid) == 0 && sc.min == 22 && sc.max == 51);
+    assert(finish(*sp, sMid) == 0); // lenient VBV drop at t=1800ms slides cooldown until 3000ms
+    capture(sbase);
+    Call sDrain {11, -1, 2500000}; assert(before(*sp, sDrain) == 0 && sc.min == 22 && sc.max == 51);
+    assert(output(*sp, sDrain, sDrain.native) == 0 && finish(*sp, sDrain) == 0);
+    capture(sbase);
+    Call sAfter {12, -1, 3050000}; assert(before(*sp, sAfter) == 0 && sc.min == 22 && sc.max == 30);
     assert(output(*sp, sAfter, sAfter.native) == 0 && finish(*sp, sAfter) == 0);
 }
 '''

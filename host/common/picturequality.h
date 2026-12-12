@@ -17,7 +17,8 @@ constexpr int kSharpFreshMaxQp = 30;
 constexpr int kSharpRefineMinQp = 18;
 constexpr int kSharpRefineMaxQp = 26;
 constexpr int kSharpSmallUpdateBytes = 512;
-constexpr std::int64_t kSharpDropCooldownMs = 400;
+constexpr int kSharpBurstFrameBytes = 24576;
+constexpr std::int64_t kSharpDropCooldownMs = 1200;
 
 struct QualityRange {
     int minimum = 22;
@@ -63,13 +64,16 @@ public:
     // stationary sharpen pass; real edits and scene switches retain refine.
     // While an active motion-drop cooldown is running, sustained non-tiny frames
     // slide the cooldown forward so continuous scrolling does not suffer a
-    // periodic QP-30 drop every 400 ms; once scrolling settles, refine sharpens.
+    // periodic QP-30 drop; a large burst frame (>= 24 KB) also arms cooldown
+    // proactively so VideoToolbox can drain its VBV bucket smoothly at QP 51
+    // instead of immediately dropping the next frame at QP 30.
     void noteEncoded(int bytes, std::int64_t nowMs = -1) {
         if (bytes >= 0 && bytes <= kSharpSmallUpdateBytes) {
             refine = false;
-        } else if (bytes > kSharpSmallUpdateBytes && nowMs >= 0 &&
-                   freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs) {
-            freshCooldownUntilMs = nowMs + kSharpDropCooldownMs;
+        } else if (nowMs >= 0 &&
+                   ((bytes >= kSharpBurstFrameBytes) ||
+                    (bytes > kSharpSmallUpdateBytes && freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs))) {
+            freshCooldownUntilMs = std::max(freshCooldownUntilMs, nowMs + kSharpDropCooldownMs);
         }
     }
 
@@ -120,12 +124,21 @@ public:
 
     // Only output for this call's logical frame counts. A delayed older packet
     // is not proof that the new picture survived the bounded attempt.
+    // While already in a motion-drop/VBV cooldown, lenient QP 51 drops also
+    // slide the cooldown forward so strict QP 30 never re-engages mid-drain;
+    // idle skips outside cooldown never arm it spuriously.
     void completed(bool currentPictureProduced, std::int64_t nowMs = -1) {
-        if (strictStage != Stage::None && !currentPictureProduced) {
-            retry = true;
-            retryNeedsRefine = (strictStage == Stage::Fresh);
-            refine = false;
-            if (nowMs >= 0) freshCooldownUntilMs = nowMs + kSharpDropCooldownMs;
+        if (!currentPictureProduced) {
+            if (strictStage != Stage::None) {
+                retry = true;
+                retryNeedsRefine = (strictStage == Stage::Fresh);
+                refine = false;
+                if (nowMs >= 0) {
+                    freshCooldownUntilMs = std::max(freshCooldownUntilMs, nowMs + kSharpDropCooldownMs);
+                }
+            } else if (nowMs >= 0 && freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs) {
+                freshCooldownUntilMs = nowMs + kSharpDropCooldownMs;
+            }
         }
         strictStage = Stage::None;
     }
