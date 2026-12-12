@@ -256,6 +256,18 @@ int main() {
     assert(deskport::remotePacketsPerMs(47500, 912, false, true, true) == 11);  // congested falls back to 80 Mbps
     assert(deskport::remotePacketsPerMs(47500, 912, true, false, true) == 11);  // saver keeps 80 Mbps ceiling
     assert(deskport::remotePacketsPerMs(1, 1 << 20) == 1);
+    // Adaptive game-mode FEC: clean link keeps baseline; recent unrecoverable
+    // loss temporarily boosts parity and minimum shards for kGameLossBoostMs.
+    assert(deskport::adaptiveFecPercentage(true, false, 20, 10000, -60000) == 20);
+    assert(deskport::adaptiveFecPercentage(true, false, 20, 10000, 5000) == 35);
+    assert(deskport::adaptiveFecPercentage(true, false, 40, 10000, 5000) == 50); // capped at 50%
+    assert(deskport::adaptiveFecPercentage(true, false, 20, 20000, 5000) == 20); // expired at 15 s
+    assert(deskport::adaptiveFecPercentage(false, false, 20, 10000, 5000) == 20);
+    assert(deskport::adaptiveFecPercentage(true, true, 20, 10000, 5000) == 20);
+    assert(deskport::saverMinParity(false, 2, 10000, 5000, true) == 3);
+    assert(deskport::saverMinParity(false, 2, 20000, 5000, true) == 2);
+    assert(deskport::saverMinParity(true, 2, 70000, 5000, false) == 1);
+    assert(deskport::saverMinParity(true, 2, 10000, 5000, false) == 2);
 
     // Scroll pacing: bounded steps, total and direction preserved.
     assert(deskport::scrollStepPoints(1.0) == 40 && deskport::scrollStepPoints(2.0) == 20);

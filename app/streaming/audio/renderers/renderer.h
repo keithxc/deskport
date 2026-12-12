@@ -17,6 +17,9 @@ public:
     // Only SDL suspends its device. Other backends retain their original behavior.
     virtual void updatePlaybackState(unsigned int) {}
 
+    // Game mode low-latency audio queue tightening (no-op on unsupported backends).
+    virtual void setLowLatency(bool) {}
+
     virtual void* getAudioBuffer(int* size) = 0;
 
     // Return false if an unrecoverable error has occurred and the renderer must be reinitialized

@@ -61,8 +61,16 @@ public:
 
     // Tiny updates (e.g. blinking caret / clock tick) do not need an extra
     // stationary sharpen pass; real edits and scene switches retain refine.
-    void noteEncoded(int bytes) {
-        if (bytes >= 0 && bytes <= kSharpSmallUpdateBytes) refine = false;
+    // While an active motion-drop cooldown is running, sustained non-tiny frames
+    // slide the cooldown forward so continuous scrolling does not suffer a
+    // periodic QP-30 drop every 400 ms; once scrolling settles, refine sharpens.
+    void noteEncoded(int bytes, std::int64_t nowMs = -1) {
+        if (bytes >= 0 && bytes <= kSharpSmallUpdateBytes) {
+            refine = false;
+        } else if (bytes > kSharpSmallUpdateBytes && nowMs >= 0 &&
+                   freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs) {
+            freshCooldownUntilMs = nowMs + kSharpDropCooldownMs;
+        }
     }
 
     bool pendingRefine() const { return active && refine; }

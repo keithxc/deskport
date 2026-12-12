@@ -167,7 +167,7 @@ class Storage:
     def generated(self):
         override = os.environ.get('DESKPORT_GENERATED_DIR')
         legacy = ROOT / 'Build.noindex'
-        default = legacy if legacy.is_symlink() or not self.required else self.paths['work'] / 'Generated.noindex'
+        default = legacy if legacy.is_symlink() else self.paths['work'] / 'Generated.noindex'
         return self.validate(override or default, app=True, generated=True)
 
     def environment(self, environ=None):

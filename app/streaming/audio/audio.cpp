@@ -135,6 +135,7 @@ bool Session::initializeAudioRenderer()
                 "Audio stream has %d channels",
                 m_ActiveAudioConfig.channelCount);
     renderer->startPlaybackControl();
+    renderer->setLowLatency(m_Preferences->isGameMode());
     QMutexLocker lock(&m_AudioControlLock);
     m_AudioRenderer = renderer;
     renderer->updatePlaybackState(m_AudioMuteGeneration);

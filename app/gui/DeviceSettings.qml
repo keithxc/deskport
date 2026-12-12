@@ -56,6 +56,18 @@ UiPage {
             onActivated: function(index) { preferences.displayPolicy = index; preferences.displayPolicyExplicit = true; save() }
         }
         UiRow {
+            objectName: "deviceDisplayPolicyReset"
+            visible: preferences.displayPolicy !== 1
+            iconSource: "qrc:/res/ui/screen.svg"
+            title: qsTranslate("ShortcutDialog", "Restore default")
+            detail: qsTr("Main only")
+            onClicked: {
+                preferences.displayPolicy = 1
+                preferences.displayPolicyExplicit = false
+                save()
+            }
+        }
+        UiRow {
             objectName: "deviceFitWindow"
             iconSource: "qrc:/res/ui/fit.svg"
             title: qsTr("Fit to window")

@@ -126,6 +126,11 @@ void SdlAudioRenderer::updatePlaybackState(unsigned int request)
     }
 }
 
+void SdlAudioRenderer::setLowLatency(bool enabled)
+{
+    m_LowLatency.store(enabled, std::memory_order_relaxed);
+}
+
 int SdlAudioRenderer::playbackThread(void* context)
 {
     auto renderer = static_cast<SdlAudioRenderer*>(context);
@@ -173,9 +178,13 @@ bool SdlAudioRenderer::submitAudio(int bytesWritten)
         return true;
     }
 
-    // Don't queue if there's already more than 30 ms of audio data waiting
-    // in Moonlight's audio queue.
-    if (LiGetPendingAudioDuration() > 30) {
+    // Don't queue if there's already too much audio data waiting in Moonlight's
+    // audio queue. Game mode tightens buffering from 30 ms / 10 frames to
+    // 15 ms / 4 frames to reduce end-to-end audio latency.
+    const bool lowLatency = m_LowLatency.load(std::memory_order_relaxed);
+    const unsigned int maxPendingMs = lowLatency ? 15 : 30;
+    const unsigned int maxQueuedFrames = lowLatency ? 4 : 10;
+    if (LiGetPendingAudioDuration() > maxPendingMs) {
         return true;
     }
 
@@ -192,8 +201,8 @@ bool SdlAudioRenderer::submitAudio(int bytesWritten)
             return false;
         }
 
-        // Only queue more samples where there are 10 frames or less in SDL's queue
-        if (SDL_GetQueuedAudioSize(m_AudioDevice) / m_FrameSize <= 10) {
+        // Only queue more samples when SDL's queue is within budget
+        if (SDL_GetQueuedAudioSize(m_AudioDevice) / m_FrameSize <= maxQueuedFrames) {
             break;
         }
 

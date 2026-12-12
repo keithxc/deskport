@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-12",
-  "baseline_source_sha": "e54bbb4d9f9ce45b6328d75d6c17e649c141ead3",
-  "baseline_core_sha": "e63f5d39dfe3db7723de8fcd05ffe955a0359a52",
+  "baseline_source_sha": "0982d7d83fe80e3375c84b3c40c284cd1c3d0372",
+  "baseline_core_sha": "c9c4badc38f3ab019d172bb6134f2016cc5f5a88",
   "evidence": [
     {
       "id": "windows-dpi",

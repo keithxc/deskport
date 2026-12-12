@@ -187,8 +187,22 @@ inline std::atomic<int> liveGame {0};
 // Data saver FEC: one parity shard per block instead of the viewer's minimum
 // (two) while no block has been unrecoverable for kSaverCleanMs. A small frame
 // then costs one packet less; any unrecoverable block restores the minimum.
+// Game mode adaptive FEC: after an unrecoverable loss burst, temporarily raise
+// parity redundancy for kGameLossBoostMs so Wi-Fi/WAN jitter recovers without
+// triggering an IDR keyframe stall, then return to baseline once clean.
 constexpr std::int64_t kSaverCleanMs = 60000;
-inline std::size_t saverMinParity(bool saver, std::size_t requested, std::int64_t nowMs, std::int64_t lastLossMs) {
+constexpr std::int64_t kGameLossBoostMs = 15000;
+inline int adaptiveFecPercentage(bool game, bool saver, int basePercentage, std::int64_t nowMs, std::int64_t lastLossMs) {
+    if (!game || saver || basePercentage <= 0) return basePercentage;
+    if (lastLossMs >= 0 && nowMs - lastLossMs < kGameLossBoostMs) {
+        return std::clamp(std::max(basePercentage + 15, 30), basePercentage, 50);
+    }
+    return basePercentage;
+}
+inline std::size_t saverMinParity(bool saver, std::size_t requested, std::int64_t nowMs, std::int64_t lastLossMs, bool game = false) {
+    if (game && !saver && lastLossMs >= 0 && nowMs - lastLossMs < kGameLossBoostMs) {
+        return std::max<std::size_t>(requested, 3);
+    }
     return saver && requested > 1 && nowMs - lastLossMs >= kSaverCleanMs ? 1 : requested;
 }
 inline int ceilingPermille(long long ceilingKbps, long long requested) {

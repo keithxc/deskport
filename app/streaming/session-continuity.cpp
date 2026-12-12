@@ -160,6 +160,10 @@ void Session::setStreamingMode(int mode) {
     }
     const int cap = std::min(m_StreamConfig.bitrate, DeskPortStream::dataSaverBitrate(m_StreamConfig.width, m_StreamConfig.height));
     m_RateCapKbps = on && cap < m_StreamConfig.bitrate ? cap : 0;
+    {
+        QMutexLocker lock(&m_AudioControlLock);
+        if (m_AudioRenderer) m_AudioRenderer->setLowLatency(game);
+    }
     // Lifting the ceiling sends the negotiated bitrate, which removes it.
     m_AdaptiveDisplay->setRateCeiling(m_RateCapKbps ? m_RateCapKbps : m_StreamConfig.bitrate, on, game);
 }

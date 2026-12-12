@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-12 from desktop base `e54bbb4d9f9ce45b6328d75d6c17e649c141ead3` and pinned core
-`e63f5d39dfe3db7723de8fcd05ffe955a0359a52`. This source review covers the RADV Vulkan bounded-VBR QP clamp, exclusive virtual display default policy with legacy-host fallback, and UI catalog pin update.
+Reviewed 2026-12-12 from desktop base `0982d7d83fe80e3375c84b3c40c284cd1c3d0372` and pinned core
+`c9c4badc38f3ab019d172bb6134f2016cc5f5a88`. This source review covers sliding motion-drop cooldown for data-saver scrolling, adaptive game-mode FEC burst protection, game-mode low-latency SDL audio buffering, virtual-display default reset UI, and portable build_storage alignment.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix

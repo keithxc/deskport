@@ -91,7 +91,9 @@ patch('src/video.cpp', '''      if (encode(frame_nr++, *session, packets, channe
         deskport_refinement.changed(deskport_change_candidate_ms, deskport_bytes);
         deskport_change_candidate_ms = -1;
         if (auto *avcodec_session = dynamic_cast<avcodec_encode_session_t *>(session.get())) {
-          avcodec_session->deskport_quality.noteEncoded(deskport_bytes);
+          const auto deskport_encoded_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now().time_since_epoch()).count();
+          avcodec_session->deskport_quality.noteEncoded(deskport_bytes, deskport_encoded_ms);
         }
         deskport_fast_refine = deskport_saving &&
             deskport_bytes > deskport::kSaverConvergedBytes &&
@@ -186,9 +188,15 @@ patch('src/stream.cpp', '''    std::atomic<int> deskport_remote {-1};''', '''   
 patch('src/stream.cpp', '''        session->mail->event<int>("deskport_congestion")->raise(1);''', '''        session->mail->event<int>("deskport_congestion")->raise(1);
         session->deskport_unrecoverable_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count();''')
+patch('src/stream.cpp', '''      auto fecPercentage = config::stream.fec_percentage;''', '''      auto fecPercentage = deskport::adaptiveFecPercentage(
+          deskport::liveGame.load() == 1, deskport::liveSaver.load() == 1,
+          config::stream.fec_percentage,
+          std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(),
+          session->deskport_unrecoverable_ms.load());''')
 patch('src/stream.cpp', '''session->config.minRequiredFecPackets''', '''deskport::saverMinParity(deskport::liveSaver.load() == 1, session->config.minRequiredFecPackets,
               std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(),
-              session->deskport_unrecoverable_ms.load())''')
+              session->deskport_unrecoverable_ms.load(),
+              deskport::liveGame.load() == 1)''')
 patch('src/stream.cpp', '''        const bool deskport_saver_throttle = session->deskport_pace_constrained ||
             session->deskport_pace_rtt_ms.load(std::memory_order_relaxed) >= 40;''', '''        const bool deskport_saver_throttle = session->deskport_pace_constrained ||
             session->deskport_pace_rtt_ms.load(std::memory_order_relaxed) >= 40 ||

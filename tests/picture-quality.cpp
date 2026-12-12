@@ -143,6 +143,27 @@ int main() {
     scroll.captured();
     assert(scroll.requestedRange(false, 1400) == (deskport::QualityRange{22, 30}));
     scroll.completed(true, 1400);
+    // Sliding cooldown: sustained non-tiny scrolling (> 400 ms) slides the window
+    // forward on noteEncoded so VideoToolbox does not drop every ~500 ms; once
+    // scrolling stops, stationary refine still sharpens immediately.
+    deskport::PictureQuality longScroll;
+    longScroll.configured(true, 22);
+    longScroll.captured();
+    assert(longScroll.requestedRange(false, 3000) == (deskport::QualityRange{22, 30}));
+    longScroll.completed(false, 3000); // cooldown until 3400
+    for (int t = 3050; t <= 4200; t += 100) {
+        longScroll.captured();
+        assert(longScroll.requestedRange(false, t) == (deskport::QualityRange{22, 51}));
+        longScroll.completed(true, t);
+        longScroll.noteEncoded(18000, t); // active motion slides cooldown forward
+    }
+    assert(longScroll.requestedRange(false, 4260) == (deskport::QualityRange{18, 26}));
+    longScroll.completed(true, 4260);
+    // Tiny caret update does not extend cooldown or arm refine.
+    longScroll.noteEncoded(200, 4300);
+    longScroll.captured();
+    assert(longScroll.requestedRange(false, 4600) == (deskport::QualityRange{22, 30}));
+    longScroll.completed(true, 4600);
     // KEY frame or disable clears cooldown immediately.
     scroll.captured();
     assert(scroll.requestedRange(false, 2000) == (deskport::QualityRange{22, 30}));

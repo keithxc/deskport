@@ -17,6 +17,7 @@ public:
 
     void startPlaybackControl() override;
     virtual void updatePlaybackState(unsigned int request) override;
+    void setLowLatency(bool enabled) override;
 
     virtual void* getAudioBuffer(int* size) override;
 
@@ -42,4 +43,5 @@ private:
     SDL_sem* m_PlaybackWake = nullptr;
     SDL_Thread* m_PlaybackThread = nullptr;
     std::atomic<bool> m_StopPlaybackThread{false};
+    std::atomic<bool> m_LowLatency{false};
 };
