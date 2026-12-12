@@ -353,6 +353,22 @@ int main(int argc, char *argv[])
             hostManager.setStreamTitleBarHidden(preferences->hideStreamTitleBar);
         });
         hostManager.setStreamTitleBarHidden(preferences->hideStreamTitleBar);
+
+        QObject::connect(&hostManager, &HostManager::streamingModeSelected, preferences, [preferences, &managedSessions](int mode) {
+            const int normalized = (mode == StreamingPreferences::SM_GAME || mode == StreamingPreferences::SM_DATA_SAVER)
+                ? mode : StreamingPreferences::SM_STANDARD;
+            if (preferences->getStreamingMode() == normalized) return;
+            preferences->setStreamingModeProperty(normalized);
+            preferences->save();
+            if (managedSessions.busy()) managedSessions.setStreamingModeAll(normalized);
+        });
+        QObject::connect(preferences, &StreamingPreferences::streamingModeChanged, &hostManager, [&hostManager, preferences] {
+            hostManager.setStreamingMode(preferences->getStreamingMode());
+        });
+        QObject::connect(&hostManager, &HostManager::trayMenuAboutToShow, preferences, [&hostManager, preferences] {
+            hostManager.setStreamingMode(preferences->getStreamingMode());
+        });
+        hostManager.setStreamingMode(preferences->getStreamingMode());
     }
     QObject::connect(&hostManager, &HostManager::trayMenuAboutToShow, &managedSessions, [&] { hostManager.updateSessionMenu(managedSessions.sessions()); });
     QObject::connect(&peerManager, &PeerManager::deviceRemovalFinished, &managedSessions, [&managedSessions](QString id, bool success) {

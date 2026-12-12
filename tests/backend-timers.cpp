@@ -308,6 +308,37 @@ private slots:
         QVERIFY(host.m_UnattendedWatcher.directories().isEmpty());
 #endif
     }
+    void trayStreamingModeMenu() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        HostManager host(nullptr, directory.path() + "/host", false);
+        QVERIFY(host.m_StreamingModeMenu != nullptr);
+        QCOMPARE(host.m_StreamingModeActions.size(), 3);
+        QVERIFY(host.m_StreamingModeActions.at(0)->isChecked());
+        QVERIFY(!host.m_StreamingModeActions.at(1)->isChecked());
+        QVERIFY(!host.m_StreamingModeActions.at(2)->isChecked());
+        QVERIFY(host.m_StreamingModeMenu->title().contains(QStringLiteral("Standard")));
+
+        host.setStreamingMode(1);
+        QVERIFY(!host.m_StreamingModeActions.at(0)->isChecked());
+        QVERIFY(host.m_StreamingModeActions.at(1)->isChecked());
+        QVERIFY(!host.m_StreamingModeActions.at(2)->isChecked());
+        QVERIFY(host.m_StreamingModeMenu->title().contains(QStringLiteral("Game")));
+
+        host.setStreamingMode(2);
+        QVERIFY(!host.m_StreamingModeActions.at(0)->isChecked());
+        QVERIFY(!host.m_StreamingModeActions.at(1)->isChecked());
+        QVERIFY(host.m_StreamingModeActions.at(2)->isChecked());
+        QVERIFY(host.m_StreamingModeMenu->title().contains(QStringLiteral("Data saver")));
+
+        QList<int> selected;
+        QObject::connect(&host, &HostManager::streamingModeSelected, &host, [&](int mode) {
+            selected.append(mode);
+        });
+        host.m_StreamingModeActions.at(1)->trigger();
+        QTRY_COMPARE_WITH_TIMEOUT(selected.size(), 1, 1000);
+        QCOMPARE(selected.first(), 1);
+    }
 };
 
 int main(int argc, char** argv) {

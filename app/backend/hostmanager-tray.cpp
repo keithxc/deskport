@@ -1,7 +1,9 @@
 // HostManager members for system tray menu creation, updates and palette events.
 #include "hostmanager.h"
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
+#include <QCoreApplication>
 #include <QEvent>
 #include <QIcon>
 #include <QMenu>
@@ -43,6 +45,19 @@ void HostManager::initTrayMenu(bool interactive) {
         const auto id = m_CurrentSession;
         if (!id.isEmpty()) later([this, id] { emit sessionDisconnectRequested(id); });
     });
+    m_StreamingModeMenu = m_Menu->addMenu(QString());
+    auto* modeGroup = new QActionGroup(m_StreamingModeMenu);
+    modeGroup->setExclusive(true);
+    for (int i = 0; i < 3; ++i) {
+        auto* action = m_StreamingModeMenu->addAction(QString());
+        action->setCheckable(true);
+        action->setActionGroup(modeGroup);
+        connect(action, &QAction::triggered, this, [this, i, later] {
+            later([this, i] { emit streamingModeSelected(i); });
+        });
+        m_StreamingModeActions.append(action);
+    }
+    setStreamingMode(m_StreamingMode);
     m_Menu->addSeparator();
     auto more = m_Menu->addMenu(tr("More"));
     m_ReconnectSession = more->addAction(QString());
@@ -104,6 +119,25 @@ void HostManager::showTrayMenu() {
 
 void HostManager::setStreamTitleBarHidden(bool hidden) {
     if (m_StreamTitleBar) m_StreamTitleBar->setChecked(hidden);
+}
+
+void HostManager::setStreamingMode(int mode) {
+    const int normalized = (mode == 1 || mode == 2) ? mode : 0;
+    m_StreamingMode = normalized;
+    const QString labels[3] = {
+        QCoreApplication::translate("main", "Standard"),
+        QCoreApplication::translate("main", "Game"),
+        QCoreApplication::translate("main", "Data saver")
+    };
+    for (int i = 0; i < m_StreamingModeActions.size() && i < 3; ++i) {
+        auto* action = m_StreamingModeActions.at(i);
+        action->setText(labels[i]);
+        action->setChecked(i == normalized);
+    }
+    if (m_StreamingModeMenu) {
+        m_StreamingModeMenu->setTitle(QStringLiteral("%1 · %2").arg(
+            QCoreApplication::translate("main", "Streaming mode"), labels[normalized]));
+    }
 }
 
 void HostManager::updateSessionMenu(const QVariantList& sessions) {
