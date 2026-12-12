@@ -3428,6 +3428,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>Die minimale Desktopgröße des Hosts begrenzt die Skalierung. Verwende den Vollbildmodus oder ein größeres Fenster.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Hauptbildschirm und andere spiegeln</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Hauptbildschirm und andere ausschalten (Standard)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

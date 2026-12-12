@@ -3433,6 +3433,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>O tamanho mínimo da área de trabalho do anfitrião limita a escala. Use tela inteira ou uma janela maior.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Tela principal e espelhar as outras</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Tela principal e desligar as outras (padrão)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

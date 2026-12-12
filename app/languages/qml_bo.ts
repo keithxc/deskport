@@ -3428,6 +3428,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>ཧོསཊི་གི་ཌེཀ་སི་ཊོབ་ཆུང་ཤོས་ཀྱི་ཚད་ཀྱིས་ཆེ་ཆུང་སྒྱུར་བ་ལ་ཚད་འཛིན་བྱེད། གསལ་གཞི་ཆ་ཚང་ཡང་ན་སྒེའུ་ཁུང་ཆེ་བ་བེད་སྤྱོད་བྱེད་དགོས།</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>བརྙན་ཡོལ་གཙོ་བོ་བྱས་ནས་གཞན་དག་མེ་ལོང་འཆར་བ།</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>བརྙན་ཡོལ་གཙོ་བོ་བྱས་ནས་གཞན་དག་ཁ་རྒྱག་པ། (སྔོན་སྒྲིག)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

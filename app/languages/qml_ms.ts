@@ -3428,6 +3428,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>Saiz desktop minimum hos mengehadkan penskalaan. Gunakan skrin penuh atau tetingkap yang lebih besar.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Skrin utama dan cerminkan yang lain</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Skrin utama dan matikan yang lain (lalai)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

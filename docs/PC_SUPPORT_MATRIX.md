@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-11 from desktop base `c756937f0d62325ff214fc2e5d0eebb78ca6c090` and pinned core
-`9d44de083e7a0b27afd02f5f1313cecc9795964a`. This source review covers the streaming-mode contracts, Game mode, LAN anti-stall host fixes, and UI catalog pin update.
+Reviewed 2026-12-12 from desktop base `e54bbb4d9f9ce45b6328d75d6c17e649c141ead3` and pinned core
+`e63f5d39dfe3db7723de8fcd05ffe955a0359a52`. This source review covers the RADV Vulkan bounded-VBR QP clamp, exclusive virtual display default policy with legacy-host fallback, and UI catalog pin update.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix

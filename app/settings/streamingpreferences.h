@@ -27,7 +27,9 @@ public:
     Q_PROPERTY(bool remoteAudio MEMBER remoteAudio NOTIFY remoteAudioChanged)
     bool remoteAudio = true;
     Q_PROPERTY(int displayPolicy MEMBER displayPolicy NOTIFY displayPolicyChanged)
-    int displayPolicy = 0;
+    int displayPolicy = DP_CATALOG_POLICY_DEFAULT;
+    Q_PROPERTY(bool displayPolicyExplicit MEMBER displayPolicyExplicit NOTIFY displayPolicyChanged)
+    bool displayPolicyExplicit = false;
     Q_PROPERTY(double desktopAdjustment MEMBER desktopAdjustment NOTIFY desktopAdjustmentChanged)
     double desktopAdjustment = dp_catalog_tuning_values[DP_CATALOG_TUNING_DEFAULT_INDEX];
     Q_PROPERTY(QVariantList desktopAdjustmentChoices READ desktopAdjustmentChoices CONSTANT)

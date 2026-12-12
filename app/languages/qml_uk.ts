@@ -3433,6 +3433,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>Мінімальний розмір робочого столу хоста обмежує масштаб. Використовуйте повноекранний режим або більше вікно.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Основний екран і дублювання інших</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Основний екран і вимкнути інші (типово)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

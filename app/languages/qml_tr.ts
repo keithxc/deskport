@@ -3433,6 +3433,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>Ana bilgisayarın minimum masaüstü boyutu ölçeklendirmeyi sınırlar. Tam ekran veya daha büyük bir pencere kullanın.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Ana ekran yap ve diğerlerini yansıt</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Ana ekran yap ve diğerlerini kapat (varsayılan)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

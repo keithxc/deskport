@@ -3428,6 +3428,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>호스트의 최소 데스크톱 크기로 인해 배율이 제한됩니다. 전체 화면이나 더 큰 창을 사용하세요.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>주 디스플레이로 설정하고 다른 화면 미러링</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>주 디스플레이로 설정하고 다른 화면 끄기(기본값)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

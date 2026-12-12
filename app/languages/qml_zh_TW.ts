@@ -3505,6 +3505,14 @@
             <translation>主機的最小桌面尺寸限制了縮放。請使用全螢幕或更大的視窗。</translation>
         </message>
         <message>
+            <source>Primary screen and mirror others</source>
+            <translation>設為主螢幕，其他螢幕鏡像</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>設為主螢幕，關閉其他螢幕（預設）</translation>
+        </message>
+        <message>
             <source>Domain name or IP address</source>
             <translation>網域名稱或 IP 位址</translation>
         </message>

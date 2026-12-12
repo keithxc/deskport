@@ -9,13 +9,15 @@
 #include <QWaitCondition>
 #include <memory>
 #include <functional>
+#include "../../shared/deskport-core/portable/include/deskport/catalog.h"
 
 // A pinned, mutually authenticated control connection. Its lifetime spans video
 // renegotiations, so a window resize does not release ownership of the display.
 class AdaptiveDisplay : private QThread {
 public:
     AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
-                    QByteArray certificate, QByteArray key, int policy = 0, QString resumeToken = {});
+                    QByteArray certificate, QByteArray key, int policy = DP_CATALOG_POLICY_DEFAULT,
+                    QString resumeToken = {}, bool policyExplicit = false);
     ~AdaptiveDisplay();
     bool resize(const QSize& pixels, int scale, const std::function<void()>& progress = {},
                 const std::function<bool()>& confirmTakeover = {});
@@ -57,7 +59,8 @@ private:
     QSize m_Size, m_NegotiatedSize;
     QVector<QSize> m_Modes;
     int m_Scale = 1;
-    int m_Policy = 0;
+    int m_Policy = DP_CATALOG_POLICY_DEFAULT;
+    bool m_PolicyExplicit = false;
     bool m_TakenOver = false;
     bool m_LeaveFullscreen = false, m_FullScreen = false;
     bool m_Retryable = true, m_Release = true, m_Lifecycle = false;

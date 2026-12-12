@@ -3433,6 +3433,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>De minimale bureaubladgrootte van de host beperkt de schaal. Gebruik volledig scherm of een groter venster.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Hoofdscherm en andere spiegelen</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Hoofdscherm en andere uitschakelen (standaard)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

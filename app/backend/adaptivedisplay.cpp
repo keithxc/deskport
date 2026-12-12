@@ -16,8 +16,9 @@
 #include <QDebug>
 
 AdaptiveDisplay::AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
-                                 QByteArray certificate, QByteArray key, int policy, QString resumeToken)
-    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_ResumeToken(resumeToken) {
+                                 QByteArray certificate, QByteArray key, int policy, QString resumeToken,
+                                 bool policyExplicit)
+    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_PolicyExplicit(policyExplicit), m_ResumeToken(resumeToken) {
     m_GraphIdentity = SessionGraph::identity(QSslCertificate(certificate));
     m_GraphToken = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_GraphReserved = SessionGraph::reserve(m_GraphIdentity, {m_GraphToken, address, port, peer, certificate, key});
@@ -231,6 +232,9 @@ void AdaptiveDisplay::run() {
               if (!admitted && m_TopologyError != "cancelled") m_TopologyError = state.value("code").toString(state.value("busy").toBool() ? "busy" : "unavailable");
             }
             connected = connected && admitted;
+        }
+        if (connected && !policySupported && !m_PolicyExplicit && m_Policy == DP_CATALOG_POLICY_DEFAULT) {
+            m_Policy = DP_DISPLAY_PRIMARY_MIRROR;
         }
         if (connected && (!DPDisplayPolicyValid(m_Policy) || (!policySupported && m_Policy != DP_DISPLAY_PRIMARY_MIRROR))) {
             QMutexLocker lock(&m_Mutex); m_TopologyError = "policy-unsupported";

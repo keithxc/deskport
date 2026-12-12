@@ -1,3 +1,11 @@
+## Exclusive virtual display default and gamepad layout UI strings — 2026-12-12
+
+Core `e63f5d39dfe3db7723de8fcd05ffe955a0359a52` updates `DP_CATALOG_POLICY_DEFAULT` / `DPCatalog.POLICY_DEFAULT`
+to `1` (`PRIMARY_ONLY`, exclusive virtual display) for policy-capable hosts while keeping wire omission from
+legacy clients as `0` (`PRIMARY_MIRROR`), documents legacy-host fallback when no explicit user override is saved,
+and adds 8 additive UI strings across all 22 locales for the updated display-policy default labels and customizable
+portrait gamepad layout controls. Desktop Git and Nix pins advance together and Qt catalogs are regenerated.
+
 ## Streaming modes, video-rate game field and UI catalog — 2026-12-11
 
 Core `9d44de083e7a0b27afd02f5f1313cecc9795964a` adds portable `STREAM_MODE_STANDARD`/`STREAM_MODE_GAME`/`STREAM_MODE_DATA_SAVER`

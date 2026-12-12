@@ -1316,6 +1316,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation type="unfinished" />
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation type="unfinished" />
+        </message>
     </context>
     <context>
         <name>HostManager</name>

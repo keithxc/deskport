@@ -179,7 +179,8 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window) {
             if (certificate.isNull() || port < 1 || port > 65535) break;
             auto identity = IdentityManager::get();
             m_AdaptiveDisplay = std::make_shared<AdaptiveDisplay>(m_Computer->activeAddress.address(), quint16(port),
-                certificate, identity->getCertificate(), identity->getPrivateKey(), m_Preferences->displayPolicy, m_ResumeToken);
+                certificate, identity->getCertificate(), identity->getPrivateKey(),
+                m_Preferences->displayPolicy, m_ResumeToken, m_Preferences->displayPolicyExplicit);
             break;
         }
     }

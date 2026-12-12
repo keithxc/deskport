@@ -48,12 +48,12 @@ UiPage {
             title: qsTr("Virtual screen")
             note: qsTr("The previous screen layout is restored automatically when the session ends.")
             options: [
-                { label: qsTr("Main + mirror"), detail: qsTr("Primary screen and mirror others (default)") },
-                { label: qsTr("Main only"), detail: qsTr("Primary screen and turn off others") },
+                { label: qsTr("Main + mirror"), detail: qsTr("Primary screen and mirror others") },
+                { label: qsTr("Main only"), detail: qsTr("Primary screen and turn off others (default)") },
                 { label: qsTr("Extended"), detail: qsTr("Use client as an extended screen") }
             ]
             currentIndex: preferences.displayPolicy
-            onActivated: function(index) { preferences.displayPolicy = index; save() }
+            onActivated: function(index) { preferences.displayPolicy = index; preferences.displayPolicyExplicit = true; save() }
         }
         UiRow {
             objectName: "deviceFitWindow"

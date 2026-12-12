@@ -33,6 +33,10 @@ patch('src/video.cpp', '''      if (auto status = avcodec_open2(ctx.get(), codec
           config::video.vk.rc_mode, retries);
       if (deskport_rate.boundedVbr) {
         ctx->rc_min_rate = 0;
+        // Bound RADV Vulkan VBR QP so idle VBV headroom cannot push QP toward 0,
+        // which causes periodic 60-182 KB static oscillations and >1 MB scene-cut spikes.
+        if (ctx->qmin <= 0) ctx->qmin = 24;
+        if (ctx->qmax <= 0) ctx->qmax = 51;
         av_dict_set_int(&options, "rc_mode", 4, 0);
       }
 #endif
@@ -42,7 +46,8 @@ patch('src/video.cpp', '''      // Successfully opened the codec
       break;''', '''      if (deskport_rate.boundedVbr) {
         BOOST_LOG(info) << "DeskPort rate control: bounded VBR, codec=" << video_format.name
                         << ", target_bps=" << ctx->bit_rate << ", max_bps=" << ctx->rc_max_rate
-                        << ", min_bps=" << ctx->rc_min_rate << ", vbv_bits=" << ctx->rc_buffer_size;
+                        << ", min_bps=" << ctx->rc_min_rate << ", vbv_bits=" << ctx->rc_buffer_size
+                        << ", qmin=" << ctx->qmin << ", qmax=" << ctx->qmax;
       } else {
         BOOST_LOG(info) << "DeskPort rate control: backend configuration, codec=" << video_format.name
                         << ", attempt=" << retries;

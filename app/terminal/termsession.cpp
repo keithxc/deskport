@@ -155,7 +155,8 @@ int runTerminalSession(const DeskPortCli::ResolvedHost& host,
     if (!host.bindingCertPem.isEmpty()) {
         adaptive.reset(new AdaptiveDisplay(host.address, host.bindingPort,
                                            QSslCertificate(host.bindingCertPem),
-                                           clientCertPem, clientKeyPem));
+                                           clientCertPem, clientKeyPem,
+                                           DP_CATALOG_POLICY_DEFAULT, {}, false));
         bool sawTakeoverPrompt = false;
         const bool ok = adaptive->resize(negotiatedSize, 1, {}, [&] {
             sawTakeoverPrompt = true;

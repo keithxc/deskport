@@ -3433,6 +3433,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>होस्ट के न्यूनतम डेस्कटॉप आकार के कारण स्केलिंग सीमित है। पूर्ण स्क्रीन या बड़ी विंडो का उपयोग करें।</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>मुख्य स्क्रीन और अन्य को मिरर करें</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>मुख्य स्क्रीन और अन्य को बंद करें (डिफ़ॉल्ट)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

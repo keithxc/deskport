@@ -3433,6 +3433,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>Minimalny rozmiar pulpitu hosta ogranicza skalowanie. Użyj pełnego ekranu lub większego okna.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Ekran główny i klonowanie pozostałych</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Ekran główny i wyłącz pozostałe (domyślnie)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

@@ -3437,6 +3437,14 @@
             <translation>ホストの最小デスクトップサイズにより拡大率が制限されています。全画面表示か、より大きなウィンドウを使用してください。</translation>
         </message>
         <message>
+            <source>Primary screen and mirror others</source>
+            <translation>メインにして他の画面をミラーリング</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>メインにして他の画面をオフにする（既定）</translation>
+        </message>
+        <message>
             <source>Domain name or IP address</source>
             <translation>ドメイン名または IP アドレス</translation>
         </message>

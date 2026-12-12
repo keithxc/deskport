@@ -3428,6 +3428,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>يحد الحد الأدنى لحجم سطح مكتب المضيف من التحجيم. استخدم ملء الشاشة أو نافذة أكبر.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>الشاشة الرئيسية وعكس الشاشات الأخرى</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>الشاشة الرئيسية وإيقاف الشاشات الأخرى (افتراضي)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

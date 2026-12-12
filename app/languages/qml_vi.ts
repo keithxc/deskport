@@ -3433,6 +3433,14 @@
             <source>The host's minimum desktop size limits scaling. Use full screen or a larger window.</source>
             <translation>Kích thước màn hình nền tối thiểu của máy chủ giới hạn tỷ lệ. Hãy dùng toàn màn hình hoặc cửa sổ lớn hơn.</translation>
         </message>
+        <message>
+            <source>Primary screen and mirror others</source>
+            <translation>Màn hình chính và phản chiếu các màn hình khác</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>Màn hình chính và tắt các màn hình khác (mặc định)</translation>
+        </message>
     </context>
     <context>
         <name>DeviceAdvanced</name>

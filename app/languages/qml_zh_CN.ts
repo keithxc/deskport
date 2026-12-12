@@ -3525,6 +3525,14 @@
             <translation>主机的最小桌面尺寸限制了缩放。请使用全屏或更大的窗口。</translation>
         </message>
         <message>
+            <source>Primary screen and mirror others</source>
+            <translation>设为主屏，其他屏幕镜像</translation>
+        </message>
+        <message>
+            <source>Primary screen and turn off others (default)</source>
+            <translation>设为主屏，关闭其他屏幕（默认）</translation>
+        </message>
+        <message>
             <source>Domain name or IP address</source>
             <translation>域名或 IP 地址</translation>
         </message>

@@ -231,8 +231,9 @@ void StreamingPreferences::reload()
     adaptiveResolution = settings.value("adaptiveResolution", true).toBool();
     desktopAdjustment = settings.value("desktopAdjustment", dp_catalog_tuning_values[DP_CATALOG_TUNING_DEFAULT_INDEX]).toDouble();
     if (!validDesktopAdjustment(desktopAdjustment)) desktopAdjustment = dp_catalog_tuning_values[DP_CATALOG_TUNING_DEFAULT_INDEX];
-    displayPolicy = settings.value("displayPolicy", 0).toInt();
-    if (!DPDisplayPolicyValid(displayPolicy)) displayPolicy = DP_DISPLAY_PRIMARY_MIRROR;
+    displayPolicyExplicit = settings.contains("displayPolicy");
+    displayPolicy = settings.value("displayPolicy", DP_CATALOG_POLICY_DEFAULT).toInt();
+    if (!DPDisplayPolicyValid(displayPolicy)) displayPolicy = DP_CATALOG_POLICY_DEFAULT;
     enableVsync = settings.value(SER_VSYNC, true).toBool();
     gameOptimizations = settings.value(SER_GAMEOPTS, false).toBool();
     playAudioOnHost = settings.value(SER_HOSTAUDIO, true).toBool();
@@ -501,7 +502,10 @@ void StreamingPreferences::save()
     settings.setValue(SER_BITRATE, bitrateKbps);
     settings.setValue(SER_UNLOCK_BITRATE, unlockBitrate);
     settings.setValue("adaptiveResolution", adaptiveResolution);
-    settings.setValue("displayPolicy", displayPolicy);
+    if (displayPolicyExplicit || displayPolicy != DP_CATALOG_POLICY_DEFAULT || settings.contains("displayPolicy")) {
+        settings.setValue("displayPolicy", displayPolicy);
+        displayPolicyExplicit = true;
+    }
     settings.setValue("desktopAdjustment", validDesktopAdjustment(desktopAdjustment) ? desktopAdjustment : dp_catalog_tuning_values[DP_CATALOG_TUNING_DEFAULT_INDEX]);
     settings.setValue(SER_VSYNC, enableVsync);
     settings.setValue(SER_GAMEOPTS, gameOptimizations);
