@@ -504,6 +504,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(record["trees"]["dist"], w.footprint(paths["dist"]))
         self.assertFalse(any(w.source_material_archive(name) for name in names))
 
+    def test_linux_aarch64_host_check_and_package_names(self):
+        with patch.object(package.platform, "system", return_value="Linux"), \
+                patch.object(package.platform, "machine", return_value="aarch64"):
+            package.host_check("linux-portable")
+            package.host_check("linux-nix")
+            self.assertEqual(package.linux_arch(), "aarch64")
+            with self.assertRaises(w.Refused):
+                package.host_check("windows")
+            with self.assertRaises(w.Refused):
+                package.host_check("macos")
+
     def test_flatpak_requires_all_linux_portable_package_before_work_is_created(self):
         for arguments in (["package", "--target", "macos", "--format", "all"],
                           ["build", "--target", "linux-portable", "--format", "all"],

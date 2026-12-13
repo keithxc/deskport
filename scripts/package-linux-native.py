@@ -3,15 +3,25 @@
 import argparse
 import json
 import pathlib
+import platform
 import subprocess
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('appdir', type=pathlib.Path)
 parser.add_argument('work', type=pathlib.Path)
 parser.add_argument('version')
+parser.add_argument('--arch', choices=('x86_64', 'aarch64'),
+                    help='Target Linux CPU architecture (default: host machine)')
 parser.add_argument('--format', action='append', choices=('deb', 'rpm', 'archlinux'),
                     help='Package only this existing format; default builds all three')
 args = parser.parse_args()
+arch = args.arch or platform.machine()
+if arch == 'x86_64':
+    nfpm_arch, deb_arch, rpm_arch, pacman_arch = 'amd64', 'amd64', 'x86_64', 'x86_64'
+elif arch == 'aarch64':
+    nfpm_arch, deb_arch, rpm_arch, pacman_arch = 'arm64', 'arm64', 'aarch64', 'aarch64'
+else:
+    raise SystemExit(f'Unsupported Linux native packaging architecture: {arch}')
 appdir, work = args.appdir.resolve(), args.work.resolve()
 version = args.version
 cache = work / 'cache'
@@ -30,7 +40,7 @@ host_permission.write_text(permission.read_text().replace(
     '/opt/deskport/usr/libexec/deskport-display',
     '/opt/deskport/usr/libexec/sunshine/usr/bin/sunshine'))
 config = {
-    'name': 'deskport', 'arch': 'amd64', 'platform': 'linux',
+    'name': 'deskport', 'arch': nfpm_arch, 'platform': 'linux',
     # 0.7.0-rc.1 -> version 0.7.0 + prerelease rc.1: DEB/RPM order it before 0.7.0.
     'version': version.split('-', 1)[0], 'release': '1', 'section': 'net', 'priority': 'optional',
     **({'prerelease': version.split('-', 1)[1]} if '-' in version else {}),
@@ -54,13 +64,13 @@ config = {
          'dst': '/usr/share/metainfo/io.github.keithxc.DeskPort.appdata.xml'},
     ],
     'overrides': {
-        'deb': {'depends': ['libc6 (>= 2.39)', 'libstdc++6', 'libgl1', 'libegl1', 'libdrm2',
+        'deb': {'depends': ['libc6 (>= 2.39)', 'libstdc++6', 'libgl1', 'libegl1', 'libgles2', 'libdrm2',
                            'libx11-6', 'libxcb1', 'libxkbcommon0', 'libudev1',
                            'libpulse0', 'libasound2t64', 'libdbus-1-3',
                            'libfontconfig1', 'libfreetype6', 'libpipewire-0.3-0t64',
                            'libcom-err2', 'libgpg-error0', 'libopengl0', 'libharfbuzz0b', 'libfribidi0', 'libsm6', 'libice6',
                            'bash', 'coreutils']},
-        'rpm': {'depends': ['glibc >= 2.39', 'libstdc++', 'libglvnd-glx', 'libglvnd-egl', 'libdrm',
+        'rpm': {'depends': ['glibc >= 2.39', 'libstdc++', 'libglvnd-glx', 'libglvnd-egl', 'libglvnd-gles', 'libdrm',
                            'libX11', 'libxcb', 'libxkbcommon', 'systemd-libs',
                            'pulseaudio-libs', 'alsa-lib', 'dbus-libs',
                            'fontconfig', 'freetype', 'pipewire-libs', 'libglvnd-opengl',
@@ -76,9 +86,9 @@ for icon in sorted((appdir / 'usr/share/icons/hicolor').glob('*x*/apps/deskport.
                               'dst': '/' + str(icon.relative_to(appdir))})
 manifest = work / 'nfpm.json'
 manifest.write_text(json.dumps(config, indent=2) + '\n')
-for packager, name in [('deb', f'deskport_{version}_amd64.deb'),
-                       ('rpm', f'deskport-{version}.x86_64.rpm'),
-                       ('archlinux', f'deskport-{version}-x86_64.pkg.tar.zst')]:
+for packager, name in [('deb', f'deskport_{version}_{deb_arch}.deb'),
+                       ('rpm', f'deskport-{version}.{rpm_arch}.rpm'),
+                       ('archlinux', f'deskport-{version}-{pacman_arch}.pkg.tar.zst')]:
     if args.format and packager not in args.format:
         continue
     subprocess.run([str(cache / 'nfpm'), 'package', '--config', str(manifest),

@@ -130,6 +130,27 @@ class GraphicsRuntime(unittest.TestCase):
         self.assertEqual(result.stdout, '\n\n\n')
         self.assertIn('incompatible host cohort', result.stderr)
 
+    def test_aarch64_bundle_selects_aarch64_loader_and_rejects_foreign_arch(self):
+        (self.prefix / 'shared/lib').mkdir(parents=True, exist_ok=True)
+        (self.prefix / 'shared/lib/ld-linux-aarch64.so.1').touch()
+        arm_loader = self.system / 'ld-linux-aarch64.so.1'
+        arm_loader.write_text('#!/bin/sh\nexit 0\n')
+        arm_loader.chmod(0o755)
+        self.executable('ldd', '#!/bin/sh\n'
+            + f'''printf "libc.so.6 => {self.system}/libc.so.6 (0x1)\\n"
+               printf "libstdc++.so.6 => {self.system}/libstdc++.so.6 (0x2)\\n"
+               printf "libdrm.so.2 => {self.system}/libdrm.so.2 (0x3)\\n"
+               printf "{self.system}/ld-linux-aarch64.so.1 (0x4)\\n"\n''')
+        result = self.run_selection()
+        loader, directory, persistent = result.stdout.splitlines()
+        self.assertEqual(loader, str(arm_loader))
+        self.assertEqual(persistent, directory)
+        self.executable('ldd', '#!/bin/sh\n'
+            + f'''printf "libc.so.6 => {self.system}/libc.so.6 (0x1)\\n"
+               printf "{self.system}/ld-linux-x86-64.so.2 (0x4)\\n"\n''')
+        rejected = self.run_selection()
+        self.assertEqual(rejected.stdout, '\n\n\n')
+
 
 if __name__ == '__main__':
     unittest.main()

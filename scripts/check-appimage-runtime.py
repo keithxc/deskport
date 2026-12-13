@@ -11,6 +11,7 @@ if __name__ == '__main__':
 
 import os
 from pathlib import Path
+import platform
 import signal
 import subprocess
 import sys
@@ -44,7 +45,8 @@ with tempfile.TemporaryDirectory(prefix='deskport-runtime-') as directory:
             assert executable == root / 'usr/bin/deskport', executable
             maps = Path(f'/proc/{child.pid}/maps').read_text()
             assert str(root / 'usr/shared/lib/libc.so.6') in maps, maps
-            assert str(root / 'usr/shared/lib/ld-linux-x86-64.so.2') in maps, maps
+            loader = 'ld-linux-aarch64.so.1' if platform.machine() == 'aarch64' else 'ld-linux-x86-64.so.2'
+            assert str(root / 'usr/shared/lib' / loader) in maps, maps
             windows = subprocess.check_output(['xwininfo', '-root', '-tree'], env=env, text=True, timeout=10)
             assert 'DeskPort' in windows, windows
             external = sorted({line.split()[-1] for line in maps.splitlines()

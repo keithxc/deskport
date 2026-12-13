@@ -4,6 +4,11 @@ set -euo pipefail
 appdir=${1:?Usage: package-flatpak.sh APPDIR OUTPUT_DIR VERSION}
 output=${2:?Output directory required}
 version=${3:?Version required}
+arch=${DESKPORT_ARCH:-$(uname -m)}
+case "$arch" in
+    x86_64|aarch64) ;;
+    *) echo "Unsupported Flatpak architecture: $arch" >&2; exit 2 ;;
+esac
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 source "$repo/scripts/build-storage.sh"
 output=$(python3 -B "$repo/scripts/build_storage.py" validate-legacy "$output")
@@ -42,14 +47,14 @@ cp "$appdir/usr/share/metainfo/$id.appdata.xml" "$stage/files/share/metainfo/"
 cat > "$stage/metadata" <<EOF
 [Application]
 name=$id
-runtime=org.freedesktop.Platform/x86_64/25.08
+runtime=org.freedesktop.Platform/$arch/25.08
 command=deskport
 EOF
 flatpak build-finish --command=deskport --share=network --share=ipc \
     --socket=wayland --socket=fallback-x11 --socket=pulseaudio --device=dri \
     --talk-name=org.freedesktop.ScreenSaver "$stage"
-flatpak build-export --arch=x86_64 "$repo" "$stage" stable
-flatpak build-bundle --arch=x86_64 \
+flatpak build-export --arch="$arch" "$repo" "$stage" stable
+flatpak build-bundle --arch="$arch" \
     --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
-    "$repo" "$output/DeskPort-$version-client-x86_64.flatpak" "$id" stable
-sha256sum "$output/DeskPort-$version-client-x86_64.flatpak"
+    "$repo" "$output/DeskPort-$version-client-$arch.flatpak" "$id" stable
+sha256sum "$output/DeskPort-$version-client-$arch.flatpak"

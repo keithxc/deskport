@@ -1,6 +1,6 @@
 # DeskPort 2.9.5
 
-Desktop release for macOS Apple Silicon, Windows x64, Windows ARM64 and Linux x86_64.
+Desktop release for macOS Apple Silicon, Windows x64, Windows ARM64, Linux x86_64 and Linux ARM64 (`aarch64`).
 This release introduces **three streaming modes** (Standard, Game, and 1x Data Saver)
 with desktop system-tray mode switching, exclusive virtual display as the default
 session policy, dramatically improved Data Saver scrolling speed and static-text
@@ -43,9 +43,14 @@ public desktop source from v2.9.4 through the v2.9.5 release commit.
   - Adds native PC multi-touch and stylus passthrough with Linux output binding.
   - Adds NixOS 26.11, FFmpeg 9, Qt 6.12, OpenSSL 3 provider pinning, and GCC 16
     compatibility.
-- **Windows ARM64 packages & multi-arch zero-install launcher**.
+- **Windows ARM64 & Linux ARM64 packages & multi-arch zero-install launchers**.
   - Adds native **Windows ARM64** packages built and verified on Windows 11 ARM64,
     plus automatic x64 / ARM64 detection in `connect.ps1`.
+  - Adds native **Linux ARM64 (`aarch64`)** packages (AppImage, DEB, RPM, Arch ARM
+    `.pkg.tar.zst`, portable `.tar.gz`, and client-only Flatpak) plus automatic
+    `x86_64` / `aarch64` detection in `connect.sh`. Also bundles `libGLESv2.so.2`
+    and OpenSSL 3 `ossl-modules/legacy.so` inside the AppImage runtime for Wayland
+    EGL/GLES2 fallback and self-contained older-distro compatibility.
 - **Expanded 15-chapter offline manual & modular codebase** (`e68ff3a2`, `1721cd14`).
   - Pins `deskport-core` `0341b0a6096f6aaccbe40e2a65eeab7004d1dce6`, expanding the
     offline manual to 15 chapters / 82 steps across 22 languages (Quick Start,
@@ -62,9 +67,10 @@ Choose a package from the [v2.9.5 release](https://github.com/keithxc/deskport/r
 | Windows x64 | Setup and portable ZIP | Setup installs the viewer, bundled host, CLI/TUI (`bin\deskport.exe`), Web access and virtual display integration. The portable ZIP provides viewing and terminal connect. The application and installer are unsigned. |
 | Windows ARM64 | Setup and portable ZIP | Native ARM64 Windows package built and verified on Windows 11 ARM64. See `VERIFICATION.txt` for exact component scope. The application and installer are unsigned. |
 | Linux x86_64 | DEB, RPM, Arch, AppImage and tar.gz | Viewer, CLI/TUI, Web access and bundled host. Native packages and tar.gz require glibc 2.39+. AppImage carries a private runtime. |
-| Linux x86_64 Flatpak | Flatpak bundle | Viewer only, Freedesktop Platform 25.08. |
-| Nix | `nix run github:keithxc/deskport/v2.9.5` | Pinned-source Linux build. See [Nix installation](../LINUX_PACKAGES.md#nixos-and-nix). |
-| Terminal zero-install | `connect.sh` / `connect.ps1` | Downloads and SHA-256-verifies the matching v2.9.5 release package on macOS arm64, Linux x86_64, Windows x64, or Windows ARM64. |
+| Linux ARM64 (`aarch64`) | DEB, RPM, Arch ARM, AppImage and tar.gz | Native ARM64 viewer, CLI/TUI, Web access and bundled host. Native packages and tar.gz require glibc 2.39+. AppImage carries a private runtime (including `libGLESv2.so.2` and `ossl-modules/legacy.so`). See `VERIFICATION-linux-arm64.txt`. |
+| Linux Flatpak (`x86_64` / `aarch64`) | Flatpak bundle | Viewer only, Freedesktop Platform 25.08. |
+| Nix | `nix run github:keithxc/deskport/v2.9.5` | Pinned-source Linux build (`x86_64-linux` and `aarch64-linux`). See [Nix installation](../LINUX_PACKAGES.md#nixos-and-nix). |
+| Terminal zero-install | `connect.sh` / `connect.ps1` | Downloads and SHA-256-verifies the matching v2.9.5 release package on macOS arm64, Linux x86_64, Linux aarch64, Windows x64, or Windows ARM64. |
 
 Fully quit the previous application before upgrading. Verify the exact package
 with that release's `SHA256SUMS.txt`. See the
@@ -79,8 +85,8 @@ The Android download remains **2.9.1 (71)** (`DeskPort-2.9.1-71.apk`) on the
 
 The desktop source pins shared core `0341b0a6096f6aaccbe40e2a65eeab7004d1dce6`.
 For 2.9.5, match the package to its entry in `SHA256SUMS.txt` and the source
-revision in `PROVENANCE.json`. Consult the matching `VERIFICATION.txt` and
-`VERIFICATION-linux.txt` for the checks performed on that package.
+revision in `PROVENANCE.json`. Consult the matching `VERIFICATION.txt`, `VERIFICATION-linux.txt`, and
+`VERIFICATION-linux-arm64.txt` for the checks performed on that package.
 
 The [PC support matrix](../PC_SUPPORT_MATRIX.md) records platform evidence by
 source and package. End-to-end terminal rendering across third-party terminal

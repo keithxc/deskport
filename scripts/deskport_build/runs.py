@@ -50,8 +50,11 @@ def layout(target, run, dependency_cache=None):
                 cache == common.ROOT or common.ROOT in cache.parents or str(cache).startswith("/nix/store/")):
             raise Refused("Dependency cache must be an existing retained dependencies.noindex/<target> directory")
     if target == "linux-portable":
-        key = hashlib.sha256(b"deskport-linux-portable-dependencies-v1\0")
+        key = hashlib.sha256(f"deskport-linux-portable-dependencies-v1-{platform.machine()}\0".encode())
         recipes = [common.ROOT / "flake.lock", common.ROOT / "scripts/linux-tools.json", common.ROOT / "scripts/package-linux-container.sh"]
+        aarch64_tools = common.ROOT / "scripts/linux-tools-aarch64.json"
+        if aarch64_tools.is_file():
+            recipes.append(aarch64_tools)
         recipes += list((common.ROOT / "scripts").glob("build-linux-*.sh"))
         recipes += list((common.ROOT / "scripts").glob("build-appimage-*.sh"))
         recipes += list((common.ROOT / "host/linux").glob("*.patch"))

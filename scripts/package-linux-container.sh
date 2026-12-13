@@ -5,6 +5,12 @@ repo=${DESKPORT_SOURCE:-/src}
 work=${DESKPORT_WORK:-/work}
 format=${DESKPORT_LINUX_FORMAT:-all}
 case "$format" in all|appimage) ;; *) echo "DESKPORT_LINUX_FORMAT must be all or appimage" >&2; exit 2 ;; esac
+arch=$(uname -m)
+case "$arch" in
+    x86_64) tools_manifest="$repo/scripts/linux-tools.json" ;;
+    aarch64) tools_manifest="$repo/scripts/linux-tools-aarch64.json" ;;
+    *) echo "Unsupported Linux packaging architecture: $arch" >&2; exit 2 ;;
+esac
 version=$(cat "$repo/app/version.txt")
 export DEBIAN_FRONTEND=noninteractive
 apt_opts=(
@@ -51,7 +57,11 @@ tar -C "$input_repo" --exclude-vcs --exclude='./winbuild' \
 chmod -R u+w "$repo"
 python3 "$repo/scripts/check-build-privacy.py" --source-dir "$repo"
 export DESKPORT_SOURCE="$repo"
-python3 - "$repo/scripts/linux-tools.json" "$work/cache" <<'PY'
+case "$arch" in
+    x86_64) tools_manifest="$repo/scripts/linux-tools.json" ;;
+    aarch64) tools_manifest="$repo/scripts/linux-tools-aarch64.json" ;;
+esac
+python3 - "$tools_manifest" "$work/cache" <<'PY'
 import hashlib,json,pathlib,subprocess,sys
 for name,item in json.load(open(sys.argv[1])).items():
     path=pathlib.Path(sys.argv[2])/name
@@ -95,9 +105,22 @@ export PATH="$work/cache/bin:$PATH"
     --icon-file "$repo/app/res/deskport.svg"
 # Keep the host's dependency tree separate from the viewer's Qt/media libraries.
 mkdir -p "$appdir/usr/libexec"
-python3 "$repo/scripts/extract-appimage.py" "$work/cache/sunshine.AppImage" "$appdir/usr/libexec/sunshine"
-# Keep upstream assets, but replace the executable with our patched host.
-install -m755 "$work/host-build/sunshine" "$appdir/usr/libexec/sunshine/usr/bin/sunshine"
+if [ "$arch" = x86_64 ]; then
+    python3 "$repo/scripts/extract-appimage.py" "$work/cache/sunshine.AppImage" "$appdir/usr/libexec/sunshine"
+    # Keep upstream assets, but replace the executable with our patched host.
+    install -m755 "$work/host-build/sunshine" "$appdir/usr/libexec/sunshine/usr/bin/sunshine"
+else
+    # Upstream does not publish an aarch64 Sunshine AppImage; reuse only its
+    # architecture-independent share/sunshine assets (web UI, shaders, defaults)
+    # and deploy native shared libraries for our compiled aarch64 host binary.
+    sunshine_assets="$work/sunshine-assets-stage"
+    rm -rf "$sunshine_assets"
+    python3 "$repo/scripts/extract-appimage.py" "$work/cache/sunshine.AppImage" "$sunshine_assets"
+    mkdir -p "$appdir/usr/libexec/sunshine/usr/bin" "$appdir/usr/libexec/sunshine/usr/lib" "$appdir/usr/libexec/sunshine/usr/share"
+    cp -a "$sunshine_assets/usr/share/sunshine" "$appdir/usr/libexec/sunshine/usr/share/sunshine"
+    rm -rf "$sunshine_assets"
+    install -m755 "$work/host-build/sunshine" "$appdir/usr/libexec/sunshine/usr/bin/sunshine"
+fi
 LD_LIBRARY_PATH="$work/cache/libdatachannel-0.24.1/lib" "$work/cache/linuxdeploy.dir/AppRun" --appdir "$appdir/usr/libexec/sunshine" \
     --executable "$appdir/usr/libexec/sunshine/usr/bin/sunshine"
 cat > "$appdir/usr/libexec/deskport-host" <<'SH'
@@ -146,14 +169,14 @@ python3 "$repo/scripts/appimage-source-index.py" "$appimage_dir" "$work/output/A
 cp "$work/output/AppImage-runtime-sources.json" "$appimage_dir/usr/share/doc/deskport/"
 
 python3 "$repo/scripts/check-linux-package.py" "$appimage_dir" "$version"
-ARCH=x86_64 "$work/cache/appimagetool.dir/AppRun" --runtime-file "$work/cache/appimage-runtime" "$appimage_dir" "$work/output/DeskPort-$version-x86_64.AppImage"
+ARCH="$arch" "$work/cache/appimagetool.dir/AppRun" --runtime-file "$work/cache/appimage-runtime" "$appimage_dir" "$work/output/DeskPort-$version-$arch.AppImage"
 if [ "$format" = all ]; then
     python3 "$repo/scripts/package-linux-native.py" "$appdir" "$work" "$version"
 fi
 dpkg-query -W > "$work/output/build-packages.txt"
 cd "$work/output"
 if [ "$format" = appimage ]; then
-    sha256sum "DeskPort-$version-x86_64.AppImage" > SHA256SUMS-linux.txt
+    sha256sum "DeskPort-$version-$arch.AppImage" > SHA256SUMS-linux.txt
 else
     sha256sum *.AppImage *.deb *.rpm *.pkg.tar.zst > SHA256SUMS-linux.txt
 fi

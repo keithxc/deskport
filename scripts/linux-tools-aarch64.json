@@ -1,0 +1,50 @@
+{
+  "linuxdeploy": {
+    "url": "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-aarch64.AppImage",
+    "sha256": "25703f02796c400e02126d3caa844048f6bc9701e38a723e3f2644346ecec287"
+  },
+  "linuxdeploy-plugin-qt": {
+    "url": "https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-aarch64.AppImage",
+    "sha256": "d5b5a9020065cefda8c7af7c9500f686b23640eac50c88201a81752c6ee2e49c"
+  },
+  "appimagetool": {
+    "url": "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage",
+    "sha256": "d6a061996de690434996c2a523eafedd0a23780aaf02d69ce364537e71607e94"
+  },
+  "appimage-runtime": {
+    "url": "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-aarch64",
+    "sha256": "9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900"
+  },
+  "nfpm.tar.gz": {
+    "url": "https://github.com/goreleaser/nfpm/releases/download/v2.47.0/nfpm_2.47.0_Linux_arm64.tar.gz",
+    "sha256": "1c0f5f2999b9a974bfb04fdb0cc3306096de530ac5dbb25d739cc5f5219c919c"
+  },
+  "sunshine.AppImage": {
+    "url": "https://github.com/LizardByte/Sunshine/releases/download/v2026.906.222525/Sunshine_2026.906.222525_x86_64.AppImage",
+    "sha256": "a5db4ce988def0565a0da420185abbb9b3989f009ecbdafe78f223fe6f45e384",
+    "mirror": "https://github.com/keithxc/deskport/releases/download/build-deps-2026.10/Sunshine_2026.906.222525_x86_64.AppImage"
+  },
+  "ffmpeg-pinned.tar.gz": {
+    "url": "https://github.com/LizardByte/build-deps/releases/download/v2026.516.30821/Linux-aarch64-ffmpeg.tar.gz",
+    "sha256": "10b6c9440ba6178ec3b944f6c6f697253497cad5196d23a2d32d335daae0062e"
+  },
+  "ffmpeg-source.tar.gz": {
+    "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/fb216b5facde2c97cb0ce2e75fb3228aa5ac21fa",
+    "sha256": "d19480a58f86ced6913c41f1f6fed69ef45383529d1f348541344f301ae67165",
+    "mirror": "https://github.com/keithxc/deskport/releases/download/build-deps-2026.10/FFmpeg-fb216b5facde2c97cb0ce2e75fb3228aa5ac21fa.tar.gz"
+  },
+  "vulkan-headers.tar.gz": {
+    "url": "https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/vulkan-sdk-1.4.341.0",
+    "sha256": "d73bc5036b6556b741f6985ff600ca720308c5f2850e4a43ceb498bd3de069e7",
+    "mirror": "https://github.com/keithxc/deskport/releases/download/build-deps-2026.10/Vulkan-Headers-vulkan-sdk-1.4.341.0.tar.gz"
+  },
+  "sharun": {
+    "url": "https://github.com/VHSgunzo/sharun/releases/download/v0.8.1/sharun-aarch64",
+    "sha256": "36a0d16e9d6085e0f11a3e3f76727a0a14aee44ef8e626a76a99555f4da541dc"
+  },
+  "libva-source.tar.bz2": {
+    "url": "https://github.com/intel/libva/releases/download/2.23.0/libva-2.23.0.tar.bz2",
+    "sha256": "9ac190a87017bfd49743248f5df7cf3b18a99a9962175caf6bbe3f1ea41b6dbb",
+    "mirror": "https://github.com/keithxc/deskport/releases/download/build-deps-2026.10/libva-2.23.0.tar.bz2"
+  }
+}

@@ -20,7 +20,14 @@ deskport_graphics_env() {
     mkdir -p "$dp_base" || return 0
     dp_temp=$(mktemp -d "$dp_base/.resolve.XXXXXX") || return 0
     : > "$dp_temp/inputs"
-    dp_driver_dirs=${LIBVA_DRIVERS_PATH:-/run/opengl-driver/lib/dri:/usr/lib/x86_64-linux-gnu/dri:/usr/lib64/dri:/usr/lib/dri}
+    if [ -e "$dp_prefix/shared/lib/ld-linux-aarch64.so.1" ]; then
+        dp_multiarch=aarch64-linux-gnu
+        dp_loader_name=ld-linux-aarch64.so.1
+    else
+        dp_multiarch=x86_64-linux-gnu
+        dp_loader_name=ld-linux-x86-64.so.2
+    fi
+    dp_driver_dirs=${LIBVA_DRIVERS_PATH:-/run/opengl-driver/lib/dri:/usr/lib/${dp_multiarch}/dri:/usr/lib64/dri:/usr/lib/dri}
     dp_old_ifs=$IFS
     IFS=:
     for dp_dir in $dp_driver_dirs; do
@@ -32,8 +39,8 @@ deskport_graphics_env() {
             dp_listing=$(env -u LD_LIBRARY_PATH -u LD_PRELOAD "$dp_ldd" "$dp_library" 2>/dev/null) || continue
             case "$dp_listing" in *'not found'*) continue ;; esac
             # Gaming distributions commonly install both Mesa architectures.
-            # A 32-bit driver must not inject its libc into this x86_64 cohort.
-            case "$dp_listing" in *'/ld-linux-x86-64.so.2 '*) ;; *) continue ;; esac
+            # A 32-bit or foreign-arch driver must not inject its libc into this cohort.
+            case "$dp_listing" in *"/$dp_loader_name "*) ;; *) continue ;; esac
             printf '%s\n' "$dp_library" >> "$dp_temp/inputs"
             printf '%s\n' "$dp_listing" | awk '
                 $2 == "=>" && $3 ~ /^\// { print $3 }
@@ -51,7 +58,7 @@ deskport_graphics_env() {
         [ -f "$dp_library" ] || { dp_valid=0; break; }
         dp_name=${dp_library##*/}
         case "$dp_name" in
-            ld-linux-x86-64.so.2) dp_loader=$dp_library ;;
+            "$dp_loader_name") dp_loader=$dp_library ;;
             libc.so.6) dp_libc=$dp_library ;;
         esac
         # Different GPU providers may resolve a SONAME differently. Do not

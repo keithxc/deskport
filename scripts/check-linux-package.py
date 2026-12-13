@@ -71,6 +71,7 @@ with tempfile.TemporaryDirectory(prefix='deskport-package-smoke-') as temporary:
                 assert (prefix / 'lib' / name).is_file(), name
                 assert metadata[name]['source_version'] == '2.23.0', metadata[name]
             assert (prefix / 'libexec/deskport-graphics-env.sh').is_file()
+            assert (prefix / 'shared/lib/libGLESv2.so.2').is_file(), 'Missing bundled libGLESv2.so.2 for Wayland EGL/GLES2 fallback'
             for relative in ('shared/lib/spa-0.2/support/libspa-support.so',
                              'shared/lib/spa-0.2/audioconvert/libspa-audioconvert.so',
                              'shared/lib/spa-0.2/videoconvert/libspa-videoconvert.so',

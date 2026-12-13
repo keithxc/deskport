@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
@@ -20,6 +21,15 @@ SPA_PLUGINS = ('support/libspa-support.so',
                'audioconvert/libspa-audioconvert.so',
                'videoconvert/libspa-videoconvert.so')
 LIBVA_LIBRARIES = ('libva.so.2', 'libva-drm.so.2', 'libva-x11.so.2', 'libva-wayland.so.2')
+
+
+def linux_runtime_arch():
+    machine = platform.machine()
+    if machine == 'aarch64':
+        return 'aarch64-linux-gnu', 'ld-linux-aarch64.so.1'
+    if machine == 'x86_64':
+        return 'x86_64-linux-gnu', 'ld-linux-x86-64.so.2'
+    raise RuntimeError(f'Unsupported Linux AppImage runtime architecture: {machine}')
 
 
 def file_checksum(path):
@@ -152,12 +162,13 @@ def bundle(root, sharun, executables, excluded=None, libva=None, qt_wayland=None
              and (excluded is None or not p.is_relative_to(excluded)) and elf(p)]
     # glibc's loader, NSS/gconv modules and the GL/Vulkan dispatchers may be
     # opened dynamically, so they cannot be discovered from DT_NEEDED alone.
-    system = Path('/usr/lib/x86_64-linux-gnu')
-    extras = ['ld-linux-x86-64.so.2', 'libc.so.6', 'libm.so.6', 'libdl.so.2',
+    multiarch, loader = linux_runtime_arch()
+    system = Path('/usr/lib') / multiarch
+    extras = [loader, 'libc.so.6', 'libm.so.6', 'libdl.so.2',
               'libpthread.so.0', 'librt.so.1', 'libresolv.so.2', 'libnss_dns.so.2',
               'libnss_files.so.2', 'libstdc++.so.6', 'libgcc_s.so.1',
               'libGL.so.1', 'libGLX.so.0', 'libGLdispatch.so.0', 'libEGL.so.1',
-              'libGLX_mesa.so.0', 'libEGL_mesa.so.0', 'libgbm.so.1',
+              'libGLESv2.so.2', 'libGLX_mesa.so.0', 'libEGL_mesa.so.0', 'libgbm.so.1',
               'libvulkan.so.1', 'libdrm.so.2', 'libudev.so.1']
     manifest = {}
     notices = root / 'usr/share/doc/deskport/runtime-licenses'
@@ -243,6 +254,15 @@ def bundle(root, sharun, executables, excluded=None, libva=None, qt_wayland=None
         shutil.copy2(dri, runtime / 'mesa-software/swrast_dri.so')
         provenance(dri)
         queue.append(runtime / 'mesa-software/swrast_dri.so')
+    # Bundle OpenSSL 3's dynamically loaded legacy provider (MD4 pairing) so
+    # older hosts never inject a mismatched host ossl-modules/legacy.so.
+    ossl_legacy = system / 'ossl-modules/legacy.so'
+    if ossl_legacy.is_file():
+        (runtime / 'ossl-modules').mkdir()
+        target = runtime / 'ossl-modules/legacy.so'
+        shutil.copy2(ossl_legacy, target, follow_symlinks=True)
+        manifest['ossl-modules/legacy.so'] = {'path': str(ossl_legacy.resolve()), **provenance(ossl_legacy)}
+        queue.append(target)
     shutil.copytree(system / 'gconv', runtime / 'gconv')
     queue.extend(p for p in (runtime / 'gconv').glob('*.so') if elf(p))
     seen = set()
@@ -305,8 +325,10 @@ def main():
         shutil.copy2(graphics_env, tree / 'usr/libexec/deskport-graphics-env.sh')
     # Avoid exporting bundled glibc through LD_LIBRARY_PATH into host tools or
     # desktop applications launched later. sharun supplies --library-path.
+    multiarch, _ = linux_runtime_arch()
+    dri_dirs = f'/run/opengl-driver/lib/dri:/usr/lib/{multiarch}/dri:/usr/lib64/dri:/usr/lib/dri'
     (root / 'AppRun').unlink()
-    (root / 'AppRun').write_text('''#!/bin/sh
+    (root / 'AppRun').write_text(f'''#!/bin/sh
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 unset SHARUN_DIR SHARUN_LDNAME SHARUN_EXTRA_LIBRARY_PATH DESKPORT_APPIMAGE_GRAPHICS_RUNTIME LD_LIBRARY_PATH QT_PLUGIN_PATH QML2_IMPORT_PATH QML_IMPORT_PATH
@@ -315,11 +337,12 @@ export QML2_IMPORT_PATH="$root/usr/qml"
 export SPA_PLUGIN_DIR="$root/usr/shared/lib/spa-0.2"
 export PIPEWIRE_MODULE_DIR="$root/usr/shared/lib/pipewire-0.3"
 export PIPEWIRE_CONFIG_DIR="$root/usr/share/pipewire"
-export __EGL_VENDOR_LIBRARY_DIRS="${__EGL_VENDOR_LIBRARY_DIRS:+$__EGL_VENDOR_LIBRARY_DIRS:}/run/opengl-driver/share/glvnd/egl_vendor.d:/usr/share/glvnd/egl_vendor.d:$root/usr/share/glvnd/egl_vendor.d"
+export OPENSSL_MODULES="$root/usr/shared/lib/ossl-modules"
+export __EGL_VENDOR_LIBRARY_DIRS="${{__EGL_VENDOR_LIBRARY_DIRS:+$__EGL_VENDOR_LIBRARY_DIRS:}}/run/opengl-driver/share/glvnd/egl_vendor.d:/usr/share/glvnd/egl_vendor.d:$root/usr/share/glvnd/egl_vendor.d"
 # Keep host hardware drivers ahead of our software fallback. Do not let sharun
 # replace LIBGL_DRIVERS_PATH with a directory containing only swrast.
-export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH:+$LIBGL_DRIVERS_PATH:}/run/opengl-driver/lib/dri:/usr/lib/x86_64-linux-gnu/dri:/usr/lib64/dri:/usr/lib/dri:$root/usr/shared/lib/mesa-software"
-export LIBVA_DRIVERS_PATH="${LIBVA_DRIVERS_PATH:-/run/opengl-driver/lib/dri:/usr/lib/x86_64-linux-gnu/dri:/usr/lib64/dri:/usr/lib/dri}"
+export LIBGL_DRIVERS_PATH="${{LIBGL_DRIVERS_PATH:+$LIBGL_DRIVERS_PATH:}}{dri_dirs}:$root/usr/shared/lib/mesa-software"
+export LIBVA_DRIVERS_PATH="${{LIBVA_DRIVERS_PATH:-{dri_dirs}}}"
 . "$root/usr/libexec/deskport-graphics-env.sh"
 deskport_graphics_env "$root/usr" deskport
 exec "$root/usr/bin/deskport" "$@"
@@ -330,10 +353,10 @@ exec "$root/usr/bin/deskport" "$@"
                                           'unset SHARUN_DIR SHARUN_LDNAME SHARUN_EXTRA_LIBRARY_PATH DESKPORT_APPIMAGE_GRAPHICS_RUNTIME APPIMAGE APPDIR LD_LIBRARY_PATH')
     content = content.replace('export LD_LIBRARY_PATH="$root/usr/lib"\n', '')
     content = content.replace('export APPDIR="$root"', 'export APPDIR="$root"\nexport __EGL_VENDOR_LIBRARY_DIRS="${__EGL_VENDOR_LIBRARY_DIRS:+$__EGL_VENDOR_LIBRARY_DIRS:}/run/opengl-driver/share/glvnd/egl_vendor.d:/usr/share/glvnd/egl_vendor.d:$root/usr/share/glvnd/egl_vendor.d"')
-    content = content.replace('export APPDIR="$root"', 'export APPDIR="$root"\nexport SPA_PLUGIN_DIR="$root/usr/shared/lib/spa-0.2"\nexport PIPEWIRE_MODULE_DIR="$root/usr/shared/lib/pipewire-0.3"\nexport PIPEWIRE_CONFIG_DIR="$root/usr/share/pipewire"')
-    content = content.replace('export APPDIR="$root"', 'export APPDIR="$root"\nexport LIBGL_DRIVERS_PATH="/run/opengl-driver/lib/dri:/usr/lib/x86_64-linux-gnu/dri:/usr/lib64/dri:/usr/lib/dri:$root/usr/shared/lib/mesa-software"')
+    content = content.replace('export APPDIR="$root"', 'export APPDIR="$root"\nexport SPA_PLUGIN_DIR="$root/usr/shared/lib/spa-0.2"\nexport PIPEWIRE_MODULE_DIR="$root/usr/shared/lib/pipewire-0.3"\nexport PIPEWIRE_CONFIG_DIR="$root/usr/share/pipewire"\nexport OPENSSL_MODULES="$root/usr/shared/lib/ossl-modules"')
+    content = content.replace('export APPDIR="$root"', f'export APPDIR="$root"\nexport LIBGL_DRIVERS_PATH="{dri_dirs}:$root/usr/shared/lib/mesa-software"')
     content = content.replace('exec "$root/usr/bin/sunshine"',
-        'export LIBVA_DRIVERS_PATH="${LIBVA_DRIVERS_PATH:-/run/opengl-driver/lib/dri:/usr/lib/x86_64-linux-gnu/dri:/usr/lib64/dri:/usr/lib/dri}"\n'
+        f'export LIBVA_DRIVERS_PATH="${{LIBVA_DRIVERS_PATH:-{dri_dirs}}}"\n'
         '. "$root/usr/libexec/deskport-graphics-env.sh"\n'
         'deskport_graphics_env "$root/usr" sunshine\n'
         'exec "$root/usr/bin/sunshine"')

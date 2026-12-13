@@ -11,22 +11,44 @@ if __name__ == '__main__':
 
 import json
 import pathlib
+import platform
 import subprocess
 import sys
 
 work = pathlib.Path(sys.argv[1]).resolve()
 version = sys.argv[2]
+arch = sys.argv[3] if len(sys.argv) > 3 else platform.machine()
 scripts = pathlib.Path(__file__).resolve().parents[1] / 'scripts'
-cases = [
-    ('ubuntu-24.04', 'docker.io/library/ubuntu:24.04',
-     f'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 /packages/deskport_{version}_amd64.deb'),
-    ('debian-13', 'docker.io/library/debian:13',
-     f'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 /packages/deskport_{version}_amd64.deb'),
-    ('fedora-44', 'docker.io/library/fedora:44',
-     f'dnf install -y python3 /packages/deskport-{version}.x86_64.rpm'),
-    ('arch', 'docker.io/library/archlinux:latest',
-     f'pacman -Syu --noconfirm python && pacman -U --noconfirm /packages/deskport-{version}-x86_64.pkg.tar.zst'),
-]
+if arch == 'aarch64':
+    deb_pkg = f'deskport_{version}_arm64.deb'
+    rpm_pkg = f'deskport-{version}.aarch64.rpm'
+    arch_pkg = f'deskport-{version}-aarch64.pkg.tar.zst'
+    cases = [
+        ('ubuntu-24.04', 'docker.io/library/ubuntu:24.04',
+         f'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 /packages/{deb_pkg}'),
+        ('debian-13', 'docker.io/library/debian:13',
+         f'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 /packages/{deb_pkg}'),
+        ('fedora-44', 'docker.io/library/fedora:44',
+         f'dnf install -y python3 /packages/{rpm_pkg}'),
+        ('arch-arm', 'docker.io/menci/archlinuxarm:latest',
+         f'pacman --disable-sandbox -Syu --noconfirm python && pacman --disable-sandbox -U --noconfirm /packages/{arch_pkg}'),
+    ]
+elif arch == 'x86_64':
+    deb_pkg = f'deskport_{version}_amd64.deb'
+    rpm_pkg = f'deskport-{version}.x86_64.rpm'
+    arch_pkg = f'deskport-{version}-x86_64.pkg.tar.zst'
+    cases = [
+        ('ubuntu-24.04', 'docker.io/library/ubuntu:24.04',
+         f'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 /packages/{deb_pkg}'),
+        ('debian-13', 'docker.io/library/debian:13',
+         f'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 /packages/{deb_pkg}'),
+        ('fedora-44', 'docker.io/library/fedora:44',
+         f'dnf install -y python3 /packages/{rpm_pkg}'),
+        ('arch', 'docker.io/library/archlinux:latest',
+         f'pacman -Syu --noconfirm python && pacman -U --noconfirm /packages/{arch_pkg}'),
+    ]
+else:
+    raise SystemExit(f'Unsupported architecture for installer tests: {arch}')
 results = []
 for name, image, install in cases:
     command = install + f' && python3 /checks/check-linux-package.py /opt/deskport {version}'

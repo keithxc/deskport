@@ -4,7 +4,7 @@ For full desktop VM install/upgrade/rollback/removal coverage and its limits,
 see [Linux desktop acceptance](LINUX_DESKTOP_ACCEPTANCE.md). Container package
 checks and AppImage GUI smoke do not establish that lifecycle matrix.
 
-DeskPort 2.9.5 provides x86_64 Linux downloads for users who do not build from
+DeskPort 2.9.5 provides x86_64 and ARM64 (`aarch64`) Linux downloads for users who do not build from
 source. The AppImage and native packages contain the viewer, a separate Sunshine
 host tree, Qt and media libraries. The Flatpak is a **client-only** package. Linux remote video uses libplacebo
 and requires a working Vulkan driver; the device list remains available when
@@ -51,20 +51,23 @@ establish physical input or live-streaming behavior.
 
 | Format | Target | Install |
 | --- | --- | --- |
-| portable `.tar.gz` | x86_64, glibc 2.39+ | Extract `DeskPort-2.9.5-linux-x86_64.tar.gz` and run `DeskPort.AppDir/AppRun` |
-| `.deb` | Ubuntu 24.04+, Debian 13+ | `sudo apt install --reinstall ./deskport_2.9.5_amd64.deb` |
-| `.rpm` | Fedora 44 | Existing 2.9.5: `sudo dnf reinstall ./deskport-2.9.5.x86_64.rpm`; fresh install or older version: use `dnf install` instead |
-| `.pkg.tar.zst` | Current Arch Linux | `sudo pacman -U ./deskport-2.9.5-x86_64.pkg.tar.zst` |
-| `.AppImage` | x86_64 glibc desktops, private runtime included | Make executable, then open |
-| `.flatpak` | Distributions with Flatpak and Freedesktop Platform 25.08 | See below |
-| Nix | NixOS / Linux with Nix | `nix run --refresh github:keithxc/deskport/v2.9.5` |
+| portable `.tar.gz` | x86_64 / aarch64, glibc 2.39+ | Extract `DeskPort-2.9.5-linux-<arch>.tar.gz` and run `DeskPort.AppDir/AppRun` |
+| `.deb` | Ubuntu 24.04+, Debian 13+ (`amd64` / `arm64`) | `sudo apt install --reinstall ./deskport_2.9.5_<amd64\|arm64>.deb` |
+| `.rpm` | Fedora 44 (`x86_64` / `aarch64`) | Existing 2.9.5: `sudo dnf reinstall ./deskport-2.9.5.<x86_64\|aarch64>.rpm`; fresh install or older version: use `dnf install` instead |
+| `.pkg.tar.zst` | Current Arch Linux (`x86_64` / `aarch64` Arch ARM) | `sudo pacman -U ./deskport-2.9.5-<x86_64\|aarch64>.pkg.tar.zst` |
+| `.AppImage` | x86_64 / aarch64 glibc desktops, private runtime included | Make executable, then open (`DeskPort-2.9.5-<x86_64\|aarch64>.AppImage`) |
+| `.flatpak` | Distributions with Flatpak and Freedesktop Platform 25.08 (`x86_64` / `aarch64`) | See below |
+| Nix | NixOS / Linux with Nix (`x86_64-linux` / `aarch64-linux`) | `nix run --refresh github:keithxc/deskport/v2.9.5` |
 
 Native packages install a private runtime in `/opt/deskport`, an application-menu
 entry and `/usr/bin/deskport`. Package managers install required system graphics,
 font, audio and PipeWire libraries. These are upstream portable binary packages,
 not entries in the distributions' official repositories or the AUR. RPM support
-does not imply compatibility with RHEL, CentOS or openSUSE. ARM Linux builds are
-not included in this release. Ubuntu 22.04 and Debian 12 need the AppImage, Flatpak or a separately
+does not imply compatibility with RHEL, CentOS or openSUSE. ARM64 (`aarch64`)
+Linux packages are included in 2.9.5 (verified across ARM64 Ubuntu 24.04,
+Debian 13, Fedora 44, Arch Linux ARM, Ubuntu 22.04 Xvfb, Flatpak, NixOS, and a
+headless KWin 6.8.4 Wayland compositor; hardware GPU decode/encode remains
+board- and driver-specific). Ubuntu 22.04 and Debian 12 need the AppImage, Flatpak or a separately
 supported source/Nix build rather than the native glibc 2.39 binaries.
 
 For AppImage:

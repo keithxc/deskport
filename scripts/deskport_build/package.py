@@ -111,12 +111,19 @@ def nix_output(stdout_path):
     return output
 
 
+def linux_arch():
+    return "aarch64" if platform.system() == "Linux" and platform.machine() == "aarch64" else "x86_64"
+
+
 def host_check(target):
     if target == "macos":
         if platform.system() != "Darwin" or platform.machine() != "arm64":
             raise Refused("macOS packaging requires an Apple Silicon Mac")
-    elif platform.system() != "Linux" or platform.machine() != "x86_64":
-        raise Refused("Run Linux/Windows x86_64 builds on the Linux build host")
+    elif target == "windows":
+        if platform.system() != "Linux" or platform.machine() != "x86_64":
+            raise Refused("Run Windows x86_64 cross-builds on a Linux x86_64 build host")
+    elif platform.system() != "Linux" or platform.machine() not in {"x86_64", "aarch64"}:
+        raise Refused("Run Linux builds on a Linux x86_64 or aarch64 build host")
 
 
 def tool_check(target, cleanup=False):
@@ -235,15 +242,16 @@ def build(args, paths, env):
         if args.command == "package" and args.target != "linux-nix":
             if args.target == "linux-portable" and args.format == "all":
                 version = (common.ROOT / "app/version.txt").read_text().strip()
+                arch = linux_arch()
                 run_logged(["tar", "-C", paths["work"], "-czf",
-                            paths["dist"] / f"DeskPort-{version}-linux-x86_64.tar.gz",
+                            paths["dist"] / f"DeskPort-{version}-linux-{arch}.tar.gz",
                             "DeskPort.AppDir"], paths, env, "portable-archive")
                 if args.flatpak:
                     output = paths["work"] / "flatpak"
                     run_logged(["bash", "scripts/package-flatpak.sh",
                                 paths["work"] / "DeskPort.AppDir", output, version],
                                paths, env, "flatpak")
-                    bundle = output / f"DeskPort-{version}-client-x86_64.flatpak"
+                    bundle = output / f"DeskPort-{version}-client-{arch}.flatpak"
                     bundle.replace(paths["dist"] / bundle.name)
             if args.distribution:
                 candidate = paths["dist"] / "notarized"
