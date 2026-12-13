@@ -1,5 +1,5 @@
 #!/bin/sh
-# DeskPort zero-install terminal launcher for macOS (arm64) and Linux (x86_64).
+# DeskPort zero-install terminal launcher for macOS (arm64) and Linux (x86_64/aarch64).
 # Usage:
 #   curl -fsSL https://keithxc.github.io/deskport/connect.sh | sh -s -- dpk1.<KEY>
 #   curl -fsSL https://keithxc.github.io/deskport/connect.sh | sh -s -- --window dpk1.<KEY>
@@ -176,9 +176,9 @@ download_and_cache() {
         candidates="deskport-connect-${version}-macos-arm64.zip DeskPort-${version}-macos-arm64.zip DeskPort-${version}-macos-arm64.dmg"
     else
         if glibc_at_least_239; then
-            candidates="deskport-connect-${version}-linux-x86_64.tar.gz DeskPort-${version}-linux-x86_64.tar.gz DeskPort-${version}-linux-x86_64.AppImage"
+            candidates="deskport-connect-${version}-linux-${arch}.tar.gz DeskPort-${version}-linux-${arch}.tar.gz DeskPort-${version}-${arch}.AppImage DeskPort-${version}-linux-${arch}.AppImage"
         else
-            candidates="deskport-connect-${version}-linux-x86_64.tar.gz DeskPort-${version}-linux-x86_64.AppImage DeskPort-${version}-linux-x86_64.tar.gz"
+            candidates="deskport-connect-${version}-linux-${arch}.tar.gz DeskPort-${version}-${arch}.AppImage DeskPort-${version}-linux-${arch}.AppImage DeskPort-${version}-linux-${arch}.tar.gz"
         fi
     fi
 
@@ -279,8 +279,8 @@ main() {
     arch=$(uname -m)
     case "${os}:${arch}" in
         Darwin:arm64) ;;
-        Linux:x86_64) ;;
-        *) die "Unsupported platform ${os}/${arch}. Supported zero-install targets: macOS arm64, Linux x86_64 (Windows x64 uses connect.ps1)." ;;
+        Linux:x86_64|Linux:aarch64) ;;
+        *) die "Unsupported platform ${os}/${arch}. Supported zero-install targets: macOS arm64, Linux x86_64/aarch64 (Windows x64 uses connect.ps1)." ;;
     esac
 
     if ! bin=$(find_installed_bin); then
