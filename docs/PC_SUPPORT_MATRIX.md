@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-12 from desktop base `0982d7d83fe80e3375c84b3c40c284cd1c3d0372` and pinned core
-`c9c4badc38f3ab019d172bb6134f2016cc5f5a88`. This source review covers sliding motion-drop cooldown for data-saver scrolling, adaptive game-mode FEC burst protection, game-mode low-latency SDL audio buffering, virtual-display default reset UI, and portable build_storage alignment.
+Reviewed 2026-12-13 from desktop base `6f463523c0de8017c8737d53050cb909ce97ba87` and pinned core
+`0341b0a6096f6aaccbe40e2a65eeab7004d1dce6`. This source review covers the enriched 15-chapter desktop offline manual (including Quick Start, OS install/permission steps, multi-session background tray usage, and Terminal/TUI), plus prior data-saver/game-mode/exclusive-virtual-display/tray-mode fixes.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix

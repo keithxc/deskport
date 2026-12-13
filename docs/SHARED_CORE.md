@@ -1,3 +1,12 @@
+## Enriched offline manuals and mobile first-run strings — 2026-12-13
+
+Core `0341b0a6096f6aaccbe40e2a65eeab7004d1dce6` expands the desktop offline manual to 15 chapters / 82 steps
+(adding Quick Start steps, OS installation and permission guides for macOS/Linux/Windows, multi-session
+background tray notes, streaming modes, and a dedicated Terminal/TUI chapter), expands the portable mobile
+guide to 10 chapters, and adds 8 mobile UI strings for the first-launch PC download onboarding prompt and
+accurate 1x Data saver copy across all 22 locales. Desktop Git and Nix pins advance together and `HelpView.qml`
+maps the new `terminal` chapter icon. No wire contract or workspace arithmetic changes.
+
 ## Exclusive virtual display default and gamepad layout UI strings — 2026-12-12
 
 Core `e63f5d39dfe3db7723de8fcd05ffe955a0359a52` updates `DP_CATALOG_POLICY_DEFAULT` / `DPCatalog.POLICY_DEFAULT`
