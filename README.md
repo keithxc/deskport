@@ -40,7 +40,7 @@
 > client side. Full desktop host packages include DeskPort's patched Sunshine host.
 
 <p align="center">
-  <a href="https://github.com/keithxc/deskport/releases/tag/v2.9.4"><img alt="Desktop release" src="https://img.shields.io/badge/desktop-2.9.4-71e0c3"></a>
+  <a href="https://github.com/keithxc/deskport/releases/tag/v2.9.5"><img alt="Desktop release" src="https://img.shields.io/badge/desktop-2.9.5-71e0c3"></a>
   <a href="https://apps.apple.com/us/app/deskport/id6812389978"><img alt="App Store" src="https://img.shields.io/badge/App%20Store-iPhone%20%26%20iPad%20%C2%B7%20%244.99-0a84ff?logo=apple&logoColor=white"></a>
   <a href="https://github.com/keithxc/deskport/releases/download/v2.9.1/DeskPort-2.9.1-71.apk"><img alt="Android 2.9.1 APK" src="https://img.shields.io/badge/Android-2.9.1%20APK-206d3a?logo=android&amp;logoColor=white"></a> <del>$4.99</del>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
@@ -50,8 +50,8 @@
 
 ## Main features
 
-**2.9.4 stable desktop release:** [release notes](docs/releases/RELEASE_2.9.4.md) and
-[versioned downloads](https://github.com/keithxc/deskport/releases/tag/v2.9.4).
+**2.9.5 stable desktop release:** [release notes](docs/releases/RELEASE_2.9.5.md) and
+[versioned downloads](https://github.com/keithxc/deskport/releases/tag/v2.9.5).
 This update introduces the cross-platform terminal remote desktop CLI
 (`deskport key` / `deskport connect`) with zero-install launchers
 (`connect.sh` / `connect.ps1`), major HTTPS Browser Access improvements
@@ -104,17 +104,18 @@ Windows System Information:
 See the [PC implementation and acceptance matrix](docs/PC_SUPPORT_MATRIX.md)
 for current source versus installed-package scope, compositor capabilities,
 historical evidence and remaining native checks. Release availability below
-does not certify every feature on every GPU or OS session. For 2.9.4, see the
-[release verification notes](docs/releases/RELEASE_2.9.4.md#verification).
+does not certify every feature on every GPU or OS session. For 2.9.5, see the
+[release verification notes](docs/releases/RELEASE_2.9.5.md#verification).
 
 | Platform | Role | Release status | Download |
 | --- | --- | --- | --- |
-| macOS Apple Silicon, macOS 26+ | Viewer + host + native virtual display | **2.9.4**; Developer ID signing and Apple notarization required | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
-| Linux x86_64 | Viewer + host; adaptive workspace on capable KWin, Mutter and Hyprland hosts | **2.9.4**: DEB, RPM, Arch, AppImage, portable archive and Nix | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.4) · [installation guide](docs/LINUX_PACKAGES.md) |
-| Linux x86_64 Flatpak | Viewer only | **2.9.4**, Freedesktop Platform 25.08 | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.4) |
+| macOS Apple Silicon, macOS 26+ | Viewer + host + native virtual display | **2.9.5**; Developer ID signing and Apple notarization required | [DMG](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-macos-arm64.dmg) · Homebrew: `brew install --cask keithxc/tap/deskport` |
+| Linux x86_64 | Viewer + host; adaptive workspace on capable KWin, Mutter and Hyprland hosts | **2.9.5**: DEB, RPM, Arch, AppImage, portable archive and Nix | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.5) · [installation guide](docs/LINUX_PACKAGES.md) |
+| Linux x86_64 Flatpak | Viewer only | **2.9.5**, Freedesktop Platform 25.08 | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.5) |
 | iPhone / iPad, iOS/iPadOS 15+ | Client only | App Store; newer builds tested separately in TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
 | Android 8.0+ | Client only | **2.9.1 (71)** · Google Play closed testing in progress | [Download APK](https://github.com/keithxc/deskport/releases/download/v2.9.1/DeskPort-2.9.1-71.apk) |
-| Windows x64 | Viewer + host + virtual display | **2.9.4**; full installer hosts, portable ZIP views; application and installer unsigned | [Installer](https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-windows-x64-setup-full.exe) · [Portable viewer](https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-windows-x64-portable-full.zip) |
+| Windows x64 | Viewer + host + virtual display | **2.9.5**; full installer hosts, portable ZIP views; application and installer unsigned | [Installer](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-windows-x64-setup-full.exe) · [Portable viewer](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-windows-x64-portable-full.zip) |
+| Windows ARM64 | Viewer + host + virtual display (native ARM64) | **2.9.5**; built and verified on Windows 11 ARM64; application and installer unsigned | [Installer](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-windows-arm64-setup-full.exe) · [Portable](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-windows-arm64-portable-full.zip) |
 | Linux ARM64 / Intel Mac | Not qualified | No verified release package | — |
 
 **2.9.0 package verification (historical):** The exact macOS artifacts passed Developer ID
@@ -144,24 +145,24 @@ A source definition or successful compilation alone is not a supported platform.
 ## Install
 
 Download the matching desktop package for your platform from the
-[2.9.4 release](https://github.com/keithxc/deskport/releases/tag/v2.9.4).
+[2.9.5 release](https://github.com/keithxc/deskport/releases/tag/v2.9.5).
 The device list, connection controls and remote desktop share one persistent
 window. Configure its global recall shortcut in Settings. See the
-[release notes](docs/releases/RELEASE_2.9.4.md) for package scope and verification records.
+[release notes](docs/releases/RELEASE_2.9.5.md) for package scope and verification records.
 
 **macOS:** Install with Homebrew Cask (`brew install --cask keithxc/tap/deskport`,
 installs `DeskPort.app` and the `deskport` CLI) or open the
-[DMG](https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-macos-arm64.dmg),
+[DMG](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-macos-arm64.dmg),
 drag DeskPort into Applications and open it. Grant Screen Recording and
 Accessibility permissions to use host features. Nix and Homebrew are not required
 for the direct DMG/ZIP download.
 
-**Linux:** Choose the [2.9.4 package](https://github.com/keithxc/deskport/releases/tag/v2.9.4)
+**Linux:** Choose the [2.9.5 package](https://github.com/keithxc/deskport/releases/tag/v2.9.5)
 for your system and follow the [distribution-specific steps below](#linux-installation-by-distribution),
 including the [host input requirements](docs/LINUX_PACKAGES.md#first-connection-and-hosting).
-With Nix: `nix run --refresh github:keithxc/deskport/v2.9.4`.
-The [portable tar archive](https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-linux-x86_64.tar.gz)
-also requires glibc 2.39+. Flatpak provides viewing only. Before installing, require the published [SHA-256 checksums](https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt), a [verification report](https://github.com/keithxc/deskport/releases/download/v2.9.4/VERIFICATION.txt), and [Linux package verification](https://github.com/keithxc/deskport/releases/download/v2.9.4/VERIFICATION-linux.txt).
+With Nix: `nix run --refresh github:keithxc/deskport/v2.9.5`.
+The [portable tar archive](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-linux-x86_64.tar.gz)
+also requires glibc 2.39+. Flatpak provides viewing only. Before installing, require the published [SHA-256 checksums](https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt), a [verification report](https://github.com/keithxc/deskport/releases/download/v2.9.5/VERIFICATION.txt), and [Linux package verification](https://github.com/keithxc/deskport/releases/download/v2.9.5/VERIFICATION-linux.txt).
 
 **Android 2.9.1 (71)** · ~~$4.99~~ · Until Google Play closed testing is complete, the [APK](https://github.com/keithxc/deskport/releases/download/v2.9.1/DeskPort-2.9.1-71.apk) is available on GitHub. The mobile clients are closed source. GitHub temporarily provides the Android installer only.
 
@@ -266,12 +267,12 @@ and [rc.2 notes](docs/releases/RELEASE_0.7.2-rc.2.md) retain the earlier validat
 
 ### Linux installation by distribution
 
-These instructions target **x86_64** desktop systems and the **2.9.4**
+These instructions target **x86_64** desktop systems and the **2.9.5**
 release downloads. Native packages require glibc 2.39 or newer. These are upstream downloads rather than
 packages from a DeskPort distribution repository; install future releases by
 downloading and verifying the new package again.
 
-For 2.9.4, consult the [release verification notes](docs/releases/RELEASE_2.9.4.md#verification)
+For 2.9.5, consult the [release verification notes](docs/releases/RELEASE_2.9.5.md#verification)
 and the verification records accompanying the exact download.
 The historical [2.9.0 Linux verification record](https://github.com/keithxc/deskport/releases/download/v2.9.0/VERIFICATION-linux.txt)
 describes that release's exact packages and their VM/container/startup checks.
@@ -281,7 +282,7 @@ with their original versions. Earlier Bazzite runtime and Ubuntu VA-API checks
 remain in the [0.7.3 notes](docs/releases/RELEASE_0.7.3.md#validation-boundary).
 The [0.7.7 Linux verification record](https://github.com/keithxc/deskport/releases/download/v0.7.7/VERIFICATION-linux.txt)
 retains the isolated Omarchy canvas limit also observed in the 0.7.6 control.
-These historical checks do not qualify the 2.9.4 packages. Installation and GUI
+These historical checks do not qualify the 2.9.5 packages. Installation and GUI
 launch alone do not verify live capture, hardware decoding, remote input,
 display restoration, visual quality or latency. Debian 13's KWin 6.3 remains
 below the host display-helper's 6.6 minimum; GNOME hosting depends on the
@@ -289,11 +290,11 @@ installed Mutter/capture capabilities.
 
 | Distribution / desktop | Download route |
 | --- | --- |
-| Ubuntu 26.04 GNOME | 2.9.4 DEB or AppImage; GNOME capture/recovery gaps remain |
+| Ubuntu 26.04 GNOME | 2.9.5 DEB or AppImage; GNOME capture/recovery gaps remain |
 | Debian 13 KDE | DEB, installed with APT |
 | Fedora 44 KDE | RPM, installed with DNF |
 | Arch Linux KDE | Local Arch package, installed with `pacman -U` |
-| Bazzite KDE | 2.9.4 AppImage |
+| Bazzite KDE | 2.9.5 AppImage |
 | Omarchy / Hyprland | Local Arch package, installed with `pacman -U` |
 
 Open a terminal in your normal desktop session. Each command sequence verifies
@@ -305,21 +306,21 @@ Before an upgrade, stop sharing and fully quit the old DeskPort instance using
 its **Quit** action, such as the tray menu. Closing the window may only hide it.
 Launch the newly installed version afterwards so it runs the new binary.
 
-Upgrade from an earlier release or reinstall a 2.9.4 package using the downloads below. Existing
+Upgrade from an earlier release or reinstall a 2.9.5 package using the downloads below. Existing
 DeskPort settings and pairing identities are retained. Verify the exact filename
 and checksum before installation.
 
 <details>
 <summary><strong>Ubuntu 26.04 GNOME</strong> — download, install, update and remove</summary>
 
-Download [deskport_2.9.4_amd64.deb](https://github.com/keithxc/deskport/releases/download/v2.9.4/deskport_2.9.4_amd64.deb),
+Download [deskport_2.9.5_amd64.deb](https://github.com/keithxc/deskport/releases/download/v2.9.5/deskport_2.9.5_amd64.deb),
 then open a terminal in the directory containing that file:
 
 ```sh
-curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt &&
-awk '$2 == "deskport_2.9.4_amd64.deb" { print }' SHA256SUMS.txt | sha256sum --check - &&
+curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt &&
+awk '$2 == "deskport_2.9.5_amd64.deb" { print }' SHA256SUMS.txt | sha256sum --check - &&
 sudo apt update &&
-sudo apt install --reinstall ./deskport_2.9.4_amd64.deb &&
+sudo apt install --reinstall ./deskport_2.9.5_amd64.deb &&
 deskport
 ```
 
@@ -339,14 +340,14 @@ GNOME hosting depends on the installed Mutter/capture capabilities; see the
 <details>
 <summary><strong>Debian 13 KDE</strong> — download, install, update and remove</summary>
 
-Download [deskport_2.9.4_amd64.deb](https://github.com/keithxc/deskport/releases/download/v2.9.4/deskport_2.9.4_amd64.deb),
+Download [deskport_2.9.5_amd64.deb](https://github.com/keithxc/deskport/releases/download/v2.9.5/deskport_2.9.5_amd64.deb),
 then open a terminal in its download directory:
 
 ```sh
-curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt &&
-awk '$2 == "deskport_2.9.4_amd64.deb" { print }' SHA256SUMS.txt | sha256sum --check - &&
+curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt &&
+awk '$2 == "deskport_2.9.5_amd64.deb" { print }' SHA256SUMS.txt | sha256sum --check - &&
 sudo apt update &&
-sudo apt install --reinstall ./deskport_2.9.4_amd64.deb &&
+sudo apt install --reinstall ./deskport_2.9.5_amd64.deb &&
 deskport
 ```
 
@@ -364,16 +365,16 @@ before starting sharing.
 <details>
 <summary><strong>Fedora 44 KDE</strong> — download, install, update and remove</summary>
 
-Download [deskport-2.9.4.x86_64.rpm](https://github.com/keithxc/deskport/releases/download/v2.9.4/deskport-2.9.4.x86_64.rpm),
+Download [deskport-2.9.5.x86_64.rpm](https://github.com/keithxc/deskport/releases/download/v2.9.5/deskport-2.9.5.x86_64.rpm),
 then open a terminal in its download directory:
 
 ```sh
-curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt &&
-awk '$2 == "deskport-2.9.4.x86_64.rpm" { print }' SHA256SUMS.txt | sha256sum --check - &&
-if [ "$(rpm -q --queryformat '%{VERSION}' deskport 2>/dev/null)" = 2.9.4 ]; then
-  sudo dnf reinstall ./deskport-2.9.4.x86_64.rpm
+curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt &&
+awk '$2 == "deskport-2.9.5.x86_64.rpm" { print }' SHA256SUMS.txt | sha256sum --check - &&
+if [ "$(rpm -q --queryformat '%{VERSION}' deskport 2>/dev/null)" = 2.9.5 ]; then
+  sudo dnf reinstall ./deskport-2.9.5.x86_64.rpm
 else
-  sudo dnf install ./deskport-2.9.4.x86_64.rpm
+  sudo dnf install ./deskport-2.9.5.x86_64.rpm
 fi &&
 deskport
 ```
@@ -391,13 +392,13 @@ For KDE hosting, also check the [compositor and input requirements](docs/LINUX_P
 <summary><strong>Arch Linux KDE</strong> — download, install, update and remove</summary>
 
 Complete your usual full Arch system update, then download
-[deskport-2.9.4-x86_64.pkg.tar.zst](https://github.com/keithxc/deskport/releases/download/v2.9.4/deskport-2.9.4-x86_64.pkg.tar.zst).
+[deskport-2.9.5-x86_64.pkg.tar.zst](https://github.com/keithxc/deskport/releases/download/v2.9.5/deskport-2.9.5-x86_64.pkg.tar.zst).
 Open a terminal in its download directory:
 
 ```sh
-curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt &&
-awk '$2 == "deskport-2.9.4-x86_64.pkg.tar.zst" { print }' SHA256SUMS.txt | sha256sum --check - &&
-sudo pacman -U ./deskport-2.9.4-x86_64.pkg.tar.zst &&
+curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt &&
+awk '$2 == "deskport-2.9.5-x86_64.pkg.tar.zst" { print }' SHA256SUMS.txt | sha256sum --check - &&
+sudo pacman -U ./deskport-2.9.5-x86_64.pkg.tar.zst &&
 deskport
 ```
 
@@ -414,7 +415,7 @@ For KDE hosting, also check the [compositor and input requirements](docs/LINUX_P
 <summary><strong>Bazzite KDE</strong> — AppImage, startup and removal</summary>
 
 Download
-[DeskPort-2.9.4-x86_64.AppImage](https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-x86_64.AppImage).
+[DeskPort-2.9.5-x86_64.AppImage](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-x86_64.AppImage).
 Stop sharing and use **Quit** to fully exit any older DeskPort instance; closing
 its window may leave it running. Save the new AppImage in a permanent location
 before enabling login startup:
@@ -422,11 +423,11 @@ before enabling login startup:
 ```sh
 mkdir -p "$HOME/Applications/DeskPort" &&
 cd "$HOME/Applications/DeskPort" &&
-curl --fail --location --output DeskPort-2.9.4-x86_64.AppImage https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-x86_64.AppImage &&
-curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt &&
-awk '$2 == "DeskPort-2.9.4-x86_64.AppImage" { print }' SHA256SUMS.txt | sha256sum --check - &&
-chmod +x DeskPort-2.9.4-x86_64.AppImage &&
-./DeskPort-2.9.4-x86_64.AppImage
+curl --fail --location --output DeskPort-2.9.5-x86_64.AppImage https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-x86_64.AppImage &&
+curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt &&
+awk '$2 == "DeskPort-2.9.5-x86_64.AppImage" { print }' SHA256SUMS.txt | sha256sum --check - &&
+chmod +x DeskPort-2.9.5-x86_64.AppImage &&
+./DeskPort-2.9.5-x86_64.AppImage
 ```
 
 Launch normally; no bundled libraries need to be removed or relocated. If login
@@ -449,13 +450,13 @@ host-desktop integration. The Flatpak below provides viewing only.
 <summary><strong>Omarchy / Hyprland</strong> — local Arch package and hosting requirements</summary>
 
 Complete Omarchy's normal system update, then download
-[deskport-2.9.4-x86_64.pkg.tar.zst](https://github.com/keithxc/deskport/releases/download/v2.9.4/deskport-2.9.4-x86_64.pkg.tar.zst).
+[deskport-2.9.5-x86_64.pkg.tar.zst](https://github.com/keithxc/deskport/releases/download/v2.9.5/deskport-2.9.5-x86_64.pkg.tar.zst).
 Open a terminal in its download directory:
 
 ```sh
-curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt &&
-awk '$2 == "deskport-2.9.4-x86_64.pkg.tar.zst" { print }' SHA256SUMS.txt | sha256sum --check - &&
-sudo pacman -U ./deskport-2.9.4-x86_64.pkg.tar.zst &&
+curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt &&
+awk '$2 == "deskport-2.9.5-x86_64.pkg.tar.zst" { print }' SHA256SUMS.txt | sha256sum --check - &&
+sudo pacman -U ./deskport-2.9.5-x86_64.pkg.tar.zst &&
 deskport
 ```
 
@@ -479,13 +480,13 @@ a working stream.
 <details>
 <summary><strong>Flatpak alternative</strong> — viewing only, on systems with Flatpak configured</summary>
 
-Download [DeskPort-2.9.4-client-x86_64.flatpak](https://github.com/keithxc/deskport/releases/download/v2.9.4/DeskPort-2.9.4-client-x86_64.flatpak),
+Download [DeskPort-2.9.5-client-x86_64.flatpak](https://github.com/keithxc/deskport/releases/download/v2.9.5/DeskPort-2.9.5-client-x86_64.flatpak),
 then open a terminal in its download directory:
 
 ```sh
-curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.4/SHA256SUMS.txt &&
-awk '$2 == "DeskPort-2.9.4-client-x86_64.flatpak" { print }' SHA256SUMS.txt | sha256sum --check - &&
-flatpak install --user --reinstall ./DeskPort-2.9.4-client-x86_64.flatpak &&
+curl --fail --location --output SHA256SUMS.txt https://github.com/keithxc/deskport/releases/download/v2.9.5/SHA256SUMS.txt &&
+awk '$2 == "DeskPort-2.9.5-client-x86_64.flatpak" { print }' SHA256SUMS.txt | sha256sum --check - &&
+flatpak install --user --reinstall ./DeskPort-2.9.5-client-x86_64.flatpak &&
 flatpak run io.github.keithxc.DeskPort
 ```
 
@@ -510,8 +511,8 @@ in your home directory.
 
 | Channel | Status | Installation |
 | --- | --- | --- |
-| GitHub release packages | 2.9.4 | Download the package for your distribution above |
-| Upstream Nix flake | 2.9.4 | `nix run --refresh github:keithxc/deskport/v2.9.4` |
+| GitHub release packages | 2.9.5 | Download the package for your distribution above |
+| Upstream Nix flake | 2.9.5 | `nix run --refresh github:keithxc/deskport/v2.9.5` |
 | AUR `deskport-bin` | Recipe tested; publication blocked by new-account registration pause | [Build the recipe locally](docs/LINUX_PACKAGES.md#arch-linux-and-aur) |
 | Nixpkgs `deskport` | [PR #572043](https://github.com/NixOS/nixpkgs/pull/572043) submitted for review; not merged | Use the upstream flake until inclusion |
 | Arch official repositories / Flathub | Not listed | Use the release downloads; Flatpak is viewer-only |
@@ -547,7 +548,7 @@ Sources: [Moonlight](https://moonlight-stream.org/),
 DeskPort's current platform limits are listed above; this table does not imply
 feature parity across every OS or a measured performance advantage.
 
-See the [2.9.4 release notes](docs/releases/RELEASE_2.9.4.md),
+See the [2.9.5 release notes](docs/releases/RELEASE_2.9.5.md),
 [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
 
 ## Build and run on Linux
@@ -629,7 +630,7 @@ session testing; a successful build does not establish them.
 
 ## Project status and remaining acceptance
 
-Desktop **2.9.4** is the current stable PC release. Implemented features and
+Desktop **2.9.5** is the current stable PC release. Implemented features and
 package checks are distinct from full physical acceptance. Repeatable
 **50 hide/show cycles**, current-workspace recall and reliable local input
 release remain acceptance criteria for the exact client/host combination.

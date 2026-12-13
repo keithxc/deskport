@@ -112,9 +112,9 @@ DEFINES += QT_DEPRECATED_WARNINGS
 # You can also select to disable deprecated APIs only up to a certain version of Qt.
 DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
-win32-g++ {
-    # MinGW-w64 cross build: dependencies come from a locally built static
-    # prefix instead of the MSVC prebuilts in libs/windows.
+win32-g++|win32-clang-g++ {
+    # MinGW-w64 (GCC x64 cross or MSYS2 CLANGARM64 native) build: dependencies
+    # come from a local prefix instead of the MSVC prebuilts in libs/windows.
     DESKPORT_WIN_PREFIX = $$(DESKPORT_WIN_PREFIX)
     isEmpty(DESKPORT_WIN_PREFIX): error(DESKPORT_WIN_PREFIX must point at the static dependency prefix)
 
@@ -129,7 +129,7 @@ win32-g++ {
     # Work around a conflict with math.h inclusion between SDL and Qt 6
     DEFINES += _USE_MATH_DEFINES
 }
-win32:!win32-g++ {
+win32:!win32-g++:!win32-clang-g++ {
     contains(QT_ARCH, i386) {
         LIBS += -L$$PWD/../libs/windows/lib/x86
         INCLUDEPATH += $$PWD/../libs/windows/include/x86
@@ -241,28 +241,33 @@ unix:if(!macx|disable-prebuilts) {
         }
     }
 }
-win32-g++ {
+win32-g++|win32-clang-g++ {
     LIBS += -lSDL2_ttf -lSDL2 -lfreetype -lavformat -lavcodec -lswscale -lavutil -lopus -lssl -lcrypto
     LIBS += -ldxgi -ld3d11 -lz -lbcrypt -lcrypt32 -lsetupapi -limm32 -lversion -loleaut32 -luuid
     CONFIG += ffmpeg
 
-    # libplacebo is optional here: it is only present when the Vulkan renderer
-    # dependencies were built (winbuild/scripts/build-vulkan-deps.sh).
-    exists($$DESKPORT_WIN_PREFIX/lib/libplacebo.a) {
+    # libplacebo is optional here: shared import library on MSYS2 CLANGARM64,
+    # or static prefix on MinGW x64 cross-builds.
+    win32-clang-g++:exists($$DESKPORT_WIN_PREFIX/lib/libplacebo.dll.a) {
+        LIBS += -lplacebo
+        CONFIG += libplacebo
+    } else:exists($$DESKPORT_WIN_PREFIX/lib/libplacebo.a) {
         LIBS += -lplacebo -lglslang-default-resource-limits -lglslang -lMachineIndependent -lGenericCodeGen -lOSDependent -lSPIRV -lshlwapi
         # Without PL_STATIC libplacebo's headers declare the API as dllimport.
         DEFINES += PL_STATIC
         CONFIG += libplacebo
     }
 }
-win32:!win32-g++ {
+win32:!win32-g++:!win32-clang-g++ {
     LIBS += -llibssl -llibcrypto -lSDL2 -lSDL2_ttf -lavcodec -lavutil -lswscale -lopus -ldxgi -ld3d11 -llibplacebo
     CONFIG += ffmpeg libplacebo
 }
-win32-g++:!winrt {
-    CONFIG += soundio
+win32-g++|win32-clang-g++ {
+    !winrt {
+        CONFIG += soundio
+    }
 }
-win32:!win32-g++:!winrt {
+win32:!win32-g++:!win32-clang-g++:!winrt {
     CONFIG += soundio discord-rpc
 }
 macx {
@@ -677,7 +682,7 @@ DEPENDPATH += $$PWD/../h264bitstream/h264bitstream
 
 # AntiHooking needs Microsoft Detours, which is MSVC-only and is not part of
 # the MinGW cross build. HAVE_ANTIHOOKING gates its use in main.cpp.
-!winrt:!win32-g++ {
+!winrt:!win32-g++:!win32-clang-g++ {
     DEFINES += HAVE_ANTIHOOKING
     win32:CONFIG(release, debug|release): LIBS += -L$$OUT_PWD/../AntiHooking/release/ -lAntiHooking
     else:win32:CONFIG(debug, debug|release): LIBS += -L$$OUT_PWD/../AntiHooking/debug/ -lAntiHooking
@@ -727,11 +732,11 @@ win32 {
     QMAKE_TARGET_DESCRIPTION = DeskPort Remote Desktop Client
     QMAKE_TARGET_PRODUCT = DeskPort
 
-    !win32-g++ {
+    !win32-g++:!win32-clang-g++ {
         CONFIG -= embed_manifest_exe
         QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
     }
-    win32-g++ {
+    win32-g++|win32-clang-g++ {
         # windres embeds the same manifest through the generated resource file.
         QMAKE_MANIFEST = $${PWD}/Moonlight.exe.manifest
     }

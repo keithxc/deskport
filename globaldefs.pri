@@ -22,7 +22,7 @@ CONFIG(release, debug|release) {
 
 # MinGW cross builds on a case-sensitive filesystem need forwarding headers for
 # the mixed-case Windows SDK spellings used by the sources.
-win32-g++ {
+win32-g++|win32-clang-g++ {
     DESKPORT_WIN_COMPAT_INCLUDE = $$(DESKPORT_WIN_COMPAT_INCLUDE)
     !isEmpty(DESKPORT_WIN_COMPAT_INCLUDE): INCLUDEPATH += $$DESKPORT_WIN_COMPAT_INCLUDE
 }

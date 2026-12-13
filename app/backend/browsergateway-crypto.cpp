@@ -169,10 +169,13 @@ bool createCertificate(const QString& certPath, const QString& keyPath, const QS
         ok = ok && X509_set_version(certificate, 2) == 1 && X509_set_pubkey(certificate, key) == 1 &&
             X509_gmtime_adj(X509_getm_notBefore(certificate), -300) &&
             X509_gmtime_adj(X509_getm_notAfter(certificate), 397L * 24 * 60 * 60);
-        X509_NAME* subject = X509_get_subject_name(certificate);
+        X509_NAME* subject = X509_NAME_new();
         const unsigned char commonName[] = "DeskPort Browser";
-        ok = ok && X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC, commonName, -1, -1, 0) == 1 &&
+        ok = ok && subject &&
+            X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC, commonName, -1, -1, 0) == 1 &&
+            X509_set_subject_name(certificate, subject) == 1 &&
             X509_set_issuer_name(certificate, subject) == 1;
+        X509_NAME_free(subject);
         QStringList names;
         for (const auto& host : hosts) {
             const QHostAddress address(host);

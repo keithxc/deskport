@@ -1,4 +1,4 @@
-# DeskPort zero-install terminal launcher for Windows (x64).
+# DeskPort zero-install terminal launcher for Windows (x64 & ARM64).
 # Usage (PowerShell 5.1+ / PowerShell 7+):
 #   & ([scriptblock]::Create((irm https://keithxc.github.io/deskport/connect.ps1))) dpk1.<KEY>
 #   & ([scriptblock]::Create((irm https://keithxc.github.io/deskport/connect.ps1))) --window dpk1.<KEY>
@@ -6,7 +6,7 @@
 #
 # Environment overrides:
 #   DESKPORT_BIN                Use a specific local deskport.exe without downloading.
-#   DESKPORT_VERSION            Pin a release version (e.g. 2.9.4 or v2.9.4; default: latest).
+#   DESKPORT_VERSION            Pin a release version (e.g. 2.9.5 or v2.9.5; default: latest).
 #   DESKPORT_DOWNLOAD_BASE_URL  Base URL containing release assets and SHA256SUMS.txt.
 #   DESKPORT_CACHE_DIR          Override local cache directory.
 #   DESKPORT_FORCE_DOWNLOAD=1   Skip pre-installed DeskPort and use cached download.
@@ -14,7 +14,7 @@
 
 $ErrorActionPreference = 'Stop'
 $Repo = 'keithxc/deskport'
-$DefaultVersion = '2.9.4'
+$DefaultVersion = '2.9.5'
 $PagesUrl = 'https://keithxc.github.io/deskport/connect.ps1'
 
 function Write-Info([string]$Msg) {
@@ -28,7 +28,7 @@ function Fail([string]$Msg) {
 
 function Show-Usage {
     Write-Info @"
-DeskPort zero-install terminal launcher (Windows x64)
+DeskPort zero-install terminal launcher (Windows x64 & ARM64)
 
 Usage:
   & ([scriptblock]::Create((irm $PagesUrl))) <KEY|HOST> [connect options]
@@ -123,8 +123,17 @@ function Locate-CachedBin([string]$Dir) {
     return $null
 }
 
-function Download-AndCache([string]$Version, [string]$CacheBase, [string]$BaseUrl) {
-    $cacheDir = Join-Path $CacheBase "$Version-windows-x64"
+function Get-WindowsArch {
+    $raw = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    switch -Regex ($raw) {
+        '^(AMD64|x86_64|x64)$' { return 'x64' }
+        '^(ARM64|aarch64)$'    { return 'arm64' }
+        default { Fail "Unsupported Windows architecture ($raw). Windows x64 and ARM64 are supported." }
+    }
+}
+
+function Download-AndCache([string]$Version, [string]$Arch, [string]$CacheBase, [string]$BaseUrl) {
+    $cacheDir = Join-Path $CacheBase "$Version-windows-$Arch"
     $existing = Locate-CachedBin $cacheDir
     if ($existing) { return $existing }
 
@@ -138,7 +147,8 @@ function Download-AndCache([string]$Version, [string]$CacheBase, [string]$BaseUr
     try {
         $sumsFile = Join-Path $tmp 'SHA256SUMS.txt'
         $sumsOk = $false
-        foreach ($sumName in @('SHA256SUMS.txt', 'SHA256SUMS-windows.txt')) {
+        $sumCandidates = if ($Arch -eq 'arm64') { @('SHA256SUMS.txt', 'SHA256SUMS-windows-arm64.txt') } else { @('SHA256SUMS.txt', 'SHA256SUMS-windows.txt') }
+        foreach ($sumName in $sumCandidates) {
             try {
                 Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/$sumName" -OutFile $sumsFile
                 if ((Get-Item -LiteralPath $sumsFile).Length -gt 0) { $sumsOk = $true; break }
@@ -149,10 +159,10 @@ function Download-AndCache([string]$Version, [string]$CacheBase, [string]$BaseUr
         $sumLines = Get-Content -LiteralPath $sumsFile
 
         $candidates = @(
-            "deskport-connect-$Version-windows-x64.zip",
-            "deskport-connect-$Version-windows-x64.exe",
-            "DeskPort-$Version-windows-x64-portable-full.zip",
-            "DeskPort-$Version-windows-x64-portable.zip"
+            "deskport-connect-$Version-windows-$Arch.zip",
+            "deskport-connect-$Version-windows-$Arch.exe",
+            "DeskPort-$Version-windows-$Arch-portable-full.zip",
+            "DeskPort-$Version-windows-$Arch-portable.zip"
         )
         $asset = $null
         $expectedSha = $null
@@ -161,7 +171,7 @@ function Download-AndCache([string]$Version, [string]$CacheBase, [string]$BaseUr
             if ($sha) { $asset = $cand; $expectedSha = $sha; break }
         }
         if (-not $asset) {
-            Fail "No matching Windows x64 asset found in $BaseUrl/SHA256SUMS.txt (version $Version)."
+            Fail "No matching Windows $Arch asset found in $BaseUrl/SHA256SUMS.txt (version $Version)."
         }
 
         Write-Info "Downloading $asset (DeskPort $Version)..."
@@ -212,16 +222,14 @@ if ($connectArgs.Count -eq 0) {
     }
 }
 
-if ([Environment]::Is64BitOperatingSystem -and ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -and $env:PROCESSOR_ARCHITEW6432 -ne 'AMD64')) {
-    Fail "Unsupported Windows architecture ($env:PROCESSOR_ARCHITECTURE). Windows x64 is supported."
-}
+$winArch = Get-WindowsArch
 
 $bin = Find-InstalledBin
 if (-not $bin) {
     $version = Resolve-Version
     $baseUrl = if ($env:DESKPORT_DOWNLOAD_BASE_URL) { $env:DESKPORT_DOWNLOAD_BASE_URL.TrimEnd('/') } else { "https://github.com/$Repo/releases/download/v$version" }
     $cacheBase = if ($env:DESKPORT_CACHE_DIR) { $env:DESKPORT_CACHE_DIR } else { Join-Path $env:LOCALAPPDATA 'DeskPort\connect' }
-    $bin = Download-AndCache $version $cacheBase $baseUrl
+    $bin = Download-AndCache $version $winArch $cacheBase $baseUrl
 }
 
 if (-not (Test-SupportsConnect $bin)) {

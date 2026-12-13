@@ -3,7 +3,7 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7";
 
-  inputs.deskport-core = { url = "github:keithxc/deskport-core/c9c4badc38f3ab019d172bb6134f2016cc5f5a88"; flake = false; };
+  inputs.deskport-core = { url = "github:keithxc/deskport-core/0341b0a6096f6aaccbe40e2a65eeab7004d1dce6"; flake = false; };
 
   outputs = { self, nixpkgs, deskport-core }:
     let
@@ -28,7 +28,7 @@
           };
         in pkgs.lib.makeOverridable ({ sessionHost ? defaultSessionHost }: pkgs.stdenv.mkDerivation {
           pname = "deskport";
-          version = "2.9.4";
+          version = "2.9.5";
           src = pkgs.lib.cleanSourceWith {
             src = pkgs.lib.cleanSource self;
             # Documentation, CI edits and the vendored macOS prebuilts do not
