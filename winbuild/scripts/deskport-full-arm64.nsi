@@ -57,8 +57,8 @@ BrandingText "${APPNAME} ${VERSION} ARM64"
 !include "checked-exec.nsh"
 
 Function .onInit
-  ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "This package requires 64-bit Windows (ARM64)." /SD IDOK
+  ${IfNot} ${IsNativeARM64}
+    MessageBox MB_ICONSTOP "This package requires 64-bit Windows on ARM64." /SD IDOK
     SetErrorLevel 1
     Abort
   ${EndIf}
@@ -97,6 +97,8 @@ Section "DeskPort" SecMain
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "${PAYLOAD}\deskport-maintenance.exe"
+  File "${PAYLOAD}\libc++.dll"
+  File /nonfatal "${PAYLOAD}\libunwind.dll"
   !insertmacro CheckedExecWait '$\"$PLUGINSDIR\deskport-maintenance.exe$\" stop-installation $\"$INSTDIR$\"'
   ${If} $0 != 0
     MessageBox MB_ICONSTOP "DeskPort could not close this installation safely. Close its windows and tray process, then retry." /SD IDOK
@@ -151,20 +153,34 @@ Section "DeskPort" SecMain
 
   ; Windows performs normal catalog verification and publisher consent. No
   ; certificate is imported and no signature policy is weakened.
+  ; On Windows 11 ARM64 with UEFI Secure Boot / Code Integrity enabled, Windows
+  ; may decline non-WHQL Authenticode display drivers (0xE0000242 / 0xE0000243).
+  ; Degrade cleanly so DeskPort Viewer, TUI, Browser Access and physical-display
+  ; Host still finish installing cleanly without altering Windows signing policy.
   !insertmacro CheckedExecWait '$\"$INSTDIR\deskport-driver-setup.exe$\" stage $\"$INSTDIR\driver\MttVDD.inf$\"'
-  ${If} $0 != 0
+  ${If} $0 = -536870333
+  ${OrIf} $0 = -536870334
+    WriteRegDWORD HKLM "Software\${APPNAME}" "VddSkippedCodeIntegrity" 1
+    MessageBox MB_ICONINFORMATION "Windows Code Integrity / Secure Boot declined staging the optional community-signed virtual display driver (error $0). No signing policy was changed. DeskPort will complete installation for client streaming and physical-display hosting." /SD IDOK
+  ${ElseIf} $0 != 0
   ${AndIf} $0 != 3010
     MessageBox MB_ICONSTOP "Windows rejected or canceled staging the signed display driver (error $0). The installed uninstaller can remove the incomplete installation." /SD IDOK
     SetErrorLevel 1
     Abort
-  ${EndIf}
-  !insertmacro CheckedExecWait '$\"$INSTDIR\deskport-driver-setup.exe$\" install $\"$INSTDIR\driver\MttVDD.inf$\"'
-  ${If} $0 == 3010
-    SetRebootFlag true
-  ${ElseIf} $0 != 0
-    MessageBox MB_ICONSTOP "Windows could not install the signed DeskPort virtual display (error $0). No signing policy was changed. The installation is incomplete; the installed uninstaller can remove its files." /SD IDOK
-    SetErrorLevel 1
-    Abort
+  ${Else}
+    DeleteRegValue HKLM "Software\${APPNAME}" "VddSkippedCodeIntegrity"
+    !insertmacro CheckedExecWait '$\"$INSTDIR\deskport-driver-setup.exe$\" install $\"$INSTDIR\driver\MttVDD.inf$\"'
+    ${If} $0 = 3010
+      SetRebootFlag true
+    ${ElseIf} $0 = -536870333
+    ${OrIf} $0 = -536870334
+      WriteRegDWORD HKLM "Software\${APPNAME}" "VddSkippedCodeIntegrity" 1
+      MessageBox MB_ICONINFORMATION "Windows Code Integrity / Secure Boot declined installing the optional community-signed virtual display driver (error $0). No signing policy was changed. DeskPort will complete installation for client streaming and physical-display hosting." /SD IDOK
+    ${ElseIf} $0 != 0
+      MessageBox MB_ICONSTOP "Windows could not install the signed DeskPort virtual display (error $0). No signing policy was changed. The installation is incomplete; the installed uninstaller can remove its files." /SD IDOK
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
   ${EndIf}
 
   !insertmacro CheckedExecWait '$\"$INSTDIR\deskport-maintenance.exe$\" register-display-service $\"$INSTDIR$\"'
@@ -303,14 +319,25 @@ Section "Uninstall"
 
   Delete "$INSTDIR\Uninstall.exe"
   Delete "$INSTDIR\DeskPort.exe"
+  Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\gamecontrollerdb.txt"
   Delete "$INSTDIR\deskport.ico"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\BUILD-INFO.txt"
   Delete "$INSTDIR\THIRD-PARTY-NOTICES.txt"
+  RMDir /r "$INSTDIR\generic"
+  RMDir /r "$INSTDIR\iconengines"
+  RMDir /r "$INSTDIR\imageformats"
+  RMDir /r "$INSTDIR\networkinformation"
+  RMDir /r "$INSTDIR\platforms"
+  RMDir /r "$INSTDIR\qml"
+  RMDir /r "$INSTDIR\qmltooling"
+  RMDir /r "$INSTDIR\styles"
+  RMDir /r "$INSTDIR\tls"
   RMDir /r "$INSTDIR\licenses"
   RMDir "$INSTDIR"
 
   DeleteRegKey HKLM "${REGKEY}"
+  DeleteRegKey HKLM "Software\${APPNAME}"
   DeleteRegKey HKLM "Software\${APPNAME}"
 SectionEnd
