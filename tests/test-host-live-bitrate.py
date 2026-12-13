@@ -42,7 +42,8 @@ for archive in ('sunshine-nix.tar.gz', 'sunshine.tar.gz'):
         method = source[start:end]
         assert 'NV_ENC_CAPS_SUPPORT_DYN_BITRATE_CHANGE' in source
         assert 'deskport_init.encodeConfig = nullptr;' in source
-        assert 'deskport::liveEncoder = 0;' in before
+        assert 'deskport::liveEncoder = -1;' in before
+        assert 'deskport::liveEncoder = 0;' in (target / 'src/rtsp.cpp').read_text()
         # Exercise the production initial clamp even when no live API exists.
         init_start = before.index('    auto deskport_encoder_config = client_config;')
         init_end = before.index('    return std::make_unique<nvenc_encode_session_t>', init_start)
@@ -186,13 +187,14 @@ int main() {
 #include <map>
 #include <string>
 #include <thread>
+namespace rtsp_stream { inline int session_count() { return 1; } }
 bool response(int permille, int saver = 0, int game = 0) {
     std::map<std::string, bool> output;
 ''' + api[begin:end] + r'''
     return output["live"];
 }
 int main() {
-    deskport::liveEncoder = 0; deskport::appliedCeilingPermille = 0; deskport::appliedSaver = 0; deskport::appliedGame = 0;
+    deskport::liveEncoder = -1; deskport::appliedCeilingPermille = 0; deskport::appliedSaver = 0; deskport::appliedGame = 0;
     assert(!response(250)); // fixed backend / previous stream capability reset
     deskport::liveEncoder = 1;
     std::thread success([] {
@@ -207,7 +209,7 @@ int main() {
     deskport::appliedGame = 0;
     std::thread failure([] {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
-        deskport::liveEncoder = 0;
+        deskport::liveEncoder = -1;
     });
     assert(!response(500)); failure.join();
     deskport::liveEncoder = 1;

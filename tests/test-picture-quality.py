@@ -135,51 +135,55 @@ int main() {
     capture(base);
     Call retry {3}; assert(before(*ptr, retry) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(output(*ptr, retry, retry.native) == 0 && finish(*ptr, retry) == 0);
-    // Retried fresh capture still runs one stationary sharpen pass.
-    Call retrySharpen {4}; assert(before(*ptr, retrySharpen) == 0 && ctx.min == 18 && ctx.max == 26);
+    // Retried fresh capture keeps stationary sharpen deferred during the 1200 ms
+    // VBV-drain cooldown (nextFresh dropped at 250 ms -> cooldown until 1450 ms),
+    // then runs one [18, 26] sharpen pass once cooldown expires.
+    Call retrySharpenDeferred {4, -1, 600000}; assert(before(*ptr, retrySharpenDeferred) == 0 && ctx.min == 22 && ctx.max == 51);
+    assert(output(*ptr, retrySharpenDeferred, retrySharpenDeferred.native) == 0 && finish(*ptr, retrySharpenDeferred) == 0);
+    Call retrySharpen {5, -1, 1500000}; assert(before(*ptr, retrySharpen) == 0 && ctx.min == 18 && ctx.max == 26);
     assert(output(*ptr, retrySharpen, retrySharpen.native) == 0 && finish(*ptr, retrySharpen) == 0);
-    Call refine {5}; assert(before(*ptr, refine) == 0 && ctx.min == 22 && ctx.max == 51);
+    Call refine {6, -1, 1600000}; assert(before(*ptr, refine) == 0 && ctx.min == 22 && ctx.max == 51);
     const auto writes = ctx.writes.size();
     assert(finish(*ptr, refine) == 0 && ctx.writes.size() == writes);
 
     // Delayed old output does not prove that the current strict picture exists.
     // Advance past the prior drop's 1200 ms cooldown before checking a fresh strict attempt.
     capture(base);
-    Call strict {6, -1, 2000000}; assert(before(*ptr, strict) == 0 && ctx.min == 22 && ctx.max == 30);
+    Call strict {7, -1, 2000000}; assert(before(*ptr, strict) == 0 && ctx.min == 22 && ctx.max == 30);
     assert(output(*ptr, strict, refine.native) == 0 && !strict.currentProduced);
     assert(finish(*ptr, strict) == 0);
     capture(base);
-    Call forced {7, -1, 2125000}; assert(before(*ptr, forced) == 0 && ctx.min == 22 && ctx.max == 51);
+    Call forced {8, -1, 2125000}; assert(before(*ptr, forced) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(finish(*ptr, forced) == 0);
 
     // A fresh KEY always bypasses Max30/sharpen and cannot start the strict drop loop.
     capture(base);
-    Call key {8, -1, 2250000}; assert(before(*ptr, key, true) == 0 && ctx.min == 22 && ctx.max == 51);
+    Call key {9, -1, 2250000}; assert(before(*ptr, key, true) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(finish(*ptr, key) == 0);
     capture(base);
-    Call afterKey {9, -1, 2375000}; assert(before(*ptr, afterKey) == 0 && ctx.min == 22 && ctx.max == 30);
+    Call afterKey {10, -1, 2375000}; assert(before(*ptr, afterKey) == 0 && ctx.min == 22 && ctx.max == 30);
     assert(output(*ptr, afterKey, afterKey.native) == 0 && finish(*ptr, afterKey) == 0);
     assert(ctx.rateCalls == 1 && ctx.min == 22); // picture policy never changes Avg/DRL
 
     assert(ptr->deskport_set_bitrate(499, true, true));
     assert(ctx.min == 32 && ctx.max == 51 && ptr->deskport_complete_vt_frames);
     capture(base);
-    Call congested {10}; assert(before(*ptr, congested) == 0 && ctx.max == 51);
+    Call congested {11}; assert(before(*ptr, congested) == 0 && ctx.max == 51);
     assert(finish(*ptr, congested) == 0);
     assert(ptr->deskport_set_bitrate(499, false, false));
     assert(ctx.expected == 60 && !ptr->deskport_complete_vt_frames);
     capture(base);
-    Call ordinary {11}; assert(before(*ptr, ordinary) == 0 && ctx.min == 0 && ctx.max == 51);
+    Call ordinary {12}; assert(before(*ptr, ordinary) == 0 && ctx.min == 0 && ctx.max == 51);
     assert(finish(*ptr, ordinary) == 0);
     // Non-saver recovery IDR (frame_nr > 1) applies min_qp 28 for one frame,
     // then restores min_qp 0 on the next P-frame with zero writes afterward.
     ctx.writes.clear();
     Call initialKey {1}; assert(before(*ptr, initialKey, true) == 0 && ctx.min == 0 && ctx.writes.empty());
-    Call recoveryKey {12}; assert(before(*ptr, recoveryKey, true) == 0 && ctx.min == 28 && ptr->deskport_recovery_idr_qp);
+    Call recoveryKey {13}; assert(before(*ptr, recoveryKey, true) == 0 && ctx.min == 28 && ptr->deskport_recovery_idr_qp);
     assert((ctx.writes == Writes{{'m', 28}}));
-    Call nextP {13}; assert(before(*ptr, nextP, false) == 0 && ctx.min == 0 && !ptr->deskport_recovery_idr_qp);
+    Call nextP {14}; assert(before(*ptr, nextP, false) == 0 && ctx.min == 0 && !ptr->deskport_recovery_idr_qp);
     assert((ctx.writes == Writes{{'m', 28}, {'m', 0}}));
-    Call steadyP {14}; assert(before(*ptr, steadyP, false) == 0 && ctx.min == 0 && ctx.writes.size() == 2);
+    Call steadyP {15}; assert(before(*ptr, steadyP, false) == 0 && ctx.min == 0 && ctx.writes.size() == 2);
 
     // Without data saver only the original rate and QP-floor writes occur:
     // no cadence hint and no QP ceiling after the saver-off transition.
@@ -290,16 +294,21 @@ int main() {
         assert(output(*sp, sn, sn.native) == 0 && finish(*sp, sn) == 0);
     }
     assert(sc.writes.size() == writesAfterRelax); // zero QP property thrashing during scroll cooldown
-    Call sStop {9, -1, 1300000}; assert(before(*sp, sStop) == 0 && sc.min == 18 && sc.max == 26);
+    Call sStopDeferred {9, -1, 1300000}; assert(before(*sp, sStopDeferred) == 0 && sc.min == 22 && sc.max == 51);
+    assert(output(*sp, sStopDeferred, sStopDeferred.native) == 0 && finish(*sp, sStopDeferred) == 0);
+    Call sStop {10, -1, 2250000}; assert(before(*sp, sStop) == 0 && sc.min == 18 && sc.max == 26);
     assert(output(*sp, sStop, sStop.native) == 0 && finish(*sp, sStop) == 0);
     capture(sbase);
-    Call sMid {10, -1, 1800000}; assert(before(*sp, sMid) == 0 && sc.min == 22 && sc.max == 51);
-    assert(finish(*sp, sMid) == 0); // lenient VBV drop at t=1800ms slides cooldown until 3000ms
+    Call sMid {11, -1, 2400000}; assert(before(*sp, sMid) == 0 && sc.min == 22 && sc.max == 30);
+    assert(finish(*sp, sMid) == 0); // strict fresh drop at t=2400ms arms cooldown until 3600ms
     capture(sbase);
-    Call sDrain {11, -1, 2500000}; assert(before(*sp, sDrain) == 0 && sc.min == 22 && sc.max == 51);
-    assert(output(*sp, sDrain, sDrain.native) == 0 && finish(*sp, sDrain) == 0);
+    Call sDrain {12, -1, 3000000}; assert(before(*sp, sDrain) == 0 && sc.min == 22 && sc.max == 51);
+    assert(finish(*sp, sDrain) == 0); // lenient VBV drop at t=3000ms slides cooldown until 4200ms
     capture(sbase);
-    Call sAfter {12, -1, 3050000}; assert(before(*sp, sAfter) == 0 && sc.min == 22 && sc.max == 30);
+    Call sStillDrain {13, -1, 3800000}; assert(before(*sp, sStillDrain) == 0 && sc.min == 22 && sc.max == 51);
+    assert(output(*sp, sStillDrain, sStillDrain.native) == 0 && finish(*sp, sStillDrain) == 0);
+    capture(sbase);
+    Call sAfter {14, -1, 4250000}; assert(before(*sp, sAfter) == 0 && sc.min == 22 && sc.max == 30);
     assert(output(*sp, sAfter, sAfter.native) == 0 && finish(*sp, sAfter) == 0);
 }
 '''

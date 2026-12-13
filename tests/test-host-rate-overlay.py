@@ -124,7 +124,7 @@ int main() {
   deskport::liveSaver = 1; unsupported.step(); assert(unsupported.encoder.calls.empty());
   Runner rejected; rejected.encoder.accepted = false;
   deskport::liveSaver = 1; rejected.step();
-  assert(rejected.encoder.calls.size() == 1 && !rejected.deskport_live && deskport::liveEncoder == 0);
+  assert(rejected.encoder.calls.size() == 1 && !rejected.deskport_live && deskport::liveEncoder == -1);
   assert(!rejected.deskport_applied_rate.saver);
   rejected.step(); assert(rejected.encoder.calls.size() == 1);
 }
