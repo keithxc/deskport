@@ -41,7 +41,13 @@ UiPage {
             objectName: "accentChoice"
             iconSource: "qrc:/res/ui/accent.svg"
             title: qsTr("Accent color")
-            options: [qsTr("Follow system"), qsTr("Blue"), qsTr("Green"), qsTr("Purple"), qsTr("Orange")]
+            options: [
+                { label: qsTr("Follow system"), swatch: ui.systemAccent },
+                { label: qsTr("Blue"), swatch: "#3269d7" },
+                { label: qsTr("Green"), swatch: "#23754f" },
+                { label: qsTr("Purple"), swatch: "#8055bf" },
+                { label: qsTr("Orange"), swatch: "#ae560f" }
+            ]
             currentIndex: preferences.uiAccent
             onActivated: function(index) { preferences.uiAccent = index; save() }
         }

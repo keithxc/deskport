@@ -16,6 +16,7 @@ UiRow {
     UiOptionPanel {
         id: picker
         objectName: choice.objectName.length > 0 ? choice.objectName + "Panel" : ""
+        anchorItem: choice
         title: choice.title
         note: choice.note
         model: choice.options

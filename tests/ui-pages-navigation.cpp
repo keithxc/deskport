@@ -257,6 +257,25 @@ void UiPages::navigationAndDeviceIdentity() {
         QVERIFY(modeButton->mapToScene(QPointF()).x() < arrange->mapToScene(QPointF()).x());
         // Selecting Game (1), Data saver (2), and back to Standard (0) updates mode highlight cleanly.
         auto modePanel=window->findChild<QObject*>("streamingModePanel"); QVERIFY(modePanel);
+        // Opening the mode switcher anchors the Silex-style popover beside the clicked button, not centred.
+        QVERIFY(QMetaObject::invokeMethod(modeButton,"clicked"));
+        QTRY_VERIFY(modePanel->property("opened").toBool());
+        const auto btnTopLeft = modeButton->mapToScene(QPointF(0, 0));
+        const auto btnBottomRight = modeButton->mapToScene(QPointF(modeButton->width(), modeButton->height()));
+        const qreal panelX = modePanel->property("x").toReal();
+        const qreal panelY = modePanel->property("y").toReal();
+        const qreal panelW = modePanel->property("width").toReal();
+        const qreal expectedX = std::max(10.0, std::min(window->width() - 10.0 - panelW, btnTopLeft.x()));
+        QVERIFY2(std::abs(panelX - expectedX) <= 4.0,
+                 qPrintable(QString("Expected mode popover x near %1, got %2").arg(expectedX).arg(panelX)));
+        QVERIFY2(panelY >= btnBottomRight.y() && panelY <= btnBottomRight.y() + 16.0,
+                 qPrintable(QString("Expected mode popover y below %1, got %2").arg(btnBottomRight.y()).arg(panelY)));
+        if(!qEnvironmentVariable("DESKPORT_UI_SCREENSHOTS").isEmpty()) {
+            QTest::qWait(120);
+            QVERIFY(window->grabWindow().save(qEnvironmentVariable("DESKPORT_UI_SCREENSHOTS")+"/mode-popover.png"));
+        }
+        QVERIFY(QMetaObject::invokeMethod(modePanel,"close"));
+        QTRY_VERIFY(!modePanel->property("visible").toBool());
         QVERIFY(QMetaObject::invokeMethod(modePanel,"choose",Q_ARG(QVariant,1)));
         QTRY_COMPARE(modeButton->property("currentMode").toInt(), 1);
         QVERIFY(modeButton->property("modeHighlighted").toBool());

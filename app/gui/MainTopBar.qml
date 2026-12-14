@@ -182,12 +182,14 @@ Rectangle {
             UiOptionPanel {
                 id: streamingModePanel
                 objectName: "streamingModePanel"
+                anchorItem: streamingModeButton
+                anchorAlign: "leading"
                 title: qsTranslate("main", "Streaming mode")
                 currentIndex: streamingModeButton.currentMode
                 model: [
-                    { label: qsTranslate("main", "Standard"), detail: qsTranslate("main", "Adaptive quality and smooth frame pacing") },
-                    { label: qsTranslate("main", "Game"), detail: qsTranslate("main", "Continuous frame rate and lowest input latency") },
-                    { label: qsTranslate("main", "Data saver"), detail: qsTranslate("main", "1x desktop, ≤8 fps, audio muted") }
+                    { label: qsTranslate("main", "Standard"), detail: qsTranslate("main", "Adaptive quality and smooth frame pacing"), icon: "qrc:/res/ui/screen.svg" },
+                    { label: qsTranslate("main", "Game"), detail: qsTranslate("main", "Continuous frame rate and lowest input latency"), icon: "qrc:/res/game-mode.svg" },
+                    { label: qsTranslate("main", "Data saver"), detail: qsTranslate("main", "1x desktop, ≤8 fps, audio muted"), icon: "qrc:/res/data-saver.svg" }
                 ]
                 onChosen: function(index) { window.setStreamingMode(index) }
             }
