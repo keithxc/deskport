@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <cstdlib>
 
 namespace deskport {
 // VideoToolbox's motion search was measured to lose a vertical text scroll
@@ -23,8 +25,10 @@ struct ScrollStep {
     bool empty() const { return !vertical && !horizontal; }
 };
 
-// Accumulates scroll distance and releases it in bounded steps. Total distance
-// and direction are preserved; opposite input cancels pending distance.
+// Accumulates scroll distance and releases it within a continuous pixel budget
+// (token bucket). Smooth continuous scrolls within 40 px / 16 ms pass with zero
+// lockout delay; large discrete bursts pace cleanly at maxStep per 16 ms. Total
+// distance and direction are preserved; opposite input cancels pending distance.
 class ScrollPacer {
 public:
     void add(int vertical, int horizontal) { pendingV += vertical; pendingH += horizontal; }
@@ -45,8 +49,56 @@ public:
         pendingH -= step.horizontal;
         return step;
     }
-    void clear() { pendingV = pendingH = 0; remainderV = remainderH = 0; }
+    // Release whatever pending distance fits in the refilled sliding budget.
+    // Smooth 60/120 Hz streams under the encoder cap bypass the timer thread
+    // even with Wi-Fi arrival jitter (< 16 ms between packets).
+    ScrollStep takeAvailable(int maxStep, std::int64_t nowUs) {
+        maxStep = std::max(1, maxStep);
+        refillBudget(maxStep, nowUs);
+        const int available = std::min(maxStep, static_cast<int>(budget));
+        if (available <= 0) return {};
+        const ScrollStep step = take(available);
+        const int used = std::max(std::abs(step.vertical), std::abs(step.horizontal));
+        budget = std::max(0.0, budget - static_cast<double>(used));
+        return step;
+    }
+    // Microseconds until the budget refills enough for the next full paced step.
+    // Returns 0 when nothing is pending or the next full step is already ready.
+    std::int64_t waitUs(int maxStep, std::int64_t nowUs) {
+        if (!pending()) return 0;
+        maxStep = std::max(1, maxStep);
+        refillBudget(maxStep, nowUs);
+        const int want = std::min(maxStep, std::max(std::abs(pendingV), std::abs(pendingH)));
+        if (budget >= static_cast<double>(want)) return 0;
+        const double deficit = static_cast<double>(want) - budget;
+        const auto us = static_cast<std::int64_t>(
+            std::ceil(deficit * (kScrollStepMs * 1000.0) / static_cast<double>(maxStep)));
+        return std::clamp<std::int64_t>(us, 1000, kScrollStepMs * 1000);
+    }
+    void clear() {
+        pendingV = pendingH = 0;
+        remainderV = remainderH = 0;
+        budget = 0.0;
+        lastBudgetUs = 0;
+        hasBudgetTime = false;
+    }
 private:
+    void refillBudget(int maxStep, std::int64_t nowUs) {
+        const double cap = static_cast<double>(maxStep);
+        if (!hasBudgetTime) {
+            budget = cap;
+            lastBudgetUs = nowUs;
+            hasBudgetTime = true;
+            return;
+        }
+        if (nowUs > lastBudgetUs) {
+            const double refill = static_cast<double>(nowUs - lastBudgetUs) * cap / (kScrollStepMs * 1000.0);
+            budget = std::min(cap, budget + refill);
+            lastBudgetUs = nowUs;
+        } else {
+            budget = std::min(budget, cap);
+        }
+    }
     static void accumulateAxis(int& pending, std::int64_t& remainder, int highRes, std::int64_t scale) {
         if (highRes == 0) return;
         const std::int64_t scaled = static_cast<std::int64_t>(highRes) * scale;
@@ -59,5 +111,8 @@ private:
     }
     int pendingV = 0, pendingH = 0;
     std::int64_t remainderV = 0, remainderH = 0;
+    double budget = 0.0;
+    std::int64_t lastBudgetUs = 0;
+    bool hasBudgetTime = false;
 };
 }

@@ -42,7 +42,7 @@ index 45fdb85..75f4ce4 100644
          return OperationStatus::success();
        }
  
-@@ -777,16 +792,61 @@ namespace lvh::detail {
+@@ -777,16 +792,58 @@ namespace lvh::detail {
          return post_mouse(button->button, event.pressed ? button->down_event : button->up_event, mouse_position, mouse_position, click_count);
        }
  
@@ -58,9 +58,9 @@ index 45fdb85..75f4ce4 100644
          }
  
 -        const auto event = CGEventCreateScrollWheelEvent(state_->source, kCGScrollEventUnitPixel, 2, vertical, horizontal);
-+        // Post the first bounded step now and pace the remainder one step per
-+        // frame, so a fast wheel never moves content beyond the encoder's
-+        // motion search in a single captured frame.
++        // Post immediately within the sliding 40 px / 16 ms budget so smooth
++        // continuous scroll streams never collide with a hard timer lockout,
++        // while large wheel bursts still pace smoothly for VideoToolbox.
 +        deskport::ScrollStep now_step;
 +        bool remainder = false;
 +        {
@@ -70,11 +70,8 @@ index 45fdb85..75f4ce4 100644
 +            return OperationStatus::success();
 +          }
 +          scroll_step_points_ = deskport::scrollStepPoints(backing_scale());
-+          const auto now = std::chrono::steady_clock::now();
-+          if (now - last_scroll_post_ >= std::chrono::milliseconds(deskport::kScrollStepMs)) {
-+            now_step = scroll_pacer_.take(scroll_step_points_);
-+            last_scroll_post_ = now;
-+          }
++          now_step = scroll_pacer_.takeAvailable(scroll_step_points_, scroll_now_us());
++          ++scroll_gen_;
 +          remainder = scroll_pacer_.pending();
 +          if (remainder && !scroll_thread_.joinable()) {
 +            scroll_thread_ = std::thread([this] { pace_scroll(); });
@@ -109,10 +106,16 @@ index 45fdb85..75f4ce4 100644
          if (!event) {
            return OperationStatus::failure(ErrorCode::backend_failure, "create macOS scroll event");
          }
-@@ -797,12 +857,41 @@ namespace lvh::detail {
+@@ -797,12 +854,49 @@ namespace lvh::detail {
          return OperationStatus::success();
        }
  
++      static std::int64_t scroll_now_us() {
++        return std::chrono::duration_cast<std::chrono::microseconds>(
++          std::chrono::steady_clock::now().time_since_epoch()
++        ).count();
++      }
++
 +      void pace_scroll() {
 +        std::unique_lock lock {scroll_mutex_};
 +        while (!scroll_stop_) {
@@ -120,12 +123,14 @@ index 45fdb85..75f4ce4 100644
 +          if (scroll_stop_) {
 +            break;
 +          }
-+          const auto due = last_scroll_post_ + std::chrono::milliseconds(deskport::kScrollStepMs);
-+          if (scroll_cv_.wait_until(lock, due, [this] { return scroll_stop_; })) {
-+            break;
++          const auto wait_us = scroll_pacer_.waitUs(scroll_step_points_, scroll_now_us());
++          if (wait_us > 0) {
++            const auto gen = scroll_gen_;
++            const auto due = std::chrono::steady_clock::now() + std::chrono::microseconds(wait_us);
++            scroll_cv_.wait_until(lock, due, [this, gen] { return scroll_stop_ || scroll_gen_ != gen; });
++            continue;
 +          }
-+          const auto step = scroll_pacer_.take(scroll_step_points_);
-+          last_scroll_post_ = std::chrono::steady_clock::now();
++          const auto step = scroll_pacer_.takeAvailable(scroll_step_points_, scroll_now_us());
 +          if (step.empty()) {
 +            continue;
 +          }
@@ -145,7 +150,7 @@ index 45fdb85..75f4ce4 100644
 +      std::condition_variable scroll_cv_;
 +      deskport::ScrollPacer scroll_pacer_;
 +      int scroll_step_points_ = deskport::kMaxScrollStepPixels;
-+      std::chrono::steady_clock::time_point last_scroll_post_ {};
++      std::uint64_t scroll_gen_ = 0;
 +      bool scroll_stop_ = false;
 +      std::thread scroll_thread_;
      };

@@ -305,6 +305,31 @@ int main() {
     pacer.addHighRes(-2, 0, 10, 5); // -50 + -100 = -150 -> -1 pt
     assert(pacer.take(40).vertical == -1 && !pacer.pending());
     pacer.clear();
+    // Sliding token-bucket budget: smooth 60/120 Hz scrolls under 20 pt / 16 ms
+    // pass immediately even with sub-16 ms Wi-Fi arrival jitter; large bursts
+    // still pace cleanly at maxStep per 16 ms.
+    pacer.add(-4, 0);
+    step = pacer.takeAvailable(20, 0);
+    assert(step.vertical == -4 && !pacer.pending() && pacer.waitUs(20, 0) == 0);
+    pacer.add(-4, 0); // Arrives at 14.0 ms (< 16 ms Wi-Fi jitter): zero lockout.
+    step = pacer.takeAvailable(20, 14000);
+    assert(step.vertical == -4 && !pacer.pending());
+    pacer.add(-3, 0); // Arrives 8.33 ms later (120 Hz): still zero lockout.
+    step = pacer.takeAvailable(20, 22330);
+    assert(step.vertical == -3 && !pacer.pending());
+    pacer.clear();
+    pacer.add(-50, 0); // Large wheel spike exceeds 20 pt budget.
+    step = pacer.takeAvailable(20, 100000);
+    assert(step.vertical == -20 && pacer.pending());
+    assert(pacer.waitUs(20, 100000) == 16000);
+    assert(pacer.waitUs(20, 108000) == 8000); // Half refilled; waits for full 20 pt step.
+    assert(pacer.waitUs(20, 116000) == 0);
+    step = pacer.takeAvailable(20, 116000);
+    assert(step.vertical == -20 && pacer.pending());
+    assert(pacer.waitUs(20, 116000) == 8000); // Only 10 pt left -> waits half window.
+    step = pacer.takeAvailable(20, 124000);
+    assert(step.vertical == -10 && !pacer.pending());
+    pacer.clear();
 
     // Daily traffic: cumulative counters per session, new sessions start at
     // zero, midnight starts a new day, levels at 70/85/100%.
