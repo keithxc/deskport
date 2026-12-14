@@ -3,17 +3,17 @@
     "deskport-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1797127068,
-        "narHash": "sha256-3efadgMzBNBwDaizfy9ntD1dDCZPfhor2c50swLI3Nw=",
+        "lastModified": 1797242292,
+        "narHash": "sha256-KZH+q372RpIsERq2gPOXYhrUpKV0XNYiVCXrnCxPQow=",
         "owner": "keithxc",
         "repo": "deskport-core",
-        "rev": "0341b0a6096f6aaccbe40e2a65eeab7004d1dce6",
+        "rev": "9cbfc2f5494868bad017e851d9b84e71ae9bd262",
         "type": "github"
       },
       "original": {
         "owner": "keithxc",
         "repo": "deskport-core",
-        "rev": "0341b0a6096f6aaccbe40e2a65eeab7004d1dce6",
+        "rev": "9cbfc2f5494868bad017e851d9b84e71ae9bd262",
         "type": "github"
       }
     },

@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-13 from desktop base `6f463523c0de8017c8737d53050cb909ce97ba87` and pinned core
-`0341b0a6096f6aaccbe40e2a65eeab7004d1dce6`. This source review covers the enriched 15-chapter desktop offline manual (including Quick Start, OS install/permission steps, multi-session background tray usage, and Terminal/TUI), plus prior data-saver/game-mode/exclusive-virtual-display/tray-mode fixes.
+Reviewed 2026-12-14 from desktop base `9b471372c7242f2a49cbba161e8e9cab5a49e978` and pinned core
+`9cbfc2f5494868bad017e851d9b84e71ae9bd262`. This source review covers the unified Lucide icon catalog (55 desktop + 3 browser SVGs verified by `sync-icons.py`), Silex-style concentric anchored option popovers, plus the prior 15-chapter desktop manual and streaming/display fixes.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix

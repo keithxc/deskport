@@ -1,3 +1,12 @@
+## Unified Lucide icon catalog — 2026-12-14
+
+Core `9cbfc2f5494868bad017e851d9b84e71ae9bd262` adds the canonical 92-icon Lucide vector catalog
+(`portable/icons.json`, ISC / Feather MIT license) with generated C (`portable/include/deskport/icons.h`)
+and Java (`portable/java/com/deskport/core/DPIcons.java`) icon definitions shared across Desktop,
+Browser, Apple, and Android clients. Desktop Git and Nix pins advance together and `scripts/sync-icons.py --check`
+verifies the 55 desktop and 3 browser SVGs against the pinned core catalog. No wire contract or workspace
+arithmetic changes.
+
 ## Enriched offline manuals and mobile first-run strings — 2026-12-13
 
 Core `0341b0a6096f6aaccbe40e2a65eeab7004d1dce6` expands the desktop offline manual to 15 chapters / 82 steps

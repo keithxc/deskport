@@ -3,7 +3,7 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7";
 
-  inputs.deskport-core = { url = "github:keithxc/deskport-core/0341b0a6096f6aaccbe40e2a65eeab7004d1dce6"; flake = false; };
+  inputs.deskport-core = { url = "github:keithxc/deskport-core/9cbfc2f5494868bad017e851d9b84e71ae9bd262"; flake = false; };
 
   outputs = { self, nixpkgs, deskport-core }:
     let
