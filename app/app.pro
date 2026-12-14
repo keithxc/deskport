@@ -714,7 +714,7 @@ unix:!macx: {
     appstream.path = $$PREFIX/$$DATADIR/metainfo/
 
     INSTALLS += target desktop icons appstream
-    shortcut_protocol_notice.files = $$PWD/backend/keyboard-shortcuts-inhibit-v1.LICENSE.txt $$PWD/backend/pointer-protocols.LICENSE.txt
+    shortcut_protocol_notice.files = $$PWD/backend/keyboard-shortcuts-inhibit-v1.LICENSE.txt $$PWD/backend/pointer-protocols.LICENSE.txt $$PWD/res/ui/LUCIDE-LICENSE.txt
     shortcut_protocol_notice.path = $$PREFIX/$$DATADIR/doc/deskport/licenses/
     INSTALLS += shortcut_protocol_notice
     APP_ICON_SIZES = 16 32 48 64 128 256 512

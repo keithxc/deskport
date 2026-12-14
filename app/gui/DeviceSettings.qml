@@ -44,7 +44,7 @@ UiPage {
         }
         UiChoiceRow {
             objectName: "deviceDisplayPolicy"
-            iconSource: "qrc:/res/ui/screen.svg"
+            iconSource: "qrc:/res/ui/virtual-screen.svg"
             title: qsTr("Virtual screen")
             note: qsTr("The previous screen layout is restored automatically when the session ends.")
             options: [
@@ -58,7 +58,7 @@ UiPage {
         UiRow {
             objectName: "deviceDisplayPolicyReset"
             visible: preferences.displayPolicy !== 1
-            iconSource: "qrc:/res/ui/screen.svg"
+            iconSource: "qrc:/res/ui/virtual-screen.svg"
             title: qsTranslate("ShortcutDialog", "Restore default")
             detail: qsTr("Main only")
             onClicked: {

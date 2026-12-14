@@ -141,7 +141,7 @@ UiPage {
         UiRow {
             objectName: "showDiagnosticsBundle"
             visible: diagnostics.bundlePath.length > 0
-            iconSource: "qrc:/res/ui/clipboard.svg"
+            iconSource: "qrc:/res/ui/folder-output.svg"
             title: qsTr("Show ZIP in folder")
             detail: diagnostics.bundlePath
             onClicked: diagnostics.showBundle()

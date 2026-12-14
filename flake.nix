@@ -82,6 +82,7 @@
           qmakeFlags = [ "CONFIG+=disable-prebuilts" ];
           preBuild = ''
             python3 tests/test-live-rate-fallback.py
+            python3 scripts/sync-icons.py --check
             python3 scripts/sync-translations.py --check
             python3 tests/test-browser-translations.py
             python3 tests/test-translations.py

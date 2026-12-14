@@ -59,7 +59,7 @@
               <label class="check"><input id="request-audio" type="checkbox" checked><span data-i18n="Play computer audio">Play computer audio</span></label>
             </div>
           </details>
-          <button id="connect" class="primary" type="submit" disabled><span data-i18n="Connect">Connect</span><span aria-hidden="true">↗</span></button>
+          <button id="connect" class="primary" type="submit" disabled><span data-i18n="Connect">Connect</span><!-- icon:connect-arrow --><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg><!-- /icon:connect-arrow --></button>
         </form>
         <p class="privacy-note"><span data-i18n="No account needed. Only enter a code from the target computer or your own authenticator app.">No account needed. Only enter a code from the target computer or your own authenticator app.</span></p>
       </div>
@@ -69,7 +69,7 @@
         <video id="desktop-video" playsinline autoplay muted disablepictureinpicture aria-label="Remote desktop video" data-i18n-aria-label="Remote desktop video"></video>
         <div id="video-placeholder" class="video-placeholder"><span class="spinner" aria-hidden="true"></span><strong><span data-i18n="Connecting to desktop…">Connecting to desktop…</span></strong><span><span data-i18n="Control is available after the first video frame">Control is available after the first video frame</span></span></div>
         <button id="resume-audio" type="button" class="audio-prompt" hidden><span data-i18n="Tap to enable audio">Tap to enable audio</span></button>
-        <button id="show-controls" type="button" class="controls-handle" hidden aria-label="Show toolbar" data-i18n-aria-label="Show toolbar">⋯</button>
+        <button id="show-controls" type="button" class="controls-handle" hidden aria-label="Show toolbar" data-i18n-aria-label="Show toolbar"><!-- icon:controls-ellipsis --><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><!-- /icon:controls-ellipsis --></button>
       </div>
       <div role="toolbar" focusgroup="toolbar wrap" class="toolbar" aria-label="Remote controls" data-i18n-aria-label="Remote controls" aria-controls="viewport">
         <label class="mode-label"><span class="sr-only"><span data-i18n="Touch mode">Touch mode</span></span><select id="touch-mode"><option value="trackpad" data-i18n="Trackpad">Trackpad</option><option value="direct" data-i18n="Direct touch">Direct touch</option></select></label>
@@ -108,7 +108,7 @@
     </section>
     <div id="notice-region" class="notice-region" role="region" aria-label="DeskPort" hidden>
       <div id="notice" class="notice-text" role="status" aria-live="polite" hidden></div>
-      <button id="notice-dismiss" type="button" class="notice-dismiss" aria-label="Close" data-i18n-aria-label="Close" popovertarget="notice-region" popovertargetaction="hide" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button id="notice-dismiss" type="button" class="notice-dismiss" aria-label="Close" data-i18n-aria-label="Close" popovertarget="notice-region" popovertargetaction="hide" hidden><!-- icon:notice-close --><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><!-- /icon:notice-close --></button>
     </div>
     <noscript>Enable JavaScript to connect to DeskPort.</noscript>
   </main>

@@ -4,6 +4,7 @@
         <file alias="licenses/deskport-catalog.txt">../shared/deskport-core/portable/LICENSE</file>
         <file alias="licenses/qrcodegen.txt">../third_party/qrcodegen/LICENSE</file>
         <file alias="licenses/keyboard-shortcuts-inhibit-v1.txt">backend/keyboard-shortcuts-inhibit-v1.LICENSE.txt</file>
+        <file alias="licenses/lucide.txt">res/ui/LUCIDE-LICENSE.txt</file>
         <file>res/os/apple.svg</file>
         <file>res/os/arch.svg</file>
         <file>res/os/computer.svg</file>
@@ -41,6 +42,7 @@
         <file>res/ui/disconnect.svg</file>
         <file>res/ui/edit.svg</file>
         <file>res/ui/fit.svg</file>
+        <file>res/ui/folder-output.svg</file>
         <file>res/ui/fullscreen.svg</file>
         <file>res/ui/group.svg</file>
         <file>res/ui/guide.svg</file>
@@ -50,13 +52,12 @@
         <file>res/ui/legacy.svg</file>
         <file>res/ui/licenses.svg</file>
         <file>res/ui/link.svg</file>
-        <file>res/ui/more.svg</file>
         <file>res/ui/move-out.svg</file>
         <file>res/ui/picture.svg</file>
         <file>res/ui/pin.svg</file>
+        <file>res/ui/play.svg</file>
         <file>res/ui/plus.svg</file>
         <file>res/ui/pointer.svg</file>
-        <file>res/ui/power.svg</file>
         <file>res/ui/privacy.svg</file>
         <file>res/ui/rate.svg</file>
         <file>res/ui/reconnect.svg</file>
@@ -66,10 +67,13 @@
         <file>res/ui/shortcuts.svg</file>
         <file>res/ui/sound.svg</file>
         <file>res/ui/stats.svg</file>
+        <file>res/ui/stop.svg</file>
+        <file>res/ui/tag.svg</file>
         <file>res/ui/theme.svg</file>
         <file>res/ui/traffic.svg</file>
         <file>res/ui/trash.svg</file>
         <file>res/ui/tuning.svg</file>
+        <file>res/ui/virtual-screen.svg</file>
         <file>res/ui/window.svg</file>
         <file>res/ui/wrench.svg</file>
 <file>gui/UiButton.qml</file>
@@ -83,19 +87,8 @@
         <file>gui/BindView.qml</file>
         <file>gui/PeerEditor.qml</file>
         <file>gui/BindingApproval.qml</file>
-        <file>res/ic_videogame_asset_white_48px.svg</file>
-        <file>res/desktop_windows-48px.svg</file>
-        <file>res/ic_add_to_queue_white_48px.svg</file>
-        <file>res/baseline-lock-24px.svg</file>
-        <file>res/play_arrow_FILL1_wght700_GRAD200_opsz48.svg</file>
-        <file>res/baseline-warning-24px.svg</file>
-        <file>res/warning_FILL1_wght300_GRAD200_opsz24.svg</file>
-        <file>res/stop_FILL1_wght700_GRAD200_opsz48.svg</file>
         <file>res/no_app_image.png</file>
         <file>res/settings.svg</file>
-        <file>res/arrow_left.svg</file>
-        <file>res/question_mark.svg</file>
-        <file>res/moonlight.svg</file>
         <file>res/deskport.svg</file>
         <file>res/edit-square.svg</file>
         <file>res/refresh.svg</file>
@@ -106,15 +99,8 @@
         <file>res/share-screen.svg</file>
         <file>res/manual.svg</file>
         <file>res/done.svg</file>
-        <file>res/add-device.svg</file>
-        <file>res/add-group.svg</file>
         <file>res/deskport-tray-black.svg</file>
         <file>res/deskport-tray-white.svg</file>
-        <file>res/update.svg</file>
-        <file>res/baseline-help_outline-24px.svg</file>
-        <file>res/baseline-error_outline-24px.svg</file>
-        <file>res/baseline-check_circle_outline-24px.svg</file>
-        <file>res/discord.svg</file>
         <file alias="i18n/languages.json">../shared/deskport-core/i18n/languages.json</file>
         <file>languages/qml_ar.ts</file>
         <file>languages/qml_bo.ts</file>

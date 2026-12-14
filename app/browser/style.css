@@ -363,6 +363,9 @@ textarea {
   border-radius: 999px;
   border-color: #3a4a6088;
   background: #10151e99;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 14px;
   line-height: 1;
   opacity: .45;

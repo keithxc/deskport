@@ -139,7 +139,7 @@ NavigableDialog {
                 }
                 UiRow {
                     objectName: "panel-setAlias-" + panel.hostId
-                    iconSource: "qrc:/res/ui/edit.svg"; title: qsTr("Set alias")
+                    iconSource: "qrc:/res/ui/tag.svg"; title: qsTr("Set alias")
                     value: panel.alias
                     onClicked: panel.run(function() { panel.aliasRequested() })
                 }

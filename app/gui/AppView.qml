@@ -1,5 +1,6 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
+import QtQuick.Controls.impl 2.12
 import QtQuick.Controls.Material 2.2
 
 import AppModel 1.0
@@ -129,12 +130,13 @@ CenteredGridView {
                     implicitWidth: 85
                     implicitHeight: 85
 
-                    Image {
-                        source: "qrc:/res/play_arrow_FILL1_wght700_GRAD200_opsz48.svg"
+                    IconImage {
+                        source: "qrc:/res/ui/play.svg"
+                        color: "#ffffff"
                         anchors.centerIn: parent
                         sourceSize {
-                            width: 75
-                            height: 75
+                            width: 48
+                            height: 48
                         }
                     }
 
@@ -157,12 +159,13 @@ CenteredGridView {
                     implicitWidth: 85
                     implicitHeight: 85
 
-                    Image {
-                        source: "qrc:/res/stop_FILL1_wght700_GRAD200_opsz48.svg"
+                    IconImage {
+                        source: "qrc:/res/ui/stop.svg"
+                        color: "#ffffff"
                         anchors.centerIn: parent
                         sourceSize {
-                            width: 75
-                            height: 75
+                            width: 44
+                            height: 44
                         }
                     }
 
