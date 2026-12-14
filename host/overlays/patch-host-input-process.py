@@ -126,7 +126,11 @@ if macos_backend.exists():
         const bool resync = !cursor_location_ || now - last_motion_time_ > std::chrono::milliseconds(80);
         const auto current = resync ? current_location() : *cursor_location_;
         const auto display_bounds = CGDisplayBounds(state_->display);
-        const auto raw_location = CGPoint {current.x + delta_x, current.y + delta_y};
+        const bool cross_display = resync && !CGRectContainsPoint(display_bounds, current);
+        const auto origin = cross_display
+            ? CGPoint {CGRectGetMidX(display_bounds), CGRectGetMidY(display_bounds)}
+            : current;
+        const auto raw_location = CGPoint {origin.x + delta_x, origin.y + delta_y};
         const auto clamped = CGPoint {
           std::clamp(raw_location.x, display_bounds.origin.x, display_bounds.origin.x + display_bounds.size.width - 1),
           std::clamp(raw_location.y, display_bounds.origin.y, display_bounds.origin.y + display_bounds.size.height - 1)
@@ -134,8 +138,7 @@ if macos_backend.exists():
         cursor_location_ = clamped;
         last_motion_time_ = now;
         const auto motion = macos_mouse_motion(mouse_down_);
-        const bool cross_display = resync && !CGRectContainsPoint(display_bounds, current);
-        return post_mouse(motion.button, motion.event_type, raw_location, current,
+        return post_mouse(motion.button, motion.event_type, raw_location, origin,
                           motion.event_type != kCGEventMouseMoved ? drag_click_count_ : 0, cross_display);
       }
 
