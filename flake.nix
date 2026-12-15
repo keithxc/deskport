@@ -28,7 +28,7 @@
           };
         in pkgs.lib.makeOverridable ({ sessionHost ? defaultSessionHost }: pkgs.stdenv.mkDerivation {
           pname = "deskport";
-          version = "2.9.5";
+          version = "2.9.6";
           src = pkgs.lib.cleanSourceWith {
             src = pkgs.lib.cleanSource self;
             # Documentation, CI edits and the vendored macOS prebuilts do not
