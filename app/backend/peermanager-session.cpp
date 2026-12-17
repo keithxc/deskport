@@ -91,6 +91,7 @@ void PeerManager::sessionRequestVerified(Link* link, const QJsonObject& message)
         link->sessionAdmitted = true;
         link->displayControl = previous->displayControl;
         link->displayPolicy = previous->displayPolicy;
+        link->autoMaximize = previous->autoMaximize;
         link->clientWindow = previous->clientWindow; link->clientFullScreen = previous->clientFullScreen;
         link->caretUpdates = previous->caretUpdates;
         link->caretWasValid = previous->caretWasValid;

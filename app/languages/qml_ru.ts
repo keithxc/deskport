@@ -2369,6 +2369,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>Чтобы переместить окно или изменить его размер, выключите этот параметр.</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>Автоматически разворачивать удалённые окна</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>Автоматически разворачивает открытые и новые окна на компьютерах macOS и Windows. Не влияет на рабочие столы Linux.</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

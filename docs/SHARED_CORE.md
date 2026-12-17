@@ -1,3 +1,9 @@
+## Optional remote window auto-maximization — 2026-12-17
+
+Core `3b4661d5e402e1d77196ffe96bb03a1e74019cfa` adds the optional `autoMaximize` display capability
+(`DP_AUTO_MAXIMIZE_VERSION = 1`) and 22-locale UI strings for client-driven remote window
+auto-maximization on macOS and Windows hosts (Linux hosts omit the capability and remain a no-op).
+
 ## Unified Lucide icon catalog — 2026-12-14
 
 Core `9cbfc2f5494868bad017e851d9b84e71ae9bd262` adds the canonical 92-icon Lucide vector catalog

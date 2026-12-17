@@ -16,13 +16,17 @@ SOURCES += $$PWD/backend-timers.cpp \
     $$PWD/../app/backend/hostmanager.cpp $$PWD/../app/backend/hostmanager-startup.cpp \
     $$PWD/../app/backend/hostmanager-trust.cpp $$PWD/../app/backend/hostmanager-display.cpp \
     $$PWD/../app/backend/hostmanager-tray.cpp $$PWD/../app/backend/hostmanager-control.cpp \
-    $$PWD/../app/backend/linuxtouchmapper.cpp \
+    $$PWD/../app/backend/hostwindowmaximizer.cpp $$PWD/../app/backend/linuxtouchmapper.cpp \
     $$PWD/../app/backend/diagnostics.cpp $$PWD/../app/backend/nvaddress.cpp \
     $$PWD/../third_party/qrcodegen/qrcodegen.cpp
 HEADERS += $$PWD/../app/backend/browsergateway.h $$PWD/../app/backend/browserhost.h \
-    $$PWD/../app/backend/peermanager.h $$PWD/../app/backend/hostmanager.h $$PWD/../app/backend/linuxtouchmapper.h $$PWD/../app/backend/diagnostics.h
+    $$PWD/../app/backend/peermanager.h $$PWD/../app/backend/hostmanager.h $$PWD/../app/backend/hostwindowmaximizer.h $$PWD/../app/backend/linuxtouchmapper.h $$PWD/../app/backend/diagnostics.h
 macx {
     OBJECTIVE_SOURCES += $$PWD/../app/backend/macpermissions.mm $$PWD/../app/backend/macdock.mm \
-        $$PWD/../app/backend/macclipboard.mm $$PWD/../app/backend/macunattended.mm
+        $$PWD/../app/backend/macclipboard.mm $$PWD/../app/backend/macunattended.mm \
+        $$PWD/../app/backend/hostwindowmaximizer_mac.mm
     LIBS += -framework CoreGraphics -framework AVFoundation -framework ApplicationServices -framework AppKit -framework ServiceManagement
+}
+win32 {
+    SOURCES += $$PWD/../app/backend/hostwindowmaximizer_win.cpp
 }

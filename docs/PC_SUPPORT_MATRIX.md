@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-14 from desktop base `9b471372c7242f2a49cbba161e8e9cab5a49e978` and pinned core
-`9cbfc2f5494868bad017e851d9b84e71ae9bd262`. This source review covers the unified Lucide icon catalog (55 desktop + 3 browser SVGs verified by `sync-icons.py`), Silex-style concentric anchored option popovers, plus the prior 15-chapter desktop manual and streaming/display fixes.
+Reviewed 2026-12-17 from desktop base `6eb9a586ec8efe169444f1feefc4a433420a0b2e` and pinned core
+`3b4661d5e402e1d77196ffe96bb03a1e74019cfa`. This source review adds optional client-driven remote window auto-maximization (`autoMaximize` v1 on macOS and Windows hosts; Linux hosts omit the capability), on top of the 2.9.6 Lucide icon catalog, Silex-style concentric anchored popovers, ScrollPacer token bucket, and 15-chapter desktop manual.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix

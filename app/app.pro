@@ -65,14 +65,14 @@ HEADERS += backend/serviceconfig.h backend/clipboardchannel.h backend/clipboardp
 QT += core quick network quickcontrols2 svg widgets
 SOURCES += backend/hostmanager.cpp backend/hostmanager-startup.cpp backend/hostmanager-trust.cpp backend/hostmanager-display.cpp \
     backend/hostmanager-tray.cpp backend/hostmanager-control.cpp \
-    backend/linuxtouchmapper.cpp backend/peermanager.cpp backend/peermanager-protocol.cpp backend/peermanager-session.cpp backend/peermanager-devices.cpp backend/seamlesshostmanager.cpp
-HEADERS += backend/hostcaretmonitor.h backend/hostmanager.h backend/hostports.h backend/linuxtouchmapper.h backend/peermanager.h backend/peermanager-link.h backend/peerstore.h
+    backend/hostwindowmaximizer.cpp backend/linuxtouchmapper.cpp backend/peermanager.cpp backend/peermanager-protocol.cpp backend/peermanager-session.cpp backend/peermanager-devices.cpp backend/seamlesshostmanager.cpp
+HEADERS += backend/hostcaretmonitor.h backend/hostmanager.h backend/hostports.h backend/hostwindowmaximizer.h backend/linuxtouchmapper.h backend/peermanager.h backend/peermanager-link.h backend/peerstore.h
 HEADERS += backend/seamlesshostmanager.h backend/sessionmode.h
 SOURCES += backend/sleepmonitor.cpp
 HEADERS += backend/sleepmonitor.h
 linux: QT += dbus
 win32 {
-    SOURCES += backend/sleepmonitor_win.cpp
+    SOURCES += backend/sleepmonitor_win.cpp backend/hostwindowmaximizer_win.cpp
     LIBS += -lwtsapi32
 }
 macx: OBJECTIVE_SOURCES += backend/sleepmonitor_mac.mm
@@ -794,7 +794,7 @@ INCLUDEPATH += $$OUT_PWD
 HEADERS += $$OUT_PWD/version.h
 
 macx {
-    OBJECTIVE_SOURCES += backend/macpermissions.mm backend/macdock.mm backend/macclipboard.mm backend/macunattended.mm backend/mactitlebar.mm
+    OBJECTIVE_SOURCES += backend/macpermissions.mm backend/macdock.mm backend/macclipboard.mm backend/macunattended.mm backend/mactitlebar.mm backend/hostwindowmaximizer_mac.mm
     HEADERS += backend/macdock.h backend/macclipboard.h backend/macunattended.h backend/mactitlebar.h
     LIBS += -framework AVFoundation -framework ApplicationServices -framework AppKit -framework ServiceManagement
 }

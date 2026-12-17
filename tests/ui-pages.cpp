@@ -84,7 +84,7 @@ TestPreferences {
  property int displayPolicy: 0
  property double desktopAdjustment: 1.0
  property string deviceId: ""; property bool remoteAudio: true; property bool remoteInput: true
- property int uiAccent: 1; property bool showTraffic: true; property bool hideStreamTitleBar: false; property int uiTheme: 0; property bool compactDevices: true; property int uiDisplayMode: 0
+ property int uiAccent: 1; property bool showTraffic: true; property bool hideStreamTitleBar: false; property bool autoMaximizeRemoteWindows: false; property int uiTheme: 0; property bool compactDevices: true; property int uiDisplayMode: 0
  property bool globalShortcutEnabled: true
  property int language: 1; property int retranslations: 0
  function retranslate() { retranslations++; return true }

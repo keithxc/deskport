@@ -2412,6 +2412,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>如需移动窗口或调整大小，请关闭此选项。</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>自动最大化远程窗口</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>在 macOS 和 Windows 电脑上自动最大化已打开和新打开的窗口。不影响 Linux 桌面。</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

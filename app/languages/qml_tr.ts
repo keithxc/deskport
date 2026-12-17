@@ -2369,6 +2369,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>Pencereyi taşımak veya yeniden boyutlandırmak için bu seçeneği kapatın.</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>Uzak pencereleri otomatik olarak büyüt</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>macOS ve Windows bilgisayarlarda açık ve yeni pencereleri otomatik olarak büyütür. Linux masaüstlerini etkilemez.</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

@@ -33,13 +33,16 @@ CONFIG += console c++17 testcase link_pkgconfig
 CONFIG -= app_bundle
 PKGCONFIG += openssl
 TARGET = browser-host-tests
-SOURCES += "{root}/tests/browser-host.cpp" "{root}/app/backend/browserhost.cpp" "{root}/app/backend/browsergateway.cpp" "{root}/app/backend/browsergateway-crypto.cpp" "{root}/app/backend/browsergateway-http.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/hostmanager-tray.cpp" "{root}/app/backend/hostmanager-control.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp"
-HEADERS += "{root}/app/backend/browserhost.h" "{root}/app/backend/browsergateway.h" "{root}/app/backend/browsergateway-internal.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/linuxtouchmapper.h" "{root}/app/backend/diagnostics.h"
+SOURCES += "{root}/tests/browser-host.cpp" "{root}/app/backend/browserhost.cpp" "{root}/app/backend/browsergateway.cpp" "{root}/app/backend/browsergateway-crypto.cpp" "{root}/app/backend/browsergateway-http.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/hostmanager-tray.cpp" "{root}/app/backend/hostmanager-control.cpp" "{root}/app/backend/hostwindowmaximizer.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" "{root}/third_party/qrcodegen/qrcodegen.cpp"
+HEADERS += "{root}/app/backend/browserhost.h" "{root}/app/backend/browsergateway.h" "{root}/app/backend/browsergateway-internal.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/hostwindowmaximizer.h" "{root}/app/backend/linuxtouchmapper.h" "{root}/app/backend/diagnostics.h"
 INCLUDEPATH += "{root}/app/backend" "{root}/app" "{root}/moonlight-common-c/moonlight-common-c/src"
 RESOURCES += "{resources}"
 macx {{
-    OBJECTIVE_SOURCES += "{root}/app/backend/macpermissions.mm" "{root}/app/backend/macdock.mm" "{root}/app/backend/macclipboard.mm" "{root}/app/backend/macunattended.mm"
+    OBJECTIVE_SOURCES += "{root}/app/backend/macpermissions.mm" "{root}/app/backend/macdock.mm" "{root}/app/backend/macclipboard.mm" "{root}/app/backend/macunattended.mm" "{root}/app/backend/hostwindowmaximizer_mac.mm"
     LIBS += -framework CoreGraphics -framework AVFoundation -framework ApplicationServices -framework AppKit -framework ServiceManagement
+}}
+win32 {{
+    SOURCES += "{root}/app/backend/hostwindowmaximizer_win.cpp"
 }}
 ''')
 environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_DISABLE_DISK_CACHE="1",

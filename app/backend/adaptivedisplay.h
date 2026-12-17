@@ -17,7 +17,7 @@ class AdaptiveDisplay : private QThread {
 public:
     AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
                     QByteArray certificate, QByteArray key, int policy = DP_CATALOG_POLICY_DEFAULT,
-                    QString resumeToken = {}, bool policyExplicit = false);
+                    QString resumeToken = {}, bool policyExplicit = false, bool autoMaximize = false);
     ~AdaptiveDisplay();
     bool resize(const QSize& pixels, int scale, const std::function<void()>& progress = {},
                 const std::function<bool()>& confirmTakeover = {});
@@ -29,6 +29,8 @@ public:
     bool takeLeaveFullscreen();
     // Reported with each resize so the host only offers "leave full screen" when it applies.
     void setFullScreen(bool fullScreen);
+    // Reported with each resize when the host advertises autoMaximize=1.
+    void setAutoMaximize(bool enabled);
     bool retryable();
     QString resumeToken();
     QString warning();
@@ -61,6 +63,7 @@ private:
     int m_Scale = 1;
     int m_Policy = DP_CATALOG_POLICY_DEFAULT;
     bool m_PolicyExplicit = false;
+    bool m_AutoMaximize = false;
     bool m_TakenOver = false;
     bool m_LeaveFullscreen = false, m_FullScreen = false;
     bool m_Retryable = true, m_Release = true, m_Lifecycle = false;

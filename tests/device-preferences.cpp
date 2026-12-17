@@ -81,6 +81,28 @@ private slots:
         QVERIFY(global->globalShortcutEnabled);
         QVERIFY(device->globalShortcutEnabled);
     }
+    void autoMaximizeRemoteWindowsDefaultsOffAndStaysGlobal() {
+        auto global = StreamingPreferences::get();
+        QVERIFY(!global->autoMaximizeRemoteWindows);
+        QSignalSpy changed(global, &StreamingPreferences::autoMaximizeRemoteWindowsChanged);
+        QVERIFY(global->setProperty("autoMaximizeRemoteWindows", true));
+        QCOMPARE(changed.count(), 1);
+        global->save();
+        global->reload();
+        QVERIFY(global->autoMaximizeRemoteWindows);
+        QObject owner;
+        auto device = global->snapshot("automax-device", &owner);
+        QVERIFY(device->autoMaximizeRemoteWindows);
+        device->autoMaximizeRemoteWindows = false;
+        device->save();
+        global->reload();
+        QVERIFY(global->autoMaximizeRemoteWindows);
+        QVERIFY(global->setProperty("autoMaximizeRemoteWindows", false));
+        global->save();
+        global->reload(); device->reload();
+        QVERIFY(!global->autoMaximizeRemoteWindows);
+        QVERIFY(!device->autoMaximizeRemoteWindows);
+    }
     void customShortcutIsValidatedPersistedAndLocalOnly() {
         auto global = StreamingPreferences::get();
         QCOMPARE(global->globalShortcutSequence, QStringLiteral("Meta+'"));

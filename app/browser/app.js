@@ -7,7 +7,7 @@
   const errorMessage = error => error.uiMessage || { literal: error.message };
   const $ = id => document.getElementById(id);
   const ui = Object.fromEntries([
-    'login-panel', 'login-form', 'access-code', 'connect', 'quality', 'request-audio',
+    'login-panel', 'login-form', 'access-code', 'connect', 'quality', 'request-audio', 'auto-maximize',
     'host-name', 'connection-status', 'disconnect', 'session-panel', 'viewport',
     'desktop-video', 'video-placeholder', 'resume-audio', 'touch-mode', 'left-click',
     'right-click', 'keyboard-toggle', 'clipboard-toggle', 'clipboard-panel', 'clipboard-text',
@@ -194,6 +194,15 @@
   if (savedAudio === '0' || savedAudio === '1') ui['request-audio'].checked = savedAudio === '1';
   const savedDisplayMode = localStorageGet('deskport.displayMode');
   ui['display-mode'].value = savedDisplayMode === '2' ? '2' : '1';
+  const savedAutoMax = localStorageGet('deskport.autoMaximize');
+  const isMobileBrowser = /iPhone|iPad|Android/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ui['auto-maximize']) {
+    ui['auto-maximize'].checked = savedAutoMax === '0' || savedAutoMax === '1' ? savedAutoMax === '1' : isMobileBrowser;
+    ui['auto-maximize'].addEventListener('change', () => {
+      localStorageSet('deskport.autoMaximize', ui['auto-maximize'].checked ? '1' : '0');
+    });
+  }
   ui['display-mode'].addEventListener('change', () => localStorageSet('deskport.displayMode', ui['display-mode'].value));
   ctx.closeAuxPanels();
   ctx.setPhase('idle');

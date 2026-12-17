@@ -2369,6 +2369,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>Để di chuyển hoặc đổi kích thước cửa sổ, hãy tắt tùy chọn này.</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>Tự động phóng to cửa sổ từ xa</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>Tự động phóng to các cửa sổ đang mở và cửa sổ mới trên máy tính macOS và Windows. Không ảnh hưởng đến màn hình Linux.</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

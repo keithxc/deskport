@@ -180,7 +180,8 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window) {
             auto identity = IdentityManager::get();
             m_AdaptiveDisplay = std::make_shared<AdaptiveDisplay>(m_Computer->activeAddress.address(), quint16(port),
                 certificate, identity->getCertificate(), identity->getPrivateKey(),
-                m_Preferences->displayPolicy, m_ResumeToken, m_Preferences->displayPolicyExplicit);
+                m_Preferences->displayPolicy, m_ResumeToken, m_Preferences->displayPolicyExplicit,
+                m_Preferences->autoMaximizeRemoteWindows);
             break;
         }
     }
@@ -229,6 +230,7 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window) {
     m_AdaptiveNextSize = {};
     deskportResizeStage("mode-request", target.width(), target.height());
     m_AdaptiveDisplay->setFullScreen(m_IsFullScreen);
+    m_AdaptiveDisplay->setAutoMaximize(m_Preferences->autoMaximizeRemoteWindows);
     if (m_AdaptiveDisplay->resize(target, m_AdaptiveScale, [this] {
             if (m_RecoveryCancelled || (m_RecoveryDeadline && QDateTime::currentMSecsSinceEpoch() >= m_RecoveryDeadline))
                 m_AdaptiveDisplay->cancel(m_SystemSleep.load());

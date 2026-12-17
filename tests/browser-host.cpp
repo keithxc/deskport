@@ -15,10 +15,11 @@ public:
     bool running() const override { return online; }
     bool canPair() const override { return online && sharing; }
     bool adaptiveDisplayAvailable() const override { return adaptive; }
-    bool resizeDisplay(int width, int height, int scale, int sequence, int policy) override {
-        events.append("resize"); lastSequence = sequence; lastSize = QSize(width, height); lastScale = scale; lastPolicy = policy;
+    bool resizeDisplay(int width, int height, int scale, int sequence, int policy = 0, bool autoMaximize = false) override {
+        events.append("resize"); lastSequence = sequence; lastSize = QSize(width, height); lastScale = scale; lastPolicy = policy; lastAutoMaximize = autoMaximize;
         return acceptResize;
     }
+    void setSessionAutoMaximize(bool enabled) override { lastAutoMaximize = enabled; }
     void settleSessionDisplay(QObject* context, std::function<void(bool)> completion) override {
         events.append("restore"); restoreContext = context; restoreDone = std::move(completion);
     }
@@ -53,6 +54,7 @@ public:
     QStringList events;
     QVector<Operation> operations;
     int lastSequence = 0, lastScale = 0, lastPolicy = -1;
+    bool lastAutoMaximize = false;
     QSize lastSize;
     QPointer<QObject> restoreContext;
     std::function<void(bool)> restoreDone;
@@ -398,6 +400,31 @@ private slots:
         QVERIFY(browser.copyText("https://127.0.0.1:48992/"));
         QCOMPARE(stored, QString("https://127.0.0.1:48992/"));
         QVERIFY(browser.qrForUrl("https://evil.invalid/").isEmpty());
+        send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
+    }
+    void autoMaximizeAdvertisedAndForwarded() {
+        QTemporaryDir directory; FakeBrowserHost host(directory.path()); BrowserHost browser(&host, nullptr, directory.filePath("browser")); QJsonObject started, result;
+        const bool expectedCap = host.autoMaximizeAvailable();
+        QCOMPARE(browser.state().value("capabilities").toObject().value("autoMaximize").toBool(), expectedCap);
+        QJsonObject invalidStart = startBody();
+        invalidStart["autoMaximize"] = "yes";
+        send(browser, invalidStart, result);
+        QCOMPARE(result.value("code").toString(), QString("invalid-session"));
+        QVERIFY(!browser.busy());
+        QJsonObject startReq = startBody();
+        startReq["autoMaximize"] = true;
+        send(browser, startReq, started);
+        QVERIFY(host.complete("reserve"));
+        QCOMPARE(host.lastAutoMaximize, expectedCap);
+        host.resized();
+        QVERIFY(host.complete("start"));
+        QVERIFY(started.value("status").toBool());
+        // Same-size resize toggles autoMaximize live without needing a display mode change.
+        send(browser, {{"action", "resize"}, {"id", id},
+            {"viewport", QJsonObject{{"width", 1280}, {"height", 720}, {"ratio", 1}}},
+            {"zoom", 1}, {"autoMaximize", false}}, result);
+        QVERIFY(result.value("status").toBool());
+        QCOMPARE(host.lastAutoMaximize, false);
         send(browser, {{"action", "stop"}, {"id", id}}, result); finishEnd(host);
     }
 };

@@ -161,6 +161,8 @@ public:
     Q_PROPERTY(bool showTraffic MEMBER showTraffic NOTIFY showTrafficChanged)
     // Hide the window title bar while the remote picture is shown; off by default.
     Q_PROPERTY(bool hideStreamTitleBar MEMBER hideStreamTitleBar NOTIFY hideStreamTitleBarChanged)
+    // Automatically maximize open and new windows on supporting hosts; off by default on desktop.
+    Q_PROPERTY(bool autoMaximizeRemoteWindows MEMBER autoMaximizeRemoteWindows NOTIFY autoMaximizeRemoteWindowsChanged)
     Q_PROPERTY(bool globalShortcutEnabled MEMBER globalShortcutEnabled NOTIFY globalShortcutEnabledChanged)
     Q_PROPERTY(QString globalShortcutSequence MEMBER globalShortcutSequence NOTIFY globalShortcutSequenceChanged)
     Q_INVOKABLE QString shortcutFromKey(int key, int modifiers) const;
@@ -228,6 +230,7 @@ public:
     int uiAccent;
     bool showTraffic;
     bool hideStreamTitleBar;
+    bool autoMaximizeRemoteWindows;
     bool globalShortcutEnabled;
     QString globalShortcutSequence;
     bool dataSaver;
@@ -283,6 +286,7 @@ signals:
     void uiAccentChanged();
     void showTrafficChanged();
     void hideStreamTitleBarChanged();
+    void autoMaximizeRemoteWindowsChanged();
     void globalShortcutEnabledChanged();
     void globalShortcutSequenceChanged();
     void dataSaverChanged();

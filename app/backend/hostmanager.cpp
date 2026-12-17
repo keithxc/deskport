@@ -11,6 +11,7 @@
 #endif
 #include "hostmanager.h"
 #include "hostcaretmonitor.h"
+#include "hostwindowmaximizer.h"
 #include "linuxtouchmapper.h"
 #ifdef Q_OS_MACOS
 #include <CoreGraphics/CoreGraphics.h>
@@ -65,6 +66,11 @@ HostManager::HostManager(QObject *parent, const QString &directory, bool interac
     connect(&m_Display,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this]{m_CaretMonitor->stop();});
 #endif
     m_Isolated = !directory.isEmpty();
+    m_WindowMaximizer = new HostWindowMaximizer(m_Isolated, this);
+    connect(&m_Display, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this, [this] {
+        m_DisplayAutoMaximize = false;
+        if (m_WindowMaximizer) m_WindowMaximizer->stop(false);
+    });
 #ifdef Q_OS_LINUX
     m_LinuxTouchMapper = new LinuxTouchMapper(m_Isolated, this);
 #endif
@@ -145,7 +151,8 @@ HostManager::HostManager(QObject *parent, const QString &directory, bool interac
         // Both native helpers can retain failed local recovery while validating
         // an independent workspace for the next authenticated controller.
         if (!resizeDisplay(pending["width"].toInt(), pending["height"].toInt(),
-                pending["scale"].toInt(), pending["seq"].toInt(), pending["policy"].toInt())) {
+                pending["scale"].toInt(), pending["seq"].toInt(), pending["policy"].toInt(),
+                pending["autoMaximize"].toBool())) {
             emit displayResized(pending["seq"].toInt(), m_DisplayWidth, m_DisplayHeight,
                                 error.isEmpty() ? QStringLiteral("Display restoration did not complete") : error);
         }
@@ -522,6 +529,14 @@ void HostManager::beginStop(const QString &status) {
     unparkDisplay(false);
     setLinuxIdleInhibit(false);
     if(m_CaretMonitor) m_CaretMonitor->stop();
+    m_DisplayAutoMaximize = false;
+    if (m_WindowMaximizer) m_WindowMaximizer->stop(!m_ShuttingDown);
+#ifdef Q_OS_MACOS
+    m_MacCaptureDisplayId = 0;
+#endif
+#ifdef Q_OS_WIN
+    m_WindowsCaptureOutput.clear();
+#endif
 #ifdef Q_OS_LINUX
     if (m_LinuxTouchMapper) m_LinuxTouchMapper->clear();
 #endif

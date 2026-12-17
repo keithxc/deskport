@@ -144,7 +144,11 @@
       if (state.resizing) { scheduleResize(300); return; }
       const currentGeneration = state.generation;
       state.sentSize = key;
-      state.resizing = api('/api/session/resize', options, { timeout: 15000 });
+      const resizeBody = {
+        ...options,
+        ...(state.capabilities.autoMaximize && ui['auto-maximize'] ? { autoMaximize: ui['auto-maximize'].checked } : {})
+      };
+      state.resizing = api('/api/session/resize', resizeBody, { timeout: 15000 });
       try {
         const result = await state.resizing;
         if (currentGeneration === state.generation && result.superseded) scheduleResize(0);
@@ -203,7 +207,11 @@
         width: Math.floor(width / 4) * 4, height: Math.floor(height / 4) * 4,
         fps: 60, bitrateKbps: qualityBitrate(quality),
         audio: state.wantAudio, input: true, videoCapabilities,
-        ...(state.capabilities.resize ? { ...layoutOptions(), displayPolicy: state.capabilities.extendDisplay ? Number(ui['display-mode'].value) : 0 } : {})
+        ...(state.capabilities.resize ? {
+          ...layoutOptions(),
+          displayPolicy: state.capabilities.extendDisplay ? Number(ui['display-mode'].value) : 0,
+          ...(state.capabilities.autoMaximize && ui['auto-maximize'] ? { autoMaximize: ui['auto-maximize'].checked } : {})
+        } : {})
       };
     }
 

@@ -2369,6 +2369,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>หากต้องการย้ายหรือปรับขนาดหน้าต่าง ให้ปิดตัวเลือกนี้</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>ขยายหน้าต่างระยะไกลอัตโนมัติ</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>ขยายหน้าต่างที่เปิดอยู่และหน้าต่างใหม่โดยอัตโนมัติบนคอมพิวเตอร์ macOS และ Windows ไม่มีผลกับเดสก์ท็อป Linux</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

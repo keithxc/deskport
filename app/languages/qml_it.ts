@@ -2369,6 +2369,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>Per spostare o ridimensionare la finestra, disattiva questa opzione.</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>Ingrandisci automaticamente le finestre remote</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>Ingrandisce automaticamente le finestre aperte e nuove sui computer macOS e Windows. Non influisce sui desktop Linux.</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

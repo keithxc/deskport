@@ -69,6 +69,7 @@ struct PeerManager::Link : QObject {
     QString expectedFingerprint;
     QJsonObject expectedPeer;
     int displayPolicy = -1;
+    bool autoMaximize = false;
     bool clipboardControl = false;
     ClipboardProcess* clipboardHelper = nullptr;
     QString clipboardText, clipboardEncoded;

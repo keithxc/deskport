@@ -2369,6 +2369,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>विंडो खिसकाने या उसका आकार बदलने के लिए यह विकल्प बंद करें।</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>रिमोट विंडो को अपने आप बड़ा करें</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>macOS और Windows कंप्यूटर पर खुली और नई विंडो को अपने आप बड़ा करता है। Linux डेस्कटॉप पर इसका प्रभाव नहीं पड़ता।</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

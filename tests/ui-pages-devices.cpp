@@ -169,6 +169,13 @@ void UiPages::pagesLoadWithoutChangingAccessOrSettings() {
                 QVERIFY(QMetaObject::invokeMethod(titleBar,"switched",Q_ARG(bool,true)));
                 QVERIFY(prefs->property("hideStreamTitleBar").toBool());
                 QTRY_VERIFY(titleBar->property("on").toBool());
+                auto autoMax=page->findChild<QObject*>("autoMaximizeRemoteWindowsSwitch"); QVERIFY(autoMax);
+                QVERIFY(!autoMax->property("on").toBool());
+                QVERIFY(QMetaObject::invokeMethod(autoMax,"switched",Q_ARG(bool,true)));
+                QVERIFY(prefs->property("autoMaximizeRemoteWindows").toBool());
+                QTRY_VERIFY(autoMax->property("on").toBool());
+                QVERIFY(QMetaObject::invokeMethod(autoMax,"switched",Q_ARG(bool,false)));
+                QVERIFY(!prefs->property("autoMaximizeRemoteWindows").toBool());
                 QCOMPARE(prefs->property("bitrateKbps").toInt(),125000);
                 QObject* languages=page->findChild<QObject*>("languageChoice"); QVERIFY(languages);
                 QVERIFY(QMetaObject::invokeMethod(languages,"activated",Q_ARG(int,2)));

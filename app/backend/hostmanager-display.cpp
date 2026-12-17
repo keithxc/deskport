@@ -18,6 +18,7 @@
 #endif
 #include "hostmanager.h"
 #include "hostcaretmonitor.h"
+#include "hostwindowmaximizer.h"
 #include "linuxtouchmapper.h"
 #include <QDebug>
 #include <QFileInfo>
@@ -120,6 +121,32 @@ bool HostManager::liveRateAvailable() const {
 #endif
 }
 
+bool HostManager::autoMaximizeAvailable() const {
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    return adaptiveDisplayAvailable() && HostWindowMaximizer::platformSupported();
+#else
+    return false;
+#endif
+}
+
+void HostManager::applyWindowMaximizer(bool enabled) {
+    if (!m_WindowMaximizer) return;
+#ifdef Q_OS_MACOS
+    m_WindowMaximizer->configureMac(m_MacCaptureDisplayId, enabled && m_MacCaptureDisplayId != 0);
+#elif defined(Q_OS_WIN)
+    m_WindowMaximizer->configureWindows(m_WindowsCaptureOutput, enabled);
+#else
+    Q_UNUSED(enabled);
+#endif
+}
+
+void HostManager::setSessionAutoMaximize(bool enabled) {
+    m_DisplayAutoMaximize = enabled && autoMaximizeAvailable();
+    if (m_DisplayWidth > 0 && m_DisplayHeight > 0 && !m_DisplayParked && m_DisplaySequence == 0) {
+        applyWindowMaximizer(m_DisplayAutoMaximize);
+    }
+}
+
 // Windows rebuilds the whole display topology through an elevated guardian
 // that allows itself 20 seconds; three outputs can take longer than five.
 #ifdef Q_OS_WIN
@@ -142,15 +169,17 @@ QString HostManager::displayResizeRejection(int width, int height, int scale, in
     return {};
 }
 
-bool HostManager::resizeDisplay(int width, int height, int scale, int sequence, int policy) {
+bool HostManager::resizeDisplay(int width, int height, int scale, int sequence, int policy, bool autoMaximize) {
     if (!displayResizeRejection(width, height, scale, sequence, policy).isEmpty()) return false;
+    const bool effectiveAutoMaximize = sequence > 0 && autoMaximize && autoMaximizeAvailable();
     const bool wasParked = m_DisplayParked && sequence > 0;
     const int parkedPolicy = m_ParkedDisplayPolicy;
     unparkDisplay(false);
     if (m_DisplaySequence) {
         // Finish the previous session's restoration before a new client takes over.
         m_QueuedDisplayRequest = {{"width", width}, {"height", height}, {"scale", scale},
-                                  {"seq", sequence}, {"policy", policy}};
+                                  {"seq", sequence}, {"policy", policy},
+                                  {"autoMaximize", effectiveAutoMaximize}};
         return true;
     }
     if (wasParked && policy != parkedPolicy) {
@@ -158,11 +187,14 @@ bool HostManager::resizeDisplay(int width, int height, int scale, int sequence, 
         // Settle the parked session first, then apply the new policy via the queue.
         if (!resizeDisplay(sharingWidth(), sharingHeight(), 1, -1)) return false;
         m_QueuedDisplayRequest = {{"width", width}, {"height", height}, {"scale", scale},
-                                  {"seq", sequence}, {"policy", policy}};
+                                  {"seq", sequence}, {"policy", policy},
+                                  {"autoMaximize", effectiveAutoMaximize}};
         return true;
     }
     if (m_CaretMonitor) m_CaretMonitor->stop();
     setLinuxIdleInhibit(sequence > 0);
+    m_DisplayAutoMaximize = effectiveAutoMaximize;
+    if (sequence < 0 && m_WindowMaximizer) m_WindowMaximizer->pause();
     m_DisplaySequence = sequence;
     m_DisplayWireSequence = m_DisplayWireSequence == std::numeric_limits<int>::max() ? 1 : m_DisplayWireSequence + 1;
     const auto generation = ++m_DisplayGeneration;
@@ -228,6 +260,7 @@ void HostManager::parkDisplay(const QString& owner, int policy) {
     }
     if (m_CaretMonitor) m_CaretMonitor->stop();
     setLinuxIdleInhibit(false);
+    if (m_WindowMaximizer) m_WindowMaximizer->pause();
 #ifdef Q_OS_MACOS
     if (m_Display.state() == QProcess::Running)
         m_Display.write("{\"parked\":true}\n");
@@ -399,6 +432,8 @@ void HostManager::handleDisplayOutput() {
                     m_DisplayWidth = object["width"].toInt(); m_DisplayHeight = object["height"].toInt();
                     m_DisplayScale = object["scale"].toInt(1);
 #ifdef Q_OS_MACOS
+                    const quint32 targetDisplayId = quint32(object.value("virtualDisplayId").toInt(object.value("displayId").toInt()));
+                    m_MacCaptureDisplayId = sequence > 0 ? targetDisplayId : 0;
                     QSaveFile target(m_Directory + "/capture-display");
                     if (!target.open(QIODevice::WriteOnly)) object["error"] = tr("Cannot save capture display identity");
                     else {
@@ -407,6 +442,15 @@ void HostManager::handleDisplayOutput() {
                             QByteArray::number(m_DisplayWidth) + ' ' + QByteArray::number(m_DisplayHeight) + ' ' +
                             QByteArray::number(m_DisplayScale) + '\n');
                         if (!target.commit()) object["error"] = tr("Cannot save capture display identity");
+                    }
+#endif
+#ifdef Q_OS_WIN
+                    if (sequence > 0) {
+                        QFile capture(m_Directory + "/windows-capture-output");
+                        m_WindowsCaptureOutput = capture.open(QIODevice::ReadOnly)
+                            ? QString::fromUtf8(capture.read(512)).trimmed() : QString();
+                    } else {
+                        m_WindowsCaptureOutput.clear();
                     }
 #endif
 #ifdef Q_OS_LINUX
@@ -453,6 +497,14 @@ void HostManager::handleDisplayOutput() {
                     });
                 }
 #endif
+                if (!object.contains("error")) {
+                    if (sequence > 0) {
+                        applyWindowMaximizer(m_DisplayAutoMaximize);
+                    } else if (m_WindowMaximizer) {
+                        m_DisplayAutoMaximize = false;
+                        m_WindowMaximizer->stop(m_QueuedDisplayRequest.isEmpty());
+                    }
+                }
                 emit displayResized(sequence, m_DisplayWidth, m_DisplayHeight, object["error"].toString());
                 emit changed();
             }

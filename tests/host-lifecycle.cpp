@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 #include <QElapsedTimer>
 #include "hostmanager.h"
+#include "hostwindowmaximizer.h"
 #include "nvaddress.h"
 #include "localhostfilter.h"
 #include "peerstore.h"
@@ -657,6 +658,57 @@ private slots:
         QVERIFY(ok);
         host.stop(); QTRY_VERIFY_WITH_TIMEOUT(!host.running(), 5000);
 #endif
+    }
+    void windowMaximizeRulesFilterCorrectly() {
+        using Bounds = HostWindowMaximizeRules::Rect;
+        using HostWindowMaximizeRules::MacWindowCandidate;
+        using HostWindowMaximizeRules::WinWindowCandidate;
+        // Primary 1440x900 screen with 25px menu bar and 50px Dock.
+        const Bounds primaryAx = HostWindowMaximizeRules::cocoaVisibleFrameToAxRect(900.0, Bounds{0.0, 50.0, 1440.0, 825.0});
+        QCOMPARE(primaryAx.x, 0.0);
+        QCOMPARE(primaryAx.y, 25.0);
+        QCOMPARE(primaryAx.width, 1440.0);
+        QCOMPARE(primaryAx.height, 825.0);
+        // Extended 1920x1080 display to the right of primary, top-aligned in AX coords.
+        const Bounds rightAx = HostWindowMaximizeRules::cocoaVisibleFrameToAxRect(900.0, Bounds{1440.0, -180.0, 1920.0, 1055.0});
+        QCOMPARE(rightAx.x, 1440.0);
+        QCOMPARE(rightAx.y, 25.0);
+        QCOMPARE(rightAx.width, 1920.0);
+        QCOMPARE(rightAx.height, 1055.0);
+
+        const Bounds display{1440.0, 0.0, 1920.0, 1080.0};
+        QVERIFY(HostWindowMaximizeRules::windowBelongsToDisplay(Bounds{1500.0, 100.0, 800.0, 600.0}, display));
+        QVERIFY(!HostWindowMaximizeRules::windowBelongsToDisplay(Bounds{100.0, 100.0, 800.0, 600.0}, display));
+        QVERIFY(!HostWindowMaximizeRules::windowBelongsToDisplay(Bounds{1500.0, 100.0, 50.0, 50.0}, display)); // tiny helper/probe
+        QVERIFY(HostWindowMaximizeRules::alreadyFitsTarget(Bounds{1442.0, 27.0, 1916.0, 1051.0}, rightAx));
+        QVERIFY(!HostWindowMaximizeRules::alreadyFitsTarget(Bounds{1500.0, 100.0, 800.0, 600.0}, rightAx));
+
+        MacWindowCandidate mac;
+        mac.regularApp = true; mac.isWindowRole = true; mac.isStandardSubrole = true;
+        mac.positionSettable = true; mac.sizeSettable = true;
+        mac.hasZoomButton = true; mac.zoomButtonEnabled = true;
+        mac.frame = Bounds{1500.0, 100.0, 900.0, 600.0};
+        QVERIFY(HostWindowMaximizeRules::macCandidateEligible(mac, display));
+
+        auto bad = mac; bad.regularApp = false; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+        bad = mac; bad.ownProcess = true; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+        bad = mac; bad.isStandardSubrole = false; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+        bad = mac; bad.minimized = true; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+        bad = mac; bad.fullScreen = true; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+        bad = mac; bad.sizeSettable = false; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+        bad = mac; bad.zoomButtonEnabled = false; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+        bad = mac; bad.frame = Bounds{100.0, 100.0, 900.0, 600.0}; QVERIFY(!HostWindowMaximizeRules::macCandidateEligible(bad, display));
+
+        WinWindowCandidate win;
+        win.visible = true; win.rootOwnerless = true; win.hasMaximizeBox = true;
+        win.hasThickFrame = true; win.onTargetMonitor = true;
+        QVERIFY(HostWindowMaximizeRules::winCandidateEligible(win));
+        auto wbad = win; wbad.zoomed = true; QVERIFY(!HostWindowMaximizeRules::winCandidateEligible(wbad));
+        wbad = win; wbad.iconic = true; QVERIFY(!HostWindowMaximizeRules::winCandidateEligible(wbad));
+        wbad = win; wbad.isToolWindow = true; QVERIFY(!HostWindowMaximizeRules::winCandidateEligible(wbad));
+        wbad = win; wbad.cloaked = true; QVERIFY(!HostWindowMaximizeRules::winCandidateEligible(wbad));
+        wbad = win; wbad.onTargetMonitor = false; QVERIFY(!HostWindowMaximizeRules::winCandidateEligible(wbad));
+        wbad = win; wbad.hasMaximizeBox = false; QVERIFY(!HostWindowMaximizeRules::winCandidateEligible(wbad));
     }
     void localHostsAreFilteredWithoutMatchingNamesOrSubnets() {
         const QList<QHostAddress> local{QHostAddress("192.0.2.10"), QHostAddress("2001:db8::10")};

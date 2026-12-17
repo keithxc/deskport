@@ -2364,6 +2364,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>Untuk memindahkan atau mengubah ukuran jendela, matikan opsi ini.</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>Maksimalkan jendela jarak jauh secara otomatis</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>Secara otomatis memaksimalkan jendela yang terbuka dan jendela baru di komputer macOS dan Windows. Tidak memengaruhi desktop Linux.</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

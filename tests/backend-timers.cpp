@@ -18,8 +18,8 @@ public:
     bool running() const override { return online; }
     bool canPair() const override { return online; }
     bool adaptiveDisplayAvailable() const override { return adaptive; }
-    bool resizeDisplay(int width, int height, int scale, int sequence, int policy = 0) override {
-        Q_UNUSED(width); Q_UNUSED(height); Q_UNUSED(scale); Q_UNUSED(policy);
+    bool resizeDisplay(int width, int height, int scale, int sequence, int policy = 0, bool autoMaximize = false) override {
+        Q_UNUSED(width); Q_UNUSED(height); Q_UNUSED(scale); Q_UNUSED(policy); Q_UNUSED(autoMaximize);
         if (sequence < 0) ++restores;
         return true;
     }

@@ -2364,6 +2364,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>창을 이동하거나 크기를 조절하려면 이 옵션을 끄세요.</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>원격 창 자동 최대화</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>macOS 및 Windows 컴퓨터에서 열려 있는 창과 새 창을 자동으로 최대화합니다. Linux 데스크톱에는 영향을 주지 않습니다.</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>

@@ -67,6 +67,7 @@ QJsonObject PeerManager::metadata() const {
     meta["adaptiveDisplay"] = m_Host->adaptiveDisplayAvailable() ? 1 : 0;
     if (!m_Host->displayModes().isEmpty()) meta["displayModes"] = m_Host->displayModes();
     if (m_Host->displayPoliciesAvailable()) meta["displayPolicy"] = DP_DISPLAY_POLICY_VERSION;
+    if (m_Host->autoMaximizeAvailable()) meta["autoMaximize"] = DP_AUTO_MAXIMIZE_VERSION;
     meta["bindingPort"] = int(m_Server->serverPort());
     return meta;
 }
@@ -471,11 +472,16 @@ void PeerManager::receive(Link* link, const QJsonObject& message) {
         }
         const int policy = message.contains("displayPolicy") ? message["displayPolicy"].toInt(-1) : DP_DISPLAY_PRIMARY_MIRROR;
         const int seq = message["seq"].toInt();
+        if (message.contains("autoMaximize") && !message["autoMaximize"].isBool()) {
+            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=topology-invalid");
+            send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Display size is invalid or the display is busy"}}); return;
+        }
+        const bool autoMaximize = message.value("autoMaximize").toBool(false);
         if ((!m_Host->displayPoliciesAvailable() && policy != 0) || !DPDisplayPolicyValid(policy) || (link->displayPolicy >= 0 && link->displayPolicy != policy)) {
             Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=policy-unsupported");
             send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Invalid or changed session display policy"}}); return;
         }
-        if (seq <= 0 || link->displaySequence || !m_Host->resizeDisplay(message["width"].toInt(), message["height"].toInt(), message["scale"].toInt(), seq, policy)) {
+        if (seq <= 0 || link->displaySequence || !m_Host->resizeDisplay(message["width"].toInt(), message["height"].toInt(), message["scale"].toInt(), seq, policy, autoMaximize)) {
             const QString reason = seq <= 0 ? QStringLiteral("topology-invalid") : link->displaySequence ? QStringLiteral("busy") :
                 m_Host->displayResizeRejection(message["width"].toInt(), message["height"].toInt(), message["scale"].toInt(), seq, policy);
             // Keep the legacy wire reply; diagnostics retain only a fixed code,
@@ -487,6 +493,7 @@ void PeerManager::receive(Link* link, const QJsonObject& message) {
         link->clientWindow = message["clientWindow"].toInt() == DP_CLIENT_WINDOW_VERSION;
         link->clientFullScreen = !message.contains("clientFullScreen") || message["clientFullScreen"].toBool();
         link->displayPolicy = policy;
+        link->autoMaximize = autoMaximize;
         link->displayControl = true;
         const bool subscribeCaret = message["textCaret"].toBool();
         if (!subscribeCaret || !link->caretUpdates) link->caretWasValid = false;

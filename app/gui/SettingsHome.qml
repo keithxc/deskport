@@ -97,9 +97,18 @@ UiPage {
             detail: page.windowDragHint
             Accessible.description: detail
             infoAccessibleName: qsTr("About hiding the title bar")
-            switchable: true; on: preferences.hideStreamTitleBar; divider: false
+            switchable: true; on: preferences.hideStreamTitleBar
             onInfoClicked: titleBarPanel.open()
             onSwitched: function(value) { preferences.hideStreamTitleBar = value; save() }
+        }
+        UiRow {
+            objectName: "autoMaximizeRemoteWindowsSwitch"
+            iconSource: "qrc:/res/ui/fullscreen.svg"
+            title: qsTr("Auto-maximize remote windows")
+            detail: qsTr("Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.")
+            Accessible.description: detail
+            switchable: true; on: preferences.autoMaximizeRemoteWindows; divider: false
+            onSwitched: function(value) { preferences.autoMaximizeRemoteWindows = value; save() }
         }
     }
 

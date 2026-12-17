@@ -188,7 +188,9 @@ QJsonObject BrowserHost::state() const {
             {"capabilities", QJsonObject{{"resize", true}, {"liveQuality", true},
                 {"clipboard", clipboardAvailable()},
                 {"adaptiveDisplay", m_Host->adaptiveDisplayAvailable()},
-                {"extendDisplay", m_Host->displayPoliciesAvailable()}, {"zoomChoices", zoom}}}};
+                {"extendDisplay", m_Host->displayPoliciesAvailable()},
+                {"autoMaximize", m_Host->autoMaximizeAvailable()},
+                {"zoomChoices", zoom}}}};
 }
 
 void BrowserHost::request(const QJsonObject& body, QObject* context, Completion completion) {
@@ -228,17 +230,21 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
     const auto workspace = browserWorkspace(input);
     const int defaultPolicy = m_Host->displayPoliciesAvailable() ? 1 : 0;
     const int policy = input.contains("displayPolicy") ? input.value("displayPolicy").toInt(-1) : defaultPolicy;
+    if (input.contains("autoMaximize") && !input.value("autoMaximize").isBool()) {
+        done(failure("invalid-session")); return;
+    }
+    const bool autoMaximize = m_Host->autoMaximizeAvailable() && input.value("autoMaximize").toBool(false);
     if (id.size() < 16 || id.size() > 64 || workspace.pixels.isEmpty() || (policy != 0 && policy != 1 && policy != 2)) {
         done(failure("invalid-session")); return;
     }
     if (policy && !m_Host->displayPoliciesAvailable()) { done(failure("policy-unavailable")); return; }
     m_Id = id; m_TakenOver.clear(); m_Operation = true; m_Cancelled = false; m_DisplayOwned = false;
-    m_Policy = policy; m_DisplayPixels = {}; m_DisplayScale = 0; m_Resize = {}; m_Resizing = false;
+    m_Policy = policy; m_AutoMaximize = autoMaximize; m_DisplayPixels = {}; m_DisplayScale = 0; m_Resize = {}; m_Resizing = false;
     const auto epoch = ++m_Epoch;
     QJsonObject body = input;
     // Media encodes this desktop size down to its own transport limit.
     body["width"] = workspace.pixels.width(); body["height"] = workspace.pixels.height();
-    body.remove("viewport"); body.remove("zoom"); body.remove("displayPolicy");
+    body.remove("viewport"); body.remove("zoom"); body.remove("displayPolicy"); body.remove("autoMaximize");
     body["fps"] = std::clamp(body.value("fps").toInt(30), 1, 60);
     body["bitrateKbps"] = std::clamp(body.value("bitrateKbps").toInt(8000), 1000, 14000);
     emit changed();
@@ -280,7 +286,7 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
                 beginMedia(body, epoch, done);
             }
         });
-        if (!m_Host->resizeDisplay(body.value("width").toInt(), body.value("height").toInt(), workspace.scale, sequence, m_Policy)) {
+        if (!m_Host->resizeDisplay(body.value("width").toInt(), body.value("height").toInt(), workspace.scale, sequence, m_Policy, m_AutoMaximize)) {
             delete pending; m_Operation = false;
             end([done](QJsonObject) { done(failure("display-unavailable")); });
         }
@@ -294,7 +300,12 @@ void BrowserHost::begin(const QJsonObject& input, Completion done) {
 // A newer request replaces one still waiting.
 void BrowserHost::resize(const QJsonObject& body, Completion done) {
     const auto workspace = browserWorkspace(body);
-    if (workspace.pixels.isEmpty()) { done(failure("invalid-session")); return; }
+    if (workspace.pixels.isEmpty() || (body.contains("autoMaximize") && !body.value("autoMaximize").isBool())) {
+        done(failure("invalid-session")); return;
+    }
+    if (body.contains("autoMaximize")) {
+        m_AutoMaximize = m_Host->autoMaximizeAvailable() && body.value("autoMaximize").toBool(false);
+    }
     if (m_Operation) { done(failure("busy")); return; }
     if (m_Resizing) {
         if (m_Resize.done) m_Resize.done(QJsonObject{{"version", 1}, {"status", true}, {"superseded", true}});
@@ -302,6 +313,7 @@ void BrowserHost::resize(const QJsonObject& body, Completion done) {
     }
     if (m_DisplayOwned && m_Host->adaptiveDisplayAvailable() &&
         !m_DisplayPixels.isEmpty() && workspace.pixels == m_DisplayPixels && workspace.scale == m_DisplayScale) {
+        m_Host->setSessionAutoMaximize(m_AutoMaximize);
         done(QJsonObject{{"version", 1}, {"status", true},
                          {"width", workspace.pixels.width()}, {"height", workspace.pixels.height()}});
         return;
@@ -359,7 +371,7 @@ void BrowserHost::resize(const QJsonObject& body, Completion done) {
                 media();
             }
         });
-        if (!m_Host->resizeDisplay(workspace.pixels.width(), workspace.pixels.height(), workspace.scale, sequence, m_Policy)) {
+        if (!m_Host->resizeDisplay(workspace.pixels.width(), workspace.pixels.height(), workspace.scale, sequence, m_Policy, m_AutoMaximize)) {
             delete pending;
             failDisplay();
         }

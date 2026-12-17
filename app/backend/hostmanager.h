@@ -16,6 +16,7 @@
 #include <QFileSystemWatcher>
 
 class HostCaretMonitor;
+class HostWindowMaximizer;
 class LinuxTouchMapper;
 
 class HostManager : public QObject {
@@ -78,9 +79,11 @@ public:
     bool virtualDisplayActive() const { return adaptiveDisplayAvailable() && m_DisplayWidth > 0 && m_DisplayHeight > 0; }
     bool displayPoliciesAvailable() const;
     bool liveRateAvailable() const;
+    virtual bool autoMaximizeAvailable() const;
     // Empty when accepted (including queued restoration), otherwise a fixed diagnostic code.
     QString displayResizeRejection(int width, int height, int scale, int sequence, int policy = 0) const;
-    virtual bool resizeDisplay(int width, int height, int scale, int sequence, int policy = 0);
+    virtual bool resizeDisplay(int width, int height, int scale, int sequence, int policy = 0, bool autoMaximize = false);
+    virtual void setSessionAutoMaximize(bool enabled);
     bool displayParked() const { return m_DisplayParked; }
     QString parkedDisplayOwner() const { return m_ParkedDisplayOwner; }
     int parkedDisplayPolicy() const { return m_ParkedDisplayPolicy; }
@@ -195,6 +198,7 @@ private:
     QString m_Directory, m_Password, m_Status, m_StopStatus, m_DisplayWarning;
     QProcess m_Display, m_Server, m_Credentials;
     HostCaretMonitor* m_CaretMonitor = nullptr;
+    HostWindowMaximizer* m_WindowMaximizer = nullptr;
     LinuxTouchMapper* m_LinuxTouchMapper = nullptr;
     HostPortReservation m_Ports;
     std::unique_ptr<QLockFile> m_HostLock;
@@ -223,6 +227,14 @@ private:
     quint64 m_DisplayGeneration = 0;
     QJsonObject m_QueuedDisplayRequest;
     int m_DisplayScale = 1;
+    bool m_DisplayAutoMaximize = false;
+#ifdef Q_OS_MACOS
+    quint32 m_MacCaptureDisplayId = 0;
+#endif
+#ifdef Q_OS_WIN
+    QString m_WindowsCaptureOutput;
+#endif
+    void applyWindowMaximizer(bool enabled);
     void unparkDisplay(bool restore);
     static quint64 localHidEventCount();
     bool m_DisplayParked = false;

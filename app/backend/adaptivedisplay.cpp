@@ -17,8 +17,8 @@
 
 AdaptiveDisplay::AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
                                  QByteArray certificate, QByteArray key, int policy, QString resumeToken,
-                                 bool policyExplicit)
-    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_PolicyExplicit(policyExplicit), m_ResumeToken(resumeToken) {
+                                 bool policyExplicit, bool autoMaximize)
+    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_PolicyExplicit(policyExplicit), m_AutoMaximize(autoMaximize), m_ResumeToken(resumeToken) {
     m_GraphIdentity = SessionGraph::identity(QSslCertificate(certificate));
     m_GraphToken = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_GraphReserved = SessionGraph::reserve(m_GraphIdentity, {m_GraphToken, address, port, peer, certificate, key});
@@ -83,6 +83,7 @@ bool AdaptiveDisplay::takeRateFallback() {
 }
 void AdaptiveDisplay::setVideoPaused(bool paused) { QMutexLocker lock(&m_Mutex); m_VideoPaused = paused; }
 void AdaptiveDisplay::setFullScreen(bool fullScreen) { QMutexLocker lock(&m_Mutex); m_FullScreen = fullScreen; }
+void AdaptiveDisplay::setAutoMaximize(bool enabled) { QMutexLocker lock(&m_Mutex); m_AutoMaximize = enabled; }
 bool AdaptiveDisplay::takeLeaveFullscreen() { QMutexLocker lock(&m_Mutex); bool value = m_LeaveFullscreen; m_LeaveFullscreen = false; return value; }
 bool AdaptiveDisplay::failed() { QMutexLocker lock(&m_Mutex); return m_Failed; }
 bool AdaptiveDisplay::wasTakenOver(int timeoutMs) {
@@ -168,7 +169,7 @@ void AdaptiveDisplay::run() {
     bool connected = SmallTcp::connectBlocking(socket, m_Address, m_Port, 4000) && socket.peerCertificate() == m_Peer;
     if (!connected) { QMutexLocker lock(&m_Mutex); if (m_TopologyError.isEmpty()) m_TopologyError = "unavailable"; }
     if (connected) SmallTcp::accepted(socket, m_Address, m_Port);
-    bool policySupported = false, videoPauseSupported = false;
+    bool policySupported = false, autoMaximizeSupported = false, videoPauseSupported = false;
     bool videoStateUnknown = !m_ResumeToken.isEmpty();
     if (connected) {
         const auto hello = receive();
@@ -178,6 +179,7 @@ void AdaptiveDisplay::run() {
         { QMutexLocker lock(&m_Mutex); m_RateSupported = hello["meta"].toObject()["videoRate"].toInt() == DP_VIDEO_RATE_VERSION; }
         windowSupported = hello["meta"].toObject()["clientWindow"].toInt() == DP_CLIENT_WINDOW_VERSION;
         policySupported = hello["meta"].toObject()["displayPolicy"].toInt() == DP_DISPLAY_POLICY_VERSION;
+        autoMaximizeSupported = hello["meta"].toObject()["autoMaximize"].toInt() == DP_AUTO_MAXIMIZE_VERSION;
         const auto advertised=hello["meta"].toObject()["displayModes"].toArray();
         QVector<QSize> modes;
         if(advertised.size()<=96)for(const auto value:advertised) {
@@ -250,12 +252,13 @@ void AdaptiveDisplay::run() {
     QElapsedTimer resizeRetry;
     constexpr int ResizeRetryMs = 3000, ResizeRetryIntervalMs = 300;
     while (connected && !isInterruptionRequested()) {
-        QSize size; int scale; bool pending, fullScreen;
-        { QMutexLocker lock(&m_Mutex); pending = m_Pending; size = m_Size; scale = m_Scale; fullScreen = m_FullScreen; }
+        QSize size; int scale; bool pending, fullScreen, autoMaximize;
+        { QMutexLocker lock(&m_Mutex); pending = m_Pending; size = m_Size; scale = m_Scale; fullScreen = m_FullScreen; autoMaximize = m_AutoMaximize; }
         if (pending) {
             size=selectedSize(size);scale=selectedScale(scale);
             QJsonObject request{{"type", DP_MESSAGE_DISPLAY_RESIZE}, {"seq", ++sequence}, {"width", size.width()}, {"height", size.height()}, {"scale", scale}};
             if (policySupported) request["displayPolicy"] = m_Policy;
+            if (autoMaximizeSupported) request["autoMaximize"] = autoMaximize;
             if (windowSupported) { request["clientWindow"] = DP_CLIENT_WINDOW_VERSION; request["clientFullScreen"] = fullScreen; }
             send(request);
             auto reply = receive();

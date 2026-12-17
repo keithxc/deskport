@@ -238,13 +238,16 @@ CONFIG += console c++17 testcase
 CONFIG -= app_bundle
 TARGET = host-lifecycle-tests
 DESTDIR = "{macos}"
-SOURCES += "{root}/tests/{suite}.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/hostmanager-tray.cpp" "{root}/app/backend/hostmanager-control.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" {extra_sources}
-HEADERS += "{root}/app/backend/diagnostics.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/linuxtouchmapper.h" {extra_headers}
+SOURCES += "{root}/tests/{suite}.cpp" "{root}/app/backend/hostmanager.cpp" "{root}/app/backend/hostmanager-startup.cpp" "{root}/app/backend/hostmanager-trust.cpp" "{root}/app/backend/hostmanager-display.cpp" "{root}/app/backend/hostmanager-tray.cpp" "{root}/app/backend/hostmanager-control.cpp" "{root}/app/backend/hostwindowmaximizer.cpp" "{root}/app/backend/linuxtouchmapper.cpp" "{root}/app/backend/diagnostics.cpp" "{root}/app/backend/nvaddress.cpp" {extra_sources}
+HEADERS += "{root}/app/backend/diagnostics.h" "{root}/app/backend/hostmanager.h" "{root}/app/backend/hostwindowmaximizer.h" "{root}/app/backend/linuxtouchmapper.h" {extra_headers}
 INCLUDEPATH += "{root}/app/backend" "{root}/app" "{root}/app/gui" "{root}/moonlight-common-c/moonlight-common-c/src"
 RESOURCES += "{work}/test-resources.qrc"
 macx {{
-    OBJECTIVE_SOURCES += "{root}/app/backend/macpermissions.mm" "{root}/app/backend/macdock.mm" "{root}/app/backend/macclipboard.mm" "{root}/app/backend/macunattended.mm"
+    OBJECTIVE_SOURCES += "{root}/app/backend/macpermissions.mm" "{root}/app/backend/macdock.mm" "{root}/app/backend/macclipboard.mm" "{root}/app/backend/macunattended.mm" "{root}/app/backend/hostwindowmaximizer_mac.mm"
     LIBS += -framework CoreFoundation -framework CoreGraphics -framework AVFoundation -framework ApplicationServices -framework AppKit -framework ServiceManagement
+}}
+win32 {{
+    SOURCES += "{root}/app/backend/hostwindowmaximizer_win.cpp"
 }}
 ''')
     if "--clipboard" in sys.argv:

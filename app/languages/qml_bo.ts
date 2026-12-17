@@ -2364,6 +2364,14 @@
             <source>To move or resize the window, turn this option off.</source>
             <translation>སྒེའུ་ཁུང་སྤོ་བའམ་ཆེ་ཆུང་སྒྱུར་དགོས་ན། འདེམས་ཚན་འདི་ཁ་རྒྱག་གནང་།</translation>
         </message>
+        <message>
+            <source>Auto-maximize remote windows</source>
+            <translation>རྒྱང་རིང་སྒེའུ་ཁུང་རང་འགུལ་གྱིས་ཆེ་ཤོས་སུ་བཟོ།</translation>
+        </message>
+        <message>
+            <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
+            <translation>macOS དང་ Windows གློག་ཀླད་ཐོག་གི་ཁ་ཕྱེ་བའི་སྒེའུ་ཁུང་དང་སྒེའུ་ཁུང་གསར་པ་རང་འགུལ་གྱིས་ཆེ་ཤོས་སུ་བཟོ། Linux ཅོག་ངོས་ལ་ཤུགས་རྐྱེན་མེད།</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
