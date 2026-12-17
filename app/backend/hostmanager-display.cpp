@@ -283,6 +283,7 @@ void HostManager::parkDisplay(const QString& owner, int policy) {
 void HostManager::claimParkedDisplay(const QString& owner) {
     if (!m_DisplayParked || m_ParkedDisplayOwner != owner) return;
     setLinuxIdleInhibit(true);
+    applyWindowMaximizer(m_DisplayAutoMaximize);
     // Stop local HID polling before the resumed client's input channel starts.
     m_ParkedInputArmed = false;
     m_ParkedInputMonitor.stop();

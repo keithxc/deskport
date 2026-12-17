@@ -5,9 +5,11 @@
 #import <ApplicationServices/ApplicationServices.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
+#include <QDebug>
 
 #include <atomic>
 #include <condition_variable>
+#include <functional>
 #include <mutex>
 #include <unordered_map>
 #include <vector>
@@ -18,10 +20,13 @@ using WindowRect = HostWindowMaximizeRules::Rect;
 namespace {
 
 static constexpr float kAxTimeoutSeconds = 0.08f;
+static constexpr double kSlowAxThresholdSeconds = 0.065;
 static constexpr double kSlowAppCooldownSeconds = 5.0;
 static constexpr size_t kMaxSavedFrames = 64;
 static const CFStringRef kAxFullScreenAttr = CFSTR("AXFullScreen");
 static const CFStringRef kAxEnhancedUIAttr = CFSTR("AXEnhancedUserInterface");
+
+enum class WorkspaceEventKind { Launch, Activate, Terminate };
 
 bool copyBoolAttr(AXUIElementRef element, CFStringRef attr, bool& out) {
     CFTypeRef value = nullptr;
@@ -35,10 +40,7 @@ bool copyBoolAttr(AXUIElementRef element, CFStringRef attr, bool& out) {
 bool copyStringAttr(AXUIElementRef element, CFStringRef attr, CFStringRef& out) {
     CFTypeRef value = nullptr;
     if (AXUIElementCopyAttributeValue(element, attr, &value) != kAXErrorSuccess || !value) return false;
-    if (CFGetTypeID(value) != CFStringGetTypeID()) {
-        CFRelease(value);
-        return false;
-    }
+    if (CFGetTypeID(value) != CFStringGetTypeID()) { CFRelease(value); return false; }
     out = static_cast<CFStringRef>(value);
     return true;
 }
@@ -111,62 +113,74 @@ bool frameOnAnyOnlineDisplay(const WindowRect& frame) {
     if (CGGetOnlineDisplayList(count, ids.data(), &count) != kCGErrorSuccess) return false;
     for (uint32_t i = 0; i < count; ++i) {
         const CGRect cg = CGDisplayBounds(ids[i]);
-        WindowRect bounds{cg.origin.x, cg.origin.y, cg.size.width, cg.size.height};
-        if (HostWindowMaximizeRules::windowBelongsToDisplay(frame, bounds)) return true;
+        if (HostWindowMaximizeRules::windowBelongsToDisplay(frame, {cg.origin.x, cg.origin.y, cg.size.width, cg.size.height}))
+            return true;
     }
     return false;
 }
 
-struct SavedFrame {
-    pid_t pid = 0;
-    AXUIElementRef window = nullptr;
-    WindowRect originalFrame;
-};
+struct SavedFrame { pid_t pid = 0; AXUIElementRef window = nullptr; WindowRect originalFrame; };
+struct ObserverEntry { AXObserverRef observer = nullptr; AXUIElementRef app = nullptr; };
 
-struct ObserverEntry {
-    AXObserverRef observer = nullptr;
-    AXUIElementRef app = nullptr;
+// Explicit MRC-safe holder for NSWorkspace tokens removed on the main queue.
+struct WorkspaceWatch {
+    NSMutableArray* tokens = [[NSMutableArray alloc] init];
+    std::shared_ptr<std::atomic<bool>> detached = std::make_shared<std::atomic<bool>>(false);
+    ~WorkspaceWatch() {
+        NSMutableArray* toRemove = tokens;
+        tokens = nil;
+        if (!toRemove) return;
+        if ([NSThread isMainThread]) {
+            NSNotificationCenter* center = [[NSWorkspace sharedWorkspace] notificationCenter];
+            for (id token in toRemove) [center removeObserver:token];
+        } else {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                @autoreleasepool {
+                    NSNotificationCenter* center = [[NSWorkspace sharedWorkspace] notificationCenter];
+                    for (id token in toRemove) [center removeObserver:token];
+                }
+            });
+        }
+        [toRemove release];
+    }
 };
 
 class MacWindowMaximizerBackend final : public HostWindowMaximizer::Backend {
 public:
-    MacWindowMaximizerBackend() {
-        m_OwnPid = getpid();
-        m_Alive = std::make_shared<std::atomic<bool>>(true);
-        startWorker();
-    }
-
-    ~MacWindowMaximizerBackend() override {
-        m_Alive->store(false);
-        stop(false);
-        stopWorker();
-    }
-
+    MacWindowMaximizerBackend() : m_OwnPid(getpid()), m_Alive(std::make_shared<std::atomic<bool>>(true)) { startWorker(); }
+    ~MacWindowMaximizerBackend() override { m_Alive->store(false); stop(false); stopWorker(); }
     void configure(const HostWindowMaximizer::Target& target, bool enabled) override {
-        HostWindowMaximizer::Target copy = target;
-        performOnWorker([this, copy, enabled] { applyConfigureOnWorker(copy, enabled); });
+        performOnWorker([this, target, enabled] { applyConfigureOnWorker(target, enabled); });
     }
     void pause() override {
         performOnWorker([this] { m_Active = false; detachWorkspaceObservers(); detachAllAxObservers(); });
     }
     void stop(bool restoreFrames) override {
         performOnWorker([this, restoreFrames] {
-            m_Active = false;
-            detachWorkspaceObservers();
-            detachAllAxObservers();
+            m_Active = false; detachWorkspaceObservers(); detachAllAxObservers();
             if (restoreFrames) restoreSavedFramesOnWorker();
-            clearSavedFrames();
-            clearFittedWindows();
-            m_CooldownUntil.clear();
+            clearSavedFrames(); clearFittedWindows(); m_CooldownUntil.clear();
         });
     }
 
 private:
+    static const CFStringRef* observedNotifications(size_t& count) {
+        static const CFStringRef kNotes[] = {
+            kAXWindowCreatedNotification, kAXWindowDeminiaturizedNotification,
+            kAXFocusedWindowChangedNotification, kAXMainWindowChangedNotification,
+        };
+        count = sizeof(kNotes) / sizeof(kNotes[0]);
+        return kNotes;
+    }
+
     static void axCallback(AXObserverRef, AXUIElementRef element, CFStringRef notification, void* refcon) {
         auto* self = static_cast<MacWindowMaximizerBackend*>(refcon);
         if (!self || !element || !self->m_Active) return;
         if (CFEqual(notification, kAXWindowCreatedNotification)) {
-            self->scheduleDelayedWindowCheck(element);
+            self->scheduleDelayedWindowCheck(element, 120, false);
+            self->scheduleDelayedWindowCheck(element, 500, true);
+        } else {
+            self->scheduleDelayedWindowCheck(element, 60, false);
         }
     }
 
@@ -176,7 +190,6 @@ private:
             @autoreleasepool {
                 CFRunLoopRef loop = CFRunLoopGetCurrent();
                 CFRetain(loop);
-                // Keep the worker CFRunLoop alive until explicitly stopped.
                 CFRunLoopSourceContext ctx{};
                 CFRunLoopSourceRef keepAlive = CFRunLoopSourceCreate(kCFAllocatorDefault, 0, &ctx);
                 CFRunLoopAddSource(loop, keepAlive, kCFRunLoopDefaultMode);
@@ -188,23 +201,12 @@ private:
                 }
                 m_StartCv.notify_all();
                 while (!m_Stopping.load()) {
-                    @autoreleasepool {
-                        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1.0, true);
-                    }
+                    @autoreleasepool { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1.0, true); }
                 }
-                detachWorkspaceObservers();
-                detachAllAxObservers();
-                clearSavedFrames();
-                clearFittedWindows();
+                detachWorkspaceObservers(); detachAllAxObservers(); clearSavedFrames(); clearFittedWindows();
                 CFRunLoopRemoveSource(loop, keepAlive, kCFRunLoopDefaultMode);
-                CFRelease(keepAlive);
-                CFRelease(loop);
-                {
-                    std::lock_guard<std::mutex> exitLock(m_StartMutex);
-                    m_RunLoop = nullptr;
-                    m_KeepAliveSource = nullptr;
-                    m_WorkerExited = true;
-                }
+                CFRelease(keepAlive); CFRelease(loop);
+                { std::lock_guard<std::mutex> exitLock(m_StartMutex); m_RunLoop = nullptr; m_KeepAliveSource = nullptr; m_WorkerExited = true; }
                 m_StartCv.notify_all();
             }
         }];
@@ -217,19 +219,11 @@ private:
     void stopWorker() {
         m_Stopping.store(true);
         CFRunLoopRef loop = nullptr;
-        {
-            std::lock_guard<std::mutex> lock(m_StartMutex);
-            loop = m_RunLoop;
-            if (loop) CFRetain(loop);
-        }
-        if (loop) {
-            CFRunLoopStop(loop);
-            CFRunLoopWakeUp(loop);
-            CFRelease(loop);
-        }
+        { std::lock_guard<std::mutex> lock(m_StartMutex); loop = m_RunLoop; if (loop) CFRetain(loop); }
+        if (loop) { CFRunLoopStop(loop); CFRunLoopWakeUp(loop); CFRelease(loop); }
         std::unique_lock<std::mutex> lock(m_StartMutex);
         m_StartCv.wait(lock, [this] { return m_WorkerExited; });
-        m_WorkerThread = nil;
+        if (m_WorkerThread) { [m_WorkerThread release]; m_WorkerThread = nil; }
     }
 
     void performOnWorker(std::function<void()> task) {
@@ -241,107 +235,110 @@ private:
             CFRetain(loop);
         }
         auto fn = std::make_shared<std::function<void()>>(std::move(task));
-        CFRunLoopPerformBlock(loop, kCFRunLoopDefaultMode, ^{
-            @autoreleasepool {
-                (*fn)();
-            }
-        });
+        CFRunLoopPerformBlock(loop, kCFRunLoopDefaultMode, ^{ @autoreleasepool { (*fn)(); } });
         CFRunLoopWakeUp(loop);
         CFRelease(loop);
     }
 
     void applyConfigureOnWorker(const HostWindowMaximizer::Target& target, bool enabled) {
         if (!enabled || !target.displayBounds.valid() || !target.visibleFrame.valid()) {
-            m_Active = false;
-            detachWorkspaceObservers();
-            detachAllAxObservers();
-            return;
+            m_Active = false; detachWorkspaceObservers(); detachAllAxObservers(); return;
         }
-        if (!AXIsProcessTrusted()) {
-            m_Active = false;
-            return;
-        }
-        m_Target = target;
-        m_Active = true;
-        ++m_LayoutGeneration;
-        clearFittedWindows();
-        attachWorkspaceObservers();
-        sweepRunningAppsOnWorker();
+        if (!AXIsProcessTrusted()) { qInfo() << "WindowMaximizer: skipped (Accessibility permission not granted)"; m_Active = false; return; }
+        m_Target = target; m_Active = true; ++m_LayoutGeneration;
+        clearFittedWindows(); attachWorkspaceObservers(); sweepRunningAppsOnWorker();
+        qInfo() << "WindowMaximizer: active display=" << target.macDisplayId
+                << "visible=" << target.visibleFrame.x << target.visibleFrame.y
+                << target.visibleFrame.width << target.visibleFrame.height;
+    }
+
+    void handleWorkspaceEvent(pid_t pid, bool regular, WorkspaceEventKind kind) {
+        auto alive = m_Alive;
+        performOnWorker([this, alive, pid, regular, kind] {
+            if (!alive->load()) return;
+            if (kind == WorkspaceEventKind::Terminate) {
+                detachAxObserver(pid);
+                m_CooldownUntil.erase(pid);
+                return;
+            }
+            if (!m_Active || !regular || pid == m_OwnPid || pid <= 0) return;
+            const bool attached = attachAxObserver(pid);
+            sweepPidOnWorker(pid);
+            if (kind == WorkspaceEventKind::Launch) {
+                scheduleDelayedPidSweep(pid, 300);
+                scheduleDelayedPidSweep(pid, 900);
+                scheduleDelayedPidSweep(pid, 1800);
+            } else if (!attached) {
+                scheduleDelayedPidSweep(pid, 300);
+            }
+        });
     }
 
     void attachWorkspaceObservers() {
-        if (m_WorkspaceObserversAttached) return;
-        m_WorkspaceObserversAttached = true;
-        NSNotificationCenter* center = [[NSWorkspace sharedWorkspace] notificationCenter];
-        NSOperationQueue* queue = [[NSOperationQueue alloc] init];
-        queue.maxConcurrentOperationCount = 1;
-        m_WorkspaceQueue = queue;
-
+        if (m_WorkspaceWatch) return;
+        auto watch = std::make_shared<WorkspaceWatch>();
+        m_WorkspaceWatch = watch;
         auto alive = m_Alive;
-        auto watchPid = [this, alive](NSNotification* note, bool terminated) {
-            if (!alive->load()) return;
-            NSRunningApplication* app = note.userInfo[NSWorkspaceApplicationKey];
-            if (!app) return;
-            const pid_t pid = app.processIdentifier;
-            const bool regular = (app.activationPolicy == NSApplicationActivationPolicyRegular);
-            performOnWorker([this, alive, pid, regular, terminated] {
-                if (!alive->load()) return;
-                if (terminated) {
-                    detachAxObserver(pid);
-                    m_CooldownUntil.erase(pid);
-                    return;
-                }
-                if (!m_Active || !regular || pid == m_OwnPid || pid <= 0) return;
-                attachAxObserver(pid);
-                sweepPidOnWorker(pid);
-            });
-        };
-
-        m_WorkspaceTokens = @[
-            [center addObserverForName:NSWorkspaceDidLaunchApplicationNotification object:nil queue:queue
-                            usingBlock:^(NSNotification* n) { watchPid(n, false); }],
-            [center addObserverForName:NSWorkspaceDidActivateApplicationNotification object:nil queue:queue
-                            usingBlock:^(NSNotification* n) { watchPid(n, false); }],
-            [center addObserverForName:NSWorkspaceDidUnhideApplicationNotification object:nil queue:queue
-                            usingBlock:^(NSNotification* n) { watchPid(n, false); }],
-            [center addObserverForName:NSWorkspaceDidTerminateApplicationNotification object:nil queue:queue
-                            usingBlock:^(NSNotification* n) { watchPid(n, true); }],
-        ];
+        auto detached = watch->detached;
+        MacWindowMaximizerBackend* self = this;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            @autoreleasepool {
+                if (!alive->load() || detached->load()) return;
+                NSNotificationCenter* center = [[NSWorkspace sharedWorkspace] notificationCenter];
+                NSOperationQueue* mainQueue = [NSOperationQueue mainQueue];
+                auto addNote = [&](NSNotificationName name, WorkspaceEventKind kind) {
+                    id tok = [center addObserverForName:name object:nil queue:mainQueue usingBlock:^(NSNotification* n) {
+                        if (!alive->load() || detached->load()) return;
+                        NSRunningApplication* app = n.userInfo[NSWorkspaceApplicationKey];
+                        if (!app) return;
+                        self->handleWorkspaceEvent(app.processIdentifier,
+                                                   app.activationPolicy == NSApplicationActivationPolicyRegular, kind);
+                    }];
+                    if (tok) [watch->tokens addObject:tok];
+                };
+                addNote(NSWorkspaceDidLaunchApplicationNotification, WorkspaceEventKind::Launch);
+                addNote(NSWorkspaceDidActivateApplicationNotification, WorkspaceEventKind::Activate);
+                addNote(NSWorkspaceDidUnhideApplicationNotification, WorkspaceEventKind::Activate);
+                addNote(NSWorkspaceDidTerminateApplicationNotification, WorkspaceEventKind::Terminate);
+            }
+        });
     }
 
     void detachWorkspaceObservers() {
-        if (!m_WorkspaceObserversAttached) return;
-        m_WorkspaceObserversAttached = false;
-        NSNotificationCenter* center = [[NSWorkspace sharedWorkspace] notificationCenter];
-        for (id token in m_WorkspaceTokens) {
-            [center removeObserver:token];
-        }
-        m_WorkspaceTokens = nil;
-        [m_WorkspaceQueue cancelAllOperations];
-        [m_WorkspaceQueue waitUntilAllOperationsAreFinished];
-        m_WorkspaceQueue = nil;
+        if (!m_WorkspaceWatch) return;
+        m_WorkspaceWatch->detached->store(true);
+        m_WorkspaceWatch.reset();
     }
 
-    void attachAxObserver(pid_t pid) {
-        if (pid <= 0 || pid == m_OwnPid || m_Observers.count(pid)) return;
+    bool attachAxObserver(pid_t pid) {
+        if (pid <= 0 || pid == m_OwnPid) return false;
+        if (m_Observers.count(pid)) return true;
         AXObserverRef observer = nullptr;
-        if (AXObserverCreate(pid, &MacWindowMaximizerBackend::axCallback, &observer) != kAXErrorSuccess || !observer) return;
+        if (AXObserverCreate(pid, &MacWindowMaximizerBackend::axCallback, &observer) != kAXErrorSuccess || !observer)
+            return false;
         AXUIElementRef app = AXUIElementCreateApplication(pid);
-        if (!app) { CFRelease(observer); return; }
+        if (!app) { CFRelease(observer); return false; }
         AXUIElementSetMessagingTimeout(app, kAxTimeoutSeconds);
-        const AXError err = AXObserverAddNotification(observer, app, kAXWindowCreatedNotification, this);
-        if (err != kAXErrorSuccess && err != kAXErrorNotificationAlreadyRegistered) {
-            CFRelease(app); CFRelease(observer); return;
+        size_t count = 0;
+        const CFStringRef* notes = observedNotifications(count);
+        bool anyAdded = false;
+        for (size_t i = 0; i < count; ++i) {
+            const AXError err = AXObserverAddNotification(observer, app, notes[i], this);
+            if (err == kAXErrorSuccess || err == kAXErrorNotificationAlreadyRegistered) anyAdded = true;
         }
+        if (!anyAdded) { CFRelease(app); CFRelease(observer); return false; }
         CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(observer), kCFRunLoopDefaultMode);
         m_Observers[pid] = ObserverEntry{observer, app};
+        return true;
     }
 
     void detachAxObserver(pid_t pid) {
         auto it = m_Observers.find(pid);
         if (it == m_Observers.end()) return;
         CFRunLoopRemoveSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(it->second.observer), kCFRunLoopDefaultMode);
-        AXObserverRemoveNotification(it->second.observer, it->second.app, kAXWindowCreatedNotification);
+        size_t count = 0;
+        const CFStringRef* notes = observedNotifications(count);
+        for (size_t i = 0; i < count; ++i) AXObserverRemoveNotification(it->second.observer, it->second.app, notes[i]);
         CFRelease(it->second.app);
         CFRelease(it->second.observer);
         m_Observers.erase(it);
@@ -377,50 +374,51 @@ private:
     void clearFittedWindows() { for (AXUIElementRef ref : m_FittedWindows) CFRelease(ref); m_FittedWindows.clear(); }
     void clearSavedFrames() { for (auto& saved : m_SavedFrames) CFRelease(saved.window); m_SavedFrames.clear(); }
 
-    void scheduleDelayedWindowCheck(AXUIElementRef window) {
-        CFRetain(window);
+    void scheduleOnWorker(int delayMs, std::function<void()> task) {
         const uint64_t generation = m_LayoutGeneration;
-        CFRunLoopRef loop = CFRunLoopGetCurrent();
-        CFRetain(loop);
+        std::shared_ptr<const void> loopGuard(CFRetain(CFRunLoopGetCurrent()), CFRelease);
         auto alive = m_Alive;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_MSEC), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-            if (!alive->load()) {
-                CFRelease(window);
-                CFRelease(loop);
-                return;
-            }
+        auto fn = std::make_shared<std::function<void()>>(std::move(task));
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(delayMs) * NSEC_PER_MSEC),
+                       dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            if (!alive->load()) return;
+            CFRunLoopRef loop = static_cast<CFRunLoopRef>(const_cast<void*>(loopGuard.get()));
             CFRunLoopPerformBlock(loop, kCFRunLoopDefaultMode, ^{
                 @autoreleasepool {
-                    if (alive->load() && m_Active && generation == m_LayoutGeneration && AXIsProcessTrusted()) {
-                        pid_t pid = 0;
-                        if (AXUIElementGetPid(window, &pid) == kAXErrorSuccess && pid > 0 && pid != m_OwnPid) {
-                            AXUIElementRef app = AXUIElementCreateApplication(pid);
-                            if (app) {
-                                AXUIElementSetMessagingTimeout(app, kAxTimeoutSeconds);
-                                considerWindowOnWorker(pid, app, window, true);
-                                CFRelease(app);
-                            }
-                        }
-                    }
-                    CFRelease(window);
+                    if (alive->load() && m_Active && generation == m_LayoutGeneration && AXIsProcessTrusted()) (*fn)();
                 }
             });
             CFRunLoopWakeUp(loop);
-            CFRelease(loop);
+        });
+    }
+
+    void scheduleDelayedPidSweep(pid_t pid, int delayMs) {
+        scheduleOnWorker(delayMs, [this, pid] { attachAxObserver(pid); sweepPidOnWorker(pid); });
+    }
+
+    void scheduleDelayedWindowCheck(AXUIElementRef window, int delayMs, bool allowRecheck) {
+        std::shared_ptr<const void> winGuard(CFRetain(window), CFRelease);
+        scheduleOnWorker(delayMs, [this, winGuard, allowRecheck] {
+            AXUIElementRef win = static_cast<AXUIElementRef>(const_cast<void*>(winGuard.get()));
+            pid_t pid = 0;
+            if (AXUIElementGetPid(win, &pid) != kAXErrorSuccess || pid <= 0 || pid == m_OwnPid) return;
+            AXUIElementRef app = AXUIElementCreateApplication(pid);
+            if (!app) return;
+            AXUIElementSetMessagingTimeout(app, kAxTimeoutSeconds);
+            considerWindowOnWorker(pid, app, win, true, allowRecheck);
+            CFRelease(app);
         });
     }
 
     void sweepRunningAppsOnWorker() {
         if (!m_Active || !AXIsProcessTrusted()) return;
-        NSArray<NSRunningApplication*>* apps = [[NSWorkspace sharedWorkspace] runningApplications];
-        for (NSRunningApplication* app in apps) {
+        for (NSRunningApplication* app in [[NSWorkspace sharedWorkspace] runningApplications]) {
             if (!m_Active) break;
             if (app.activationPolicy != NSApplicationActivationPolicyRegular) continue;
             const pid_t pid = app.processIdentifier;
             if (pid <= 0 || pid == m_OwnPid) continue;
             attachAxObserver(pid);
-            if (app.hidden) continue;
-            sweepPidOnWorker(pid);
+            if (!app.hidden) sweepPidOnWorker(pid);
         }
     }
 
@@ -432,47 +430,37 @@ private:
         const CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
         CFTypeRef windowsValue = nullptr;
         const AXError err = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute, &windowsValue);
-        const double elapsed = CFAbsoluteTimeGetCurrent() - started;
-        if (err == kAXErrorCannotComplete || elapsed > 0.15) {
-            markPidSlow(pid);
-            if (windowsValue) CFRelease(windowsValue);
-            CFRelease(app);
-            return;
-        }
+        if (CFAbsoluteTimeGetCurrent() - started >= kSlowAxThresholdSeconds) markPidSlow(pid);
         if (err == kAXErrorSuccess && windowsValue && CFGetTypeID(windowsValue) == CFArrayGetTypeID()) {
             CFArrayRef windows = static_cast<CFArrayRef>(windowsValue);
             const CFIndex count = std::min<CFIndex>(CFArrayGetCount(windows), 32);
             for (CFIndex i = 0; i < count && m_Active; ++i) {
                 AXUIElementRef win = static_cast<AXUIElementRef>(CFArrayGetValueAtIndex(windows, i));
-                if (!win) continue;
-                considerWindowOnWorker(pid, app, win, true);
+                if (win) considerWindowOnWorker(pid, app, win, true, false);
             }
         }
         if (windowsValue) CFRelease(windowsValue);
         CFRelease(app);
     }
 
-    void considerWindowOnWorker(pid_t pid, AXUIElementRef app, AXUIElementRef window, bool regularApp) {
-        if (!m_Active || isWindowFitted(window) || isPidOnCooldown(pid)) return;
+    void considerWindowOnWorker(pid_t pid, AXUIElementRef app, AXUIElementRef window, bool regularApp, bool allowRecheck) {
+        if (!m_Active || (!allowRecheck && isWindowFitted(window)) || isPidOnCooldown(pid)) return;
         AXUIElementSetMessagingTimeout(window, kAxTimeoutSeconds);
-
         const CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
         MacWindowCandidate c;
         c.regularApp = regularApp;
         c.ownProcess = (pid == m_OwnPid);
 
-        CFStringRef role = nullptr;
-        if (copyStringAttr(window, kAXRoleAttribute, role)) {
-            c.isWindowRole = CFEqual(role, kAXWindowRole);
-            CFRelease(role);
-        }
+        auto checkStr = [&](CFStringRef attr, CFStringRef expected) {
+            CFStringRef val = nullptr;
+            if (!copyStringAttr(window, attr, val)) return false;
+            const bool match = CFEqual(val, expected);
+            CFRelease(val);
+            return match;
+        };
+        c.isWindowRole = checkStr(kAXRoleAttribute, kAXWindowRole);
         if (!c.isWindowRole) return;
-
-        CFStringRef subrole = nullptr;
-        if (copyStringAttr(window, kAXSubroleAttribute, subrole)) {
-            c.isStandardSubrole = CFEqual(subrole, kAXStandardWindowSubrole);
-            CFRelease(subrole);
-        }
+        c.isStandardSubrole = checkStr(kAXSubroleAttribute, kAXStandardWindowSubrole);
         if (!c.isStandardSubrole) return;
 
         copyBoolAttr(window, kAXMinimizedAttribute, c.minimized);
@@ -482,7 +470,7 @@ private:
         inspectButton(window, kAXZoomButtonAttribute, c.hasZoomButton, c.zoomButtonEnabled);
         inspectButton(window, kAXFullScreenButtonAttribute, c.hasFullScreenButton, c.fullScreenButtonEnabled);
         if (!readWindowRect(window, c.frame)) {
-            if (CFAbsoluteTimeGetCurrent() - started > 0.15) markPidSlow(pid);
+            if (CFAbsoluteTimeGetCurrent() - started >= kSlowAxThresholdSeconds) markPidSlow(pid);
             return;
         }
         if (!HostWindowMaximizeRules::macCandidateEligible(c, m_Target.displayBounds)) return;
@@ -493,7 +481,7 @@ private:
         rememberOriginalFrame(pid, window, c.frame);
         setWindowFrame(app, window, m_Target.visibleFrame);
         rememberFitted(window);
-        if (CFAbsoluteTimeGetCurrent() - started > 0.15) markPidSlow(pid);
+        if (CFAbsoluteTimeGetCurrent() - started >= kSlowAxThresholdSeconds) markPidSlow(pid);
     }
 
     void restoreSavedFramesOnWorker() {
@@ -526,9 +514,7 @@ private:
     bool m_Active = false;
     uint64_t m_LayoutGeneration = 0;
     HostWindowMaximizer::Target m_Target;
-    bool m_WorkspaceObserversAttached = false;
-    NSArray* m_WorkspaceTokens = nil;
-    NSOperationQueue* m_WorkspaceQueue = nil;
+    std::shared_ptr<WorkspaceWatch> m_WorkspaceWatch;
     std::unordered_map<pid_t, ObserverEntry> m_Observers;
     std::unordered_map<pid_t, CFAbsoluteTime> m_CooldownUntil;
     std::vector<AXUIElementRef> m_FittedWindows;
@@ -547,8 +533,6 @@ bool HostWindowMaximizer::resolveMacDisplayTarget(quint32 displayId, Target& out
     out.macDisplayId = displayId;
     out.displayBounds = WindowRect{bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height};
     if (!out.displayBounds.valid()) return false;
-
-    // Default visibleFrame fallback to displayBounds if NSScreen hasn't synced yet.
     out.visibleFrame = out.displayBounds;
 
     @autoreleasepool {
@@ -562,9 +546,7 @@ bool HostWindowMaximizer::resolveMacDisplayTarget(quint32 displayId, Target& out
                 break;
             }
         }
-        if (primaryHeight <= 0.0 && screens.count > 0) {
-            primaryHeight = screens.firstObject.frame.size.height;
-        }
+        if (primaryHeight <= 0.0 && screens.count > 0) primaryHeight = screens.firstObject.frame.size.height;
         if (primaryHeight > 0.0) {
             for (NSScreen* screen in screens) {
                 NSNumber* num = screen.deviceDescription[@"NSScreenNumber"];
@@ -572,10 +554,7 @@ bool HostWindowMaximizer::resolveMacDisplayTarget(quint32 displayId, Target& out
                     const NSRect vf = screen.visibleFrame;
                     const WindowRect axVisible = HostWindowMaximizeRules::cocoaVisibleFrameToAxRect(
                         primaryHeight, WindowRect{vf.origin.x, vf.origin.y, vf.size.width, vf.size.height});
-                    if (axVisible.valid()) {
-                        out.visibleFrame = axVisible;
-                        matchedScreen = true;
-                    }
+                    if (axVisible.valid()) { out.visibleFrame = axVisible; matchedScreen = true; }
                     break;
                 }
             }
