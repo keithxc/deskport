@@ -142,6 +142,7 @@ public:
     void stop(bool restoreFrames);
 
 private:
+    friend struct HostWindowMaximizerTestAccess;
     static std::unique_ptr<Backend> createBackend();
 #ifdef Q_OS_MACOS
     static bool resolveMacDisplayTarget(quint32 displayId, Target& out, bool& matchedScreen);

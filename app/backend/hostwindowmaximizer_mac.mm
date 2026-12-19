@@ -124,6 +124,9 @@ struct ObserverEntry { AXObserverRef observer = nullptr; AXUIElementRef app = nu
 
 // Explicit MRC-safe holder for NSWorkspace tokens removed on the main queue.
 struct WorkspaceWatch {
+    WorkspaceWatch() = default;
+    WorkspaceWatch(const WorkspaceWatch&) = delete;
+    WorkspaceWatch& operator=(const WorkspaceWatch&) = delete;
     NSMutableArray* tokens = [[NSMutableArray alloc] init];
     std::shared_ptr<std::atomic<bool>> detached = std::make_shared<std::atomic<bool>>(false);
     ~WorkspaceWatch() {
@@ -283,23 +286,35 @@ private:
         MacWindowMaximizerBackend* self = this;
         dispatch_async(dispatch_get_main_queue(), ^{
             @autoreleasepool {
-                if (!alive->load() || detached->load()) return;
+                if (!alive || !alive->load() || !detached || detached->load()) return;
                 NSNotificationCenter* center = [[NSWorkspace sharedWorkspace] notificationCenter];
                 NSOperationQueue* mainQueue = [NSOperationQueue mainQueue];
-                auto addNote = [&](NSNotificationName name, WorkspaceEventKind kind) {
-                    id tok = [center addObserverForName:name object:nil queue:mainQueue usingBlock:^(NSNotification* n) {
-                        if (!alive->load() || detached->load()) return;
+                struct NoteSpec {
+                    NSNotificationName name;
+                    WorkspaceEventKind kind;
+                };
+                const NoteSpec specs[] = {
+                    { NSWorkspaceDidLaunchApplicationNotification, WorkspaceEventKind::Launch },
+                    { NSWorkspaceDidActivateApplicationNotification, WorkspaceEventKind::Activate },
+                    { NSWorkspaceDidUnhideApplicationNotification, WorkspaceEventKind::Activate },
+                    { NSWorkspaceDidTerminateApplicationNotification, WorkspaceEventKind::Terminate },
+                };
+                for (const NoteSpec& spec : specs) {
+                    const WorkspaceEventKind kind = spec.kind;
+                    // Capture plain value copies directly in the Obj-C block; never nest
+                    // an escaping Obj-C block inside a [&] C++ lambda on the stack.
+                    const auto blockAlive = alive;
+                    const auto blockDetached = detached;
+                    MacWindowMaximizerBackend* const blockSelf = self;
+                    id tok = [center addObserverForName:spec.name object:nil queue:mainQueue usingBlock:^(NSNotification* n) {
+                        if (!blockAlive || !blockAlive->load() || !blockDetached || blockDetached->load()) return;
                         NSRunningApplication* app = n.userInfo[NSWorkspaceApplicationKey];
                         if (!app) return;
-                        self->handleWorkspaceEvent(app.processIdentifier,
-                                                   app.activationPolicy == NSApplicationActivationPolicyRegular, kind);
+                        blockSelf->handleWorkspaceEvent(app.processIdentifier,
+                                                        app.activationPolicy == NSApplicationActivationPolicyRegular, kind);
                     }];
                     if (tok) [watch->tokens addObject:tok];
-                };
-                addNote(NSWorkspaceDidLaunchApplicationNotification, WorkspaceEventKind::Launch);
-                addNote(NSWorkspaceDidActivateApplicationNotification, WorkspaceEventKind::Activate);
-                addNote(NSWorkspaceDidUnhideApplicationNotification, WorkspaceEventKind::Activate);
-                addNote(NSWorkspaceDidTerminateApplicationNotification, WorkspaceEventKind::Terminate);
+                }
             }
         });
     }
