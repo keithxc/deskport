@@ -94,9 +94,9 @@
             python3 shared/deskport-core/tests/test_workspace.py --qt-header app/backend/workspaceresolution.h
           '';
           postInstall = ''
-            mkdir -p "$out/libexec" "$out/share/licenses/deskport"
-            cp "${tsnetkitPkg}/share/licenses/tsnetkit/THIRD_PARTY_NOTICES.md" \
-              "$out/share/licenses/deskport/TSNetKit-THIRD_PARTY_NOTICES.md"
+            mkdir -p "$out/libexec" "$out/share/doc/deskport/licenses"
+            cp "${tsnetkitPkg}/share/tsnetkit/licenses/THIRD_PARTY_NOTICES.md" \
+              "$out/share/doc/deskport/licenses/TSNetKit-THIRD_PARTY_NOTICES.md"
             if [ -f TEST_BUILD_ID ]; then
               mkdir -p "$out/share/deskport"
               cp TEST_BUILD_ID "$out/share/deskport/TEST_BUILD_ID"
