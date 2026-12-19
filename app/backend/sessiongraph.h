@@ -10,6 +10,9 @@
 #include <QPointer>
 #include <QSet>
 #include <QSslSocket>
+#ifdef DESKPORT_ENABLE_TSNETKIT
+#include "tailscalemanager.h"
+#endif
 #include <QSslKey>
 #include <QSslError>
 #include <QTimer>
@@ -80,7 +83,17 @@ public:
         m_Deadline.setSingleShot(true);
         connect(&m_Deadline, &QTimer::timeout, this, [this] { finish("topology-unavailable"); });
         m_Deadline.start(4500);
-        m_Socket.connectToHostEncrypted(edge.address, edge.port);
+        QString targetHost = edge.address;
+        quint16 targetPort = edge.port;
+#ifdef DESKPORT_ENABLE_TSNETKIT
+        QString mappedHost;
+        uint16_t mappedPort = 0;
+        if (TailscaleManager::resolveTcp(edge.address, edge.port, &mappedHost, &mappedPort)) {
+            targetHost = mappedHost;
+            targetPort = mappedPort;
+        }
+#endif
+        m_Socket.connectToHostEncrypted(targetHost, targetPort);
     }
     ~Probe() override { m_Socket.disconnect(this); m_Deadline.stop(); }
 private:

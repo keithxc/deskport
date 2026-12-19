@@ -33,10 +33,46 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1796208495,
+        "narHash": "sha256-G8xrdE/SekvMGFcFUBT6yRhWtfuewfq9tCb70HiSy3k=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "deskport-core": "deskport-core",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "tsnetkit": "tsnetkit"
+      }
+    },
+    "tsnetkit": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1797695942,
+        "narHash": "sha256-YFzGjeNHRirEN30noFVgzU89GmoC1c9e0RKMwx1WxAQ=",
+        "owner": "keithxc",
+        "repo": "tsnetkit",
+        "rev": "b69d095f6c1bc38863b4a95bd40ac202fd15b776",
+        "type": "github"
+      },
+      "original": {
+        "owner": "keithxc",
+        "repo": "tsnetkit",
+        "rev": "b69d095f6c1bc38863b4a95bd40ac202fd15b776",
+        "type": "github"
       }
     }
   },

@@ -1,5 +1,8 @@
 #include "nvcomputer.h"
 #include "nvapp.h"
+#ifdef DESKPORT_ENABLE_TSNETKIT
+#include "tailscalemanager.h"
+#endif
 #include "settings/compatfetcher.h"
 
 #include <QUdpSocket>
@@ -393,6 +396,16 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
 
     QTcpSocket s;
     s.setProxy(QNetworkProxy::NoProxy);
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    {
+        QString mappedHost;
+        uint16_t mappedPort = 0;
+        if (TailscaleManager::resolveTcp(copyOfActiveAddress.address(), copyOfActiveAddress.port(), &mappedHost, &mappedPort)) {
+            s.connectToHost(mappedHost, mappedPort);
+            return s.waitForConnected(3000) ? ReachabilityType::RI_VPN : ReachabilityType::RI_UNKNOWN;
+        }
+    }
+#endif
     s.connectToHost(copyOfActiveAddress.address(), copyOfActiveAddress.port());
     if (s.waitForConnected(3000)) {
         Q_ASSERT(!s.localAddress().isNull());

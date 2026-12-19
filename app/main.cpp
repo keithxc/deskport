@@ -14,6 +14,7 @@ int runCanvasSelfTest(int argc, char** argv);
 #include "backend/multisessions.h"
 #include "backend/globalshortcut.h"
 #include "backend/peermanager.h"
+#include "backend/tailscalemanager.h"
 #include "backend/sessionworker.h"
 #include "backend/singleinstance.h"
 #include "backend/sleepmonitor.h"
@@ -397,6 +398,17 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("hostManager", &hostManager);
     engine.rootContext()->setContextProperty("browserHost", &browserHost);
     engine.rootContext()->setContextProperty("peerManager", &peerManager);
+    TailscaleManager tailscaleManager(&app);
+    auto syncTsHost = [&tailscaleManager, &hostManager, &peerManager]() {
+        tailscaleManager.syncHostListeners(hostManager.running(), hostManager.basePort(), peerManager.port());
+    };
+    QObject::connect(&hostManager, &HostManager::changed, &tailscaleManager, syncTsHost);
+    QObject::connect(&peerManager, &PeerManager::changed, &tailscaleManager, syncTsHost);
+    if (inputTestProfile.isEmpty()) {
+        tailscaleManager.bootstrap();
+        syncTsHost();
+    }
+    engine.rootContext()->setContextProperty("tailscaleManager", &tailscaleManager);
     const bool showAfterRestart = QSettings().value("ui/showAfterRestart", false).toBool();
     QSettings().remove("ui/showAfterRestart");
     engine.rootContext()->setContextProperty("startInBackground", app.arguments().contains("--background") && !showAfterRestart);

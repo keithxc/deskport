@@ -799,8 +799,24 @@ macx {
     LIBS += -framework AVFoundation -framework ApplicationServices -framework AppKit -framework ServiceManagement
 }
 
-SOURCES += backend/adaptivedisplay.cpp
-HEADERS += backend/adaptivedisplay.h
+SOURCES += backend/adaptivedisplay.cpp backend/tailscalemanager.cpp
+HEADERS += backend/adaptivedisplay.h backend/tailscalemanager.h
+
+TSNETKIT_PREFIX = $$(TSNETKIT_PREFIX)
+!isEmpty(TSNETKIT_PREFIX):exists($$TSNETKIT_PREFIX/include/tsnetkit_api.h) {
+    DEFINES += DESKPORT_ENABLE_TSNETKIT
+    INCLUDEPATH += $$TSNETKIT_PREFIX/include $$TSNETKIT_PREFIX/share/tsnetkit/bindings/qt
+    SOURCES += $$TSNETKIT_PREFIX/share/tsnetkit/bindings/qt/TSNetController.cpp
+    HEADERS += $$TSNETKIT_PREFIX/share/tsnetkit/bindings/qt/TSNetController.h
+    unix:!macx {
+        DEFINES += TSNETKIT_STATIC
+        LIBS += $$TSNETKIT_PREFIX/lib/libtsnetkit.a -lpthread
+    }
+    macx {
+        DEFINES += TSNETKIT_STATIC
+        LIBS += $$TSNETKIT_PREFIX/lib/libtsnetkit.a -lresolv -framework Security -framework CoreFoundation -framework SystemConfiguration
+    }
+}
 HEADERS += backend/sessiongraph.h
 
 HEADERS += backend/streambudget.h

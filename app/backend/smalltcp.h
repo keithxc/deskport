@@ -18,6 +18,9 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #endif
+#ifdef DESKPORT_ENABLE_TSNETKIT
+#include "tailscalemanager.h"
+#endif
 
 // Only control TCP sockets use this policy. TLS and application messages remain
 // owned by their existing callers. Never retry after encryption/application I/O.
@@ -101,14 +104,24 @@ inline bool startSmall(QSslSocket& socket, const QString& host, quint16 port, QH
 }
 
 inline bool connectBlocking(QSslSocket& socket, const QString& host, quint16 port, int timeout) {
-    const auto key = pathKey(host, port);
+    QString targetHost = host;
+    quint16 targetPort = port;
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    QString mappedHost;
+    uint16_t mappedPort = 0;
+    if (TailscaleManager::resolveTcp(host, port, &mappedHost, &mappedPort)) {
+        targetHost = mappedHost;
+        targetPort = mappedPort;
+    }
+#endif
+    const auto key = pathKey(targetHost, targetPort);
     bool small = cached(key);
     bool sslError = false;
     const auto observation = QObject::connect(&socket, qOverload<const QList<QSslError>&>(&QSslSocket::sslErrors),
         &socket, [&](const QList<QSslError>&) { sslError = true; }, Qt::DirectConnection);
     if (small) {
-        if (!startSmall(socket, host, port, cachedAddress(key))) { QObject::disconnect(observation); forget(key); return false; }
-    } else socket.connectToHostEncrypted(host, port);
+        if (!startSmall(socket, targetHost, targetPort, cachedAddress(key))) { QObject::disconnect(observation); forget(key); return false; }
+    } else socket.connectToHostEncrypted(targetHost, targetPort);
     QElapsedTimer deadline; deadline.start();
     bool ok = socket.waitForEncrypted(timeout);
     if (!ok && !small && supported() && !sslError && (socket.error() == QAbstractSocket::SocketTimeoutError ||
@@ -117,7 +130,7 @@ inline bool connectBlocking(QSslSocket& socket, const QString& host, quint16 por
         { QSignalBlocker blocker(&socket); socket.abort(); }
         small = true;
         qInfo() << "Retrying TLS handshake with reduced TCP segments";
-        ok = startSmall(socket, host, port, address) && socket.waitForEncrypted(timeout);
+        ok = startSmall(socket, targetHost, targetPort, address) && socket.waitForEncrypted(timeout);
     }
     QObject::disconnect(observation);
     if (!ok) forget(key);
@@ -129,7 +142,17 @@ inline void accepted(QSslSocket& socket, const QString& host, quint16 port) {
     if (socket.property("deskportSmallTcp").toBool()) remember(pathKey(host, port), socket.peerAddress());
 }
 inline void connectAsync(QSslSocket* socket, const QString& host, quint16 port) {
-    const auto key = pathKey(host, port);
+    QString targetHost = host;
+    quint16 targetPort = port;
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    QString mappedHost;
+    uint16_t mappedPort = 0;
+    if (TailscaleManager::resolveTcp(host, port, &mappedHost, &mappedPort)) {
+        targetHost = mappedHost;
+        targetPort = mappedPort;
+    }
+#endif
+    const auto key = pathKey(targetHost, targetPort);
     auto timer = new QTimer(socket); timer->setSingleShot(true);
     auto sslError = std::make_shared<bool>(false);
     QObject::connect(socket, qOverload<const QList<QSslError>&>(&QSslSocket::sslErrors), timer,
@@ -138,22 +161,22 @@ inline void connectAsync(QSslSocket* socket, const QString& host, quint16 port) 
     QObject::connect(socket, &QSslSocket::errorOccurred, timer, [timer, key](QAbstractSocket::SocketError) { timer->stop(); forget(key); });
     if (cached(key)) {
         socket->setProperty("deskportSmallTcp", true);
-        if (startSmall(*socket, host, port, cachedAddress(key))) return;
+        if (startSmall(*socket, targetHost, targetPort, cachedAddress(key))) return;
         forget(key);
         socket->setProperty("deskportSmallTcp", false);
     }
-    QObject::connect(timer, &QTimer::timeout, socket, [socket, host, port, sslError] {
+    QObject::connect(timer, &QTimer::timeout, socket, [socket, targetHost, targetPort, sslError] {
         if (*sslError || socket->isEncrypted() || socket->state() != QAbstractSocket::ConnectedState || socket->peerAddress().isNull()) return;
         const auto address = socket->peerAddress();
         { QSignalBlocker blocker(socket); socket->abort(); }
         socket->setProperty("deskportSmallTcp", true);
         qInfo() << "Retrying TLS handshake with reduced TCP segments";
-        if (!startSmall(*socket, host, port, address)) {
+        if (!startSmall(*socket, targetHost, targetPort, address)) {
             socket->setProperty("deskportSmallTcp", false);
-            socket->connectToHostEncrypted(host, port);
+            socket->connectToHostEncrypted(targetHost, targetPort);
         }
     });
-    socket->connectToHostEncrypted(host, port);
+    socket->connectToHostEncrypted(targetHost, targetPort);
     if (supported()) timer->start(1500);
 }
 }

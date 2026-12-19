@@ -84,6 +84,7 @@
 <file>gui/MainTopBar.qml</file>
 <file>gui/MainStatusDialogs.qml</file>
 <file>gui/ShortcutDialog.qml</file>
+<file>gui/TailscaleDialog.qml</file>
         <file>gui/BindView.qml</file>
         <file>gui/PeerEditor.qml</file>
         <file>gui/BindingApproval.qml</file>

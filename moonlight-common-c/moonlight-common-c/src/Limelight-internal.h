@@ -34,6 +34,7 @@ extern bool AudioEncryptionEnabled;
 extern bool ReferenceFrameInvalidationSupported;
 
 extern uint16_t RtspPortNumber;
+extern uint16_t RtspConnectPortNumber;
 extern uint16_t ControlPortNumber;
 extern uint16_t AudioPortNumber;
 extern uint16_t VideoPortNumber;

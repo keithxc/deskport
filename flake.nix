@@ -5,13 +5,16 @@
 
   inputs.deskport-core = { url = "github:keithxc/deskport-core/3b4661d5e402e1d77196ffe96bb03a1e74019cfa"; flake = false; };
 
-  outputs = { self, nixpkgs, deskport-core }:
+  inputs.tsnetkit.url = "github:keithxc/tsnetkit/b69d095f6c1bc38863b4a95bd40ac202fd15b776";
+
+  outputs = { self, nixpkgs, deskport-core, tsnetkit }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
       packageFor = system: memoryDiagnostics:
         let
           pkgs = import nixpkgs { inherit system; };
+          tsnetkitPkg = tsnetkit.packages.${system}.default;
           hostPatchInputs = pkgs.lib.fileset.toSource {
             root = ./.;
             fileset = pkgs.lib.fileset.unions [
@@ -78,7 +81,9 @@
             pkgs.pipewire
             pkgs.libxrandr
             pkgs.libx11
+            tsnetkitPkg
           ];
+          TSNETKIT_PREFIX = "${tsnetkitPkg}";
           qmakeFlags = [ "CONFIG+=disable-prebuilts" ];
           preBuild = ''
             python3 tests/test-live-rate-fallback.py
@@ -89,7 +94,9 @@
             python3 shared/deskport-core/tests/test_workspace.py --qt-header app/backend/workspaceresolution.h
           '';
           postInstall = ''
-            mkdir -p "$out/libexec"
+            mkdir -p "$out/libexec" "$out/share/licenses/deskport"
+            cp "${tsnetkitPkg}/share/licenses/tsnetkit/THIRD_PARTY_NOTICES.md" \
+              "$out/share/licenses/deskport/TSNetKit-THIRD_PARTY_NOTICES.md"
             if [ -f TEST_BUILD_ID ]; then
               mkdir -p "$out/share/deskport"
               cp TEST_BUILD_ID "$out/share/deskport/TEST_BUILD_ID"
@@ -193,16 +200,19 @@
           aarch64-darwin.default =
             let
               pkgs = import nixpkgs { system = "aarch64-darwin"; };
+              tsnetkitPkg = tsnetkit.packages."aarch64-darwin".default;
             in pkgs.mkShellNoCC {
               packages = with pkgs; [
                 qt6.qtbase qt6.qtdeclarative qt6.qtshadertools qt6.qtsvg qt6.qttools
                 cmake pkg-config python3 git gnumake nodejs openssl libopus miniupnpc icu boost libdatachannel
+                tsnetkitPkg
               ];
               # Apple SDK/compiler and signing use the installed Xcode/Aqua
               # session. Third-party tools and libraries come from this lock.
               shellHook = ''
                 export DEVELOPER_DIR="''${DESKPORT_DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
                 export DESKPORT_NIX_DEPS=1
+                export TSNETKIT_PREFIX="${tsnetkitPkg}"
                 export PATH="${pkgs.lib.makeBinPath [ pkgs.qt6.qtbase pkgs.qt6.qttools pkgs.cmake pkgs.pkg-config pkgs.python3 pkgs.git pkgs.gnumake pkgs.nodejs ]}:/usr/bin:/bin:/usr/sbin:/sbin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin"
                 export DESKPORT_QT_BIN=${pkgs.qt6.qtbase}/bin
                 export DESKPORT_QML_IMPORT_PATH=${pkgs.qt6.qtdeclarative}/lib/qt-6/qml

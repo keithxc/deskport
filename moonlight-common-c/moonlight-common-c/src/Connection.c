@@ -26,9 +26,23 @@ int AudioPacketDuration;
 bool AudioEncryptionEnabled;
 bool ReferenceFrameInvalidationSupported;
 uint16_t RtspPortNumber;
+uint16_t RtspConnectPortNumber;
 uint16_t ControlPortNumber;
 uint16_t AudioPortNumber;
 uint16_t VideoPortNumber;
+static LI_MAP_ENDPOINT_CALLBACK endpointMapFn;
+static LI_RELEASE_UDP_ENDPOINT_CALLBACK endpointReleaseUdpFn;
+static void* endpointMapCtx;
+static bool endpointMapped;
+static uint16_t mappedControlPort;
+static uint16_t mappedVideoPort;
+static uint16_t mappedAudioPort;
+
+void LiSetEndpointMapper(LI_MAP_ENDPOINT_CALLBACK mapFn, LI_RELEASE_UDP_ENDPOINT_CALLBACK releaseUdpFn, void* context) {
+    endpointMapFn = mapFn;
+    endpointReleaseUdpFn = releaseUdpFn;
+    endpointMapCtx = context;
+}
 SS_PING AudioPingPayload;
 SS_PING VideoPingPayload;
 uint32_t ControlConnectData;
@@ -141,6 +155,22 @@ void LiStopConnection(void) {
         free(RemoteAddrString);
         RemoteAddrString = NULL;
     }
+    if (endpointReleaseUdpFn != NULL) {
+        if (mappedControlPort != 0) {
+            endpointReleaseUdpFn(endpointMapCtx, mappedControlPort);
+            mappedControlPort = 0;
+        }
+        if (mappedVideoPort != 0) {
+            endpointReleaseUdpFn(endpointMapCtx, mappedVideoPort);
+            mappedVideoPort = 0;
+        }
+        if (mappedAudioPort != 0) {
+            endpointReleaseUdpFn(endpointMapCtx, mappedAudioPort);
+            mappedAudioPort = 0;
+        }
+    }
+    endpointMapped = false;
+    RtspConnectPortNumber = 0;
 }
 
 static void terminationCallbackThreadFunc(void* context)
@@ -345,7 +375,23 @@ int LiStartConnection(PSERVER_INFORMATION serverInfo, PSTREAM_CONFIGURATION stre
     Limelog("Resolving host name...");
     ListenerCallbacks.stageStarting(STAGE_NAME_RESOLUTION);
     LC_ASSERT(RtspPortNumber != 0);
-    if (RtspPortNumber != 48010) {
+    RtspConnectPortNumber = RtspPortNumber;
+    endpointMapped = false;
+    mappedControlPort = 0;
+    mappedVideoPort = 0;
+    mappedAudioPort = 0;
+
+    char mappedRtspHost[256] = {0};
+    uint16_t mappedRtspPort = 0;
+    if (endpointMapFn != NULL &&
+        endpointMapFn(endpointMapCtx, serverInfo->address, RtspPortNumber, false,
+                      mappedRtspHost, sizeof(mappedRtspHost), &mappedRtspPort) &&
+        mappedRtspHost[0] != '\0' && mappedRtspPort != 0) {
+        endpointMapped = true;
+        RtspConnectPortNumber = mappedRtspPort;
+        err = resolveHostName(mappedRtspHost, AF_INET, mappedRtspPort, &RemoteAddr, &AddrLen);
+    }
+    else if (RtspPortNumber != 48010) {
         // If we have an alternate RTSP port, use that as our test port. The host probably
         // isn't listening on 47989 or 47984 anyway, since they're using alternate ports.
         err = resolveHostName(serverInfo->address, AF_UNSPEC, RtspPortNumber, &RemoteAddr, &AddrLen);
@@ -385,7 +431,14 @@ int LiStartConnection(PSERVER_INFORMATION serverInfo, PSTREAM_CONFIGURATION stre
     // If STREAM_CFG_AUTO was requested, determine the streamingRemotely value
     // now that we have resolved the target address and impose the video packet
     // size cap if required.
-    if (StreamConfig.streamingRemotely == STREAM_CFG_AUTO) {
+    if (endpointMapped) {
+        StreamConfig.streamingRemotely = STREAM_CFG_REMOTE;
+        if (StreamConfig.packetSize > 1024) {
+            Limelog("Packet size capped at 1024 bytes for userspace tunnel streaming\n");
+            StreamConfig.packetSize = 1024;
+        }
+    }
+    else if (StreamConfig.streamingRemotely == STREAM_CFG_AUTO) {
         bool isNat64 = isNat64SynthesizedAddress(&RemoteAddr);
 
         // It's possible to have a NAT64 prefix on a ULA or other private range,
@@ -436,6 +489,31 @@ int LiStartConnection(PSERVER_INFORMATION serverInfo, PSTREAM_CONFIGURATION stre
     LC_ASSERT(stage == STAGE_RTSP_HANDSHAKE);
     ListenerCallbacks.stageComplete(STAGE_RTSP_HANDSHAKE);
     Limelog("done\n");
+
+    if (endpointMapped && endpointMapFn != NULL) {
+        char udpHost[256];
+        uint16_t udpPort = 0;
+        if (ControlPortNumber != 0 &&
+            endpointMapFn(endpointMapCtx, serverInfo->address, ControlPortNumber, true, udpHost, sizeof(udpHost), &udpPort) &&
+            udpPort != 0) {
+            ControlPortNumber = udpPort;
+            mappedControlPort = udpPort;
+        }
+        udpPort = 0;
+        if (VideoPortNumber != 0 &&
+            endpointMapFn(endpointMapCtx, serverInfo->address, VideoPortNumber, true, udpHost, sizeof(udpHost), &udpPort) &&
+            udpPort != 0) {
+            VideoPortNumber = udpPort;
+            mappedVideoPort = udpPort;
+        }
+        udpPort = 0;
+        if (AudioPortNumber != 0 &&
+            endpointMapFn(endpointMapCtx, serverInfo->address, AudioPortNumber, true, udpHost, sizeof(udpHost), &udpPort) &&
+            udpPort != 0) {
+            AudioPortNumber = udpPort;
+            mappedAudioPort = udpPort;
+        }
+    }
 
     Limelog("Initializing control stream...");
     ListenerCallbacks.stageStarting(STAGE_CONTROL_STREAM_INIT);

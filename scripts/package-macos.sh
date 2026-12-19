@@ -107,6 +107,9 @@ codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none --options run
 codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none --options runtime "$app/Contents/Helpers/deskport-recovery"
 cp LICENSE "$app/Contents/Resources/DeskPort-LICENSE"
 cp docs/BUNDLED_COMPONENTS.md "$app/Contents/Resources/"
+if [ -n "${TSNETKIT_PREFIX:-}" ] && [ -f "$TSNETKIT_PREFIX/share/licenses/tsnetkit/THIRD_PARTY_NOTICES.md" ]; then
+    cp "$TSNETKIT_PREFIX/share/licenses/tsnetkit/THIRD_PARTY_NOTICES.md" "$app/Contents/Resources/TSNetKit-THIRD_PARTY_NOTICES.md"
+fi
 codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none "$app/Contents/Helpers/deskport-display"
 codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none \
     --options runtime --entitlements host/macos/entitlements.plist "$app"

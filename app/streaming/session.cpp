@@ -30,6 +30,9 @@
 #include "backend/richpresencemanager.h"
 
 #include <Limelight.h>
+#ifdef DESKPORT_ENABLE_TSNETKIT
+#include "backend/tailscalemanager.h"
+#endif
 #include <SDL.h>
 #include "utils.h"
 
@@ -1164,6 +1167,34 @@ bool Session::startConnectionAsync()
     }
 
     if (m_RecoveryCancelled) return false;
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    TailscaleManager::setActiveStreamHost(streamAddress.address());
+    LiSetEndpointMapper(
+        [](void*, const char* remoteHost, uint16_t remotePort, bool isUdp,
+           char* outHost, uint32_t outHostCap, uint16_t* outPort) -> bool {
+            if (!remoteHost || !remoteHost[0] || !remotePort || !outHost || outHostCap < 16 || !outPort) return false;
+            const QString host = QString::fromUtf8(remoteHost);
+            if (!isUdp) {
+                QString mapped;
+                uint16_t port = 0;
+                if (!TailscaleManager::resolveTcp(host, remotePort, &mapped, &port)) return false;
+                const QByteArray utf = mapped.toUtf8();
+                if (static_cast<uint32_t>(utf.size()) + 1 > outHostCap) return false;
+                memcpy(outHost, utf.constData(), static_cast<size_t>(utf.size()) + 1);
+                *outPort = port;
+                return true;
+            }
+            const uint16_t localPort = TailscaleManager::openUdpForward(host, remotePort);
+            if (localPort == 0) return false;
+            memcpy(outHost, "127.0.0.1", 10);
+            *outPort = localPort;
+            return true;
+        },
+        [](void*, uint16_t mappedPort) {
+            TailscaleManager::closeUdpForward(mappedPort);
+        },
+        nullptr);
+#endif
     int err = LiStartConnection(&hostInfo, &m_StreamConfig, &k_ConnCallbacks,
                                 &m_VideoCallbacks, &m_AudioCallbacks,
                                 NULL, 0, NULL, 0);

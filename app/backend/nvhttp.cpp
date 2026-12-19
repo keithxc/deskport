@@ -1,5 +1,8 @@
 #include "smalltcptunnel.h"
 #include "nvcomputer.h"
+#ifdef DESKPORT_ENABLE_TSNETKIT
+#include "tailscalemanager.h"
+#endif
 #include <Limelight.h>
 
 #include <QDebug>
@@ -501,6 +504,16 @@ NvHTTP::openConnection(QUrl baseUrl,
 
     // Build a URL for the request
     QUrl url(baseUrl);
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    {
+        QString mappedHost;
+        uint16_t mappedPort = 0;
+        if (TailscaleManager::resolveTcp(url.host(), static_cast<uint16_t>(url.port()), &mappedHost, &mappedPort)) {
+            url.setHost(mappedHost);
+            url.setPort(mappedPort);
+        }
+    }
+#endif
     url.setPath("/" + command);
 
     // Use a common UID for Moonlight clients to allow them to quit

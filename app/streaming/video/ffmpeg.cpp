@@ -1,5 +1,8 @@
 #include <Limelight.h>
 #include "ffmpeg.h"
+#ifdef DESKPORT_ENABLE_TSNETKIT
+#include "backend/tailscalemanager.h"
+#endif
 #include "ffmpeg_compat.h"
 #include "streaming/session.h"
 #include "h264-sps.h"
@@ -866,13 +869,21 @@ void FFmpegVideoDecoder::stringifyVideoStats(VIDEO_STATS& stats, char* output, i
     }
 
     if (stats.renderedFrames != 0) {
-        char rttString[32];
+        char rttString[96];
+        QByteArray routeSuffix;
+#ifdef DESKPORT_ENABLE_TSNETKIT
+        const QString routeLabel = TailscaleManager::activeRouteLabel();
+        if (!routeLabel.isEmpty()) {
+            routeSuffix = QStringLiteral(" · %1").arg(routeLabel).toUtf8();
+        }
+#endif
 
         if (stats.lastRtt != 0) {
-            snprintf(rttString, sizeof(rttString), "%u ms (variance: %u ms)", stats.lastRtt, stats.lastRttVariance);
+            snprintf(rttString, sizeof(rttString), "%u ms (variance: %u ms)%s",
+                     stats.lastRtt, stats.lastRttVariance, routeSuffix.constData());
         }
         else {
-            snprintf(rttString, sizeof(rttString), "N/A");
+            snprintf(rttString, sizeof(rttString), "N/A%s", routeSuffix.constData());
         }
 
         ret = snprintf(&output[offset],

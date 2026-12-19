@@ -960,6 +960,12 @@ void LiRequestIdrFrame(void);
 #define LI_FF_CONTROLLER_TOUCH_EVENTS 0x02 // LiSendControllerTouchEvent() supported
 uint32_t LiGetHostFeatureFlags(void);
 
+// Optional userspace tunnel endpoint mapper (e.g. embedded Tailscale).
+typedef bool (*LI_MAP_ENDPOINT_CALLBACK)(void* context, const char* remoteHost, uint16_t remotePort,
+                                         bool isUdp, char* outHost, uint32_t outHostCap, uint16_t* outPort);
+typedef void (*LI_RELEASE_UDP_ENDPOINT_CALLBACK)(void* context, uint16_t mappedPort);
+void LiSetEndpointMapper(LI_MAP_ENDPOINT_CALLBACK mapFn, LI_RELEASE_UDP_ENDPOINT_CALLBACK releaseUdpFn, void* context);
+
 #ifdef __cplusplus
 }
 #endif
