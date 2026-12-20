@@ -2377,6 +2377,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>ขยายหน้าต่างที่เปิดอยู่และหน้าต่างใหม่โดยอัตโนมัติบนคอมพิวเตอร์ macOS และ Windows ไม่มีผลกับเดสก์ท็อป Linux</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>ปิด</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale ในตัว</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3888,6 +3896,10 @@
             <source>Remove from list</source>
             <translation>ลบออกจากรายการ</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>เส้นทาง</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3944,6 +3956,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>ปุ่มลัดต้องมี Control, Alt/Option หรือ Meta/Command</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>กำลังเชื่อมต่อ...</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>สามารถติดต่อได้</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>ไม่สามารถติดต่อได้</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>ปิด</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>เชื่อมต่อแล้ว</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>ไม่พร้อมใช้งาน</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>VPN ระบบ</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>VPN ระบบ (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>จำเป็นต้องลงชื่อเข้าใช้</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>รอการอนุมัติ</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>ข้อผิดพลาด</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>ไม่พบ</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>ทำงานอยู่</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>ทำงานอยู่ (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>ทำงานอยู่ (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>ออนไลน์ · เชื่อมต่อตรง</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>ออนไลน์ · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>P2P โดยตรง</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>P2P โดยตรง (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>รีเลย์ DERP</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>รีเลย์ DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>การทดสอบ Ping ล้มเหลว</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>เชื่อมต่อตรง</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale เชื่อมต่อตรง</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>รีเลย์ Tailscale (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Tailscale ของระบบเชื่อมต่อตรง</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>รีเลย์ Tailscale ของระบบ (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>Tailscale VPN ของระบบ</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale ออฟไลน์</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>บันทึก</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>ยกเลิก</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>เพิ่ม</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>ปิด</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>คัดลอกแล้ว</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>ชื่ออุปกรณ์</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale ในตัว</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>เปิดใช้งาน Tailscale ในตัว</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>เรียกใช้โหนด Tailscale เฉพาะในแอปโดยไม่ใช้ช่อง VPN ของระบบ และจะหยุดชั่วคราวโดยอัตโนมัติเมื่อ Tailscale VPN ของระบบทำงานอยู่</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>สถานะ</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Tailscale ของระบบ</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>ไม่พบ</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>Tailscale VPN ของระบบกำลังทำงานอยู่ โหนดในตัวจึงหยุดชั่วคราวโดยอัตโนมัติ</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>IP ของ Tailscale</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>คัดลอก</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>คัดลอกที่อยู่ IP</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>คัดลอกที่อยู่ IP ไปยังคลิปบอร์ดแล้ว</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>เปิดหน้าลงชื่อเข้าใช้</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>ลงชื่อเข้าใช้ให้เสร็จในเบราว์เซอร์ หรือคัดลอก URL สำหรับการอนุมัติใน Headscale</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>คัดลอก URL ลงชื่อเข้าใช้</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>คัดลอก URL ลงชื่อเข้าใช้ไปยังคลิปบอร์ดแล้ว</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>การตั้งค่า</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>เซิร์ฟเวอร์ควบคุม</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (ค่าเริ่มต้น)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>เว้นว่างไว้เพื่อใช้ Tailscale อย่างเป็นทางการ หรือกรอก URL เซิร์ฟเวอร์ Headscale ของคุณ (https://…)</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>กรอก URL แบบ http:// หรือ https:// ที่ถูกต้อง หรือเว้นว่างไว้เพื่อใช้ Tailscale อย่างเป็นทางการ</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>ชื่อโฮสต์ที่แสดงใน tailnet ของคุณ</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>กรอกชื่ออุปกรณ์</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>บันทึกการตั้งค่าแล้ว</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>คีย์ยืนยันตัวตนล่วงหน้า</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>ลงชื่อเข้าใช้ด้วยคีย์ยืนยันตัวตนล่วงหน้า</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>ลงทะเบียนทันทีด้วยคีย์ยืนยันตัวตนของ Tailscale หรือ Headscale</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>วางคีย์ยืนยันตัวตนล่วงหน้าแบบใช้ครั้งเดียวของ Tailscale หรือ Headscale</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… หรือคีย์ Headscale</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>กรอกคีย์ยืนยันตัวตน</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>ลงชื่อเข้าใช้</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>รีเฟรชสถานะ</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>ลงชื่อออก</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>ลงชื่อออกและรีเซ็ตโหนด</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>ลงชื่อออกจาก Tailscale หรือไม่?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>ลบข้อมูลประจำตัวโหนด Tailscale ที่แอปนี้บันทึกไว้ออกจากอุปกรณ์นี้</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>อุปกรณ์ใน Tailnet</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>อุปกรณ์ใน Tailnet (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>ยังไม่พบอุปกรณ์อื่นใน tailnet ของคุณ</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>เพิ่มไปยังอุปกรณ์ DeskPort</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>ทดสอบการเชื่อมต่อ (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>กำลังทดสอบการเชื่อมต่อ…</translation>
         </message>
     </context>
 </TS>

@@ -2372,6 +2372,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>Agrandit automatiquement les fenêtres ouvertes et nouvelles sur les ordinateurs macOS et Windows. Sans effet sur les bureaux Linux.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>Désactivé</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale intégré</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3883,6 +3891,10 @@
             <source>Remove from list</source>
             <translation>Retirer de la liste</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>Itinéraire</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3939,6 +3951,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>Un raccourci doit inclure Control, Alt/Option ou Meta/Command.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>Connexion…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>En ligne</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>Hors ligne</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Désactivé</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Connecté</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Indisponible</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>VPN système</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>VPN système (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>Connexion requise</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>Approbation en attente</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Erreur</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Non détecté</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>Actif</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>Actif (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>Actif (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>En ligne · Direct</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>En ligne · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>P2P direct</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>P2P direct (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>Relais DERP</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>Relais DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Échec du ping.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT : %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>Direct</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale direct</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Relais Tailscale (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Tailscale système direct</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>Relais Tailscale système (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>VPN Tailscale du système</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale hors ligne</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Désactivé</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Copié</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>Nom de l’appareil</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale intégré</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>Activer Tailscale intégré</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>Exécute un nœud Tailscale limité à l’application sans utiliser l’emplacement VPN du système. Se met automatiquement en pause lorsque le VPN Tailscale du système est actif.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>État</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Tailscale du système</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Non détecté</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>Le VPN Tailscale du système est déjà actif ; le nœud intégré est automatiquement mis en pause.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>IP Tailscale</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Copier</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>Copier l’adresse IP</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>Adresse IP copiée dans le presse-papiers.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>Ouvrir la page de connexion</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>Terminez la connexion dans votre navigateur ou copiez l’URL pour l’approbation Headscale.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>Copier l’URL de connexion</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>URL de connexion copiée dans le presse-papiers.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>Configuration</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>Serveur de contrôle</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (par défaut)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>Laissez vide pour Tailscale officiel ou saisissez l’URL de votre serveur Headscale (https://…).</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>Saisissez une URL http:// ou https:// valide, ou laissez vide pour Tailscale officiel.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>Nom d’hôte affiché sur votre tailnet.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>Saisissez un nom d’appareil.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>Paramètres enregistrés.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>Clé de pré-authentification</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>Se connecter avec une clé de pré-authentification</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Enregistrez immédiatement l’appareil à l’aide d’une clé d’authentification Tailscale ou Headscale.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>Collez une clé de pré-authentification Tailscale ou Headscale à usage unique.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… ou clé Headscale</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>Saisissez une clé d’authentification.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>Se connecter</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>Actualiser l’état</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>Se déconnecter</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>Se déconnecter et réinitialiser le nœud</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Se déconnecter de Tailscale ?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>Supprime l’identité du nœud Tailscale enregistrée par cette application sur cet appareil.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Appareils Tailnet</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Appareils Tailnet (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>Aucun autre appareil n’a encore été détecté sur votre tailnet.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>Ajouter aux appareils DeskPort</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>Tester la connexion (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>Test de la connexion…</translation>
         </message>
     </context>
 </TS>

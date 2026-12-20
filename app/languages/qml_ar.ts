@@ -2372,6 +2372,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>يكبّر النوافذ المفتوحة والجديدة تلقائيًا على أجهزة macOS وWindows. لا يؤثر على أسطح مكتب Linux.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>إيقاف</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale المدمج</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3883,6 +3891,10 @@
             <source>Remove from list</source>
             <translation>إزالة من القائمة</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>المسار</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3939,6 +3951,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>يجب أن يتضمن الاختصار Control أو Alt/Option أو Meta/Command.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>جارٍ الاتصال…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>متصل</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>غير متصل</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>إيقاف</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>متصل</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>غير متاح</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>VPN النظام</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>VPN النظام (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>يلزم تسجيل الدخول</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>بانتظار الموافقة</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطأ</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>غير مكتشف</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>نشط</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>نشط (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>نشط (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>متصل · مباشر</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>متصل · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>اتصال P2P مباشر</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>اتصال P2P مباشر (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>مرحل DERP</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>مرحل DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>فشل اختبار Ping.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>زمن الاستجابة: %1 مللي ثانية</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>مباشر</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale مباشر</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>مرحل Tailscale (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Tailscale النظام مباشر</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>مرحل Tailscale النظام (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>Tailscale VPN للنظام</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale غير متصل</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>حفظ</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>يضيف</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>إيقاف</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>تم النسخ</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>اسم الجهاز</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale المدمج</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>تفعيل Tailscale المدمج</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>يشغّل عقدة Tailscale خاصة بالتطبيق دون استخدام منفذ VPN للنظام. يتوقف مؤقتًا تلقائيًا عندما يكون Tailscale VPN على مستوى النظام نشطًا.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>الحالة</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Tailscale النظام</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>غير مكتشف</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>Tailscale VPN للنظام نشط بالفعل؛ تم إيقاف العقدة المدمجة مؤقتًا تلقائيًا.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>عنوان IP لـ Tailscale</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>نسخ</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>نسخ عنوان IP</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>تم نسخ عنوان IP إلى الحافظة.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>فتح صفحة تسجيل الدخول</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>أكمل تسجيل الدخول في المتصفح أو انسخ الرابط لموافقة Headscale.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>نسخ رابط تسجيل الدخول</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>تم نسخ رابط تسجيل الدخول إلى الحافظة.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>الإعدادات</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>خادم التحكم</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (افتراضي)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>اتركه فارغًا لاستخدام Tailscale الرسمي، أو أدخل رابط خادم Headscale الخاص بك (https://…).</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>أدخل رابط http:// أو https:// صالحًا، أو اتركه فارغًا لاستخدام Tailscale الرسمي.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>اسم المضيف الذي يظهر في شبكة tailnet الخاصة بك.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>أدخل اسم الجهاز.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>تم حفظ الإعدادات.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>مفتاح التفويض المسبق</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>تسجيل الدخول بمفتاح التفويض المسبق</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>سجّل فورًا باستخدام مفتاح مصادقة Tailscale أو Headscale.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>الصق مفتاح تفويض مسبق لمرة واحدة من Tailscale أو Headscale.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… أو مفتاح Headscale</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>أدخل مفتاح المصادقة.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>تسجيل الدخول</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>تحديث الحالة</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>تسجيل الخروج</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>تسجيل الخروج وإعادة تعيين العقدة</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>تسجيل الخروج من Tailscale؟</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>يزيل هوية عقدة Tailscale المحفوظة لهذا التطبيق من هذا الجهاز.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>أجهزة Tailnet</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>أجهزة Tailnet (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>لم يتم العثور على أجهزة أخرى في شبكة tailnet بعد.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>إضافة إلى أجهزة DeskPort</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>اختبار الاتصال (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>جارٍ اختبار الاتصال…</translation>
         </message>
     </context>
 </TS>

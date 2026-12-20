@@ -2372,6 +2372,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>macOS 및 Windows 컴퓨터에서 열려 있는 창과 새 창을 자동으로 최대화합니다. Linux 데스크톱에는 영향을 주지 않습니다.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>꺼짐</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>내장 Tailscale</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3883,6 +3891,10 @@
             <source>Remove from list</source>
             <translation>목록에서 제거</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>경로</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3939,6 +3951,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>단축키에는 Control, Alt/Option 또는 Meta/Command가 필요합니다.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>연결 중…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>온라인</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>오프라인</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>꺼짐</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>연결됨</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>사용 불가</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>시스템 VPN</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>시스템 VPN (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>로그인 필요</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>승인 대기 중</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>오류</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>감지되지 않음</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>활성</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>활성 (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>활성 (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>온라인 · 직접 연결</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>온라인 · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>직접 P2P</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>직접 P2P (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>DERP 릴레이</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>DERP 릴레이 (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping에 실패했습니다.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>직접 연결</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale 직접 연결</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Tailscale 릴레이 (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>시스템 Tailscale 직접 연결</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>시스템 Tailscale 릴레이 (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>시스템 Tailscale VPN</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale 오프라인</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>저장</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>취소</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>추가하다</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>꺼짐</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>복사됨</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>기기 이름</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>내장 Tailscale</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>내장 Tailscale 사용</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>시스템 VPN 슬롯을 사용하지 않고 앱 전용 Tailscale 노드를 실행합니다. OS 수준의 Tailscale VPN이 활성화되면 자동으로 일시 중지됩니다.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>상태</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>시스템 Tailscale</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>감지되지 않음</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>시스템 Tailscale VPN이 이미 활성화되어 내장 노드가 자동으로 일시 중지되었습니다.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>Tailscale IP</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>복사</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>IP 주소 복사</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>IP 주소가 클립보드에 복사되었습니다.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>로그인 페이지 열기</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>브라우저에서 로그인을 완료하거나 Headscale 승인을 위해 URL을 복사하세요.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>로그인 URL 복사</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>로그인 URL이 클립보드에 복사되었습니다.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>구성</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>제어 서버</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (기본값)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>공식 Tailscale을 사용하려면 비워 두거나 Headscale 서버 URL(https://…)을 입력하세요.</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>유효한 http:// 또는 https:// URL을 입력하거나 공식 Tailscale을 사용하려면 비워 두세요.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>tailnet에 표시되는 호스트 이름입니다.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>기기 이름을 입력하세요.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>설정이 저장되었습니다.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>사전 인증 키</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>사전 인증 키로 로그인</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Tailscale 또는 Headscale 인증 키로 즉시 등록합니다.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>일회용 Tailscale 또는 Headscale 사전 인증 키를 붙여넣으세요.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… 또는 Headscale 키</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>인증 키를 입력하세요.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>로그인</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>상태 새로고침</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>로그아웃</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>로그아웃 및 노드 재설정</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Tailscale에서 로그아웃할까요?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>이 기기에서 앱에 저장된 Tailscale 노드 ID를 제거합니다.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Tailnet 기기</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Tailnet 기기 (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>tailnet에서 아직 다른 기기를 찾지 못했습니다.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>DeskPort 기기에 추가</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>연결 테스트 (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>연결 테스트 중…</translation>
         </message>
     </context>
 </TS>

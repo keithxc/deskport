@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).resolve().parents[1]
 subprocess.run([sys.executable, str(root/'scripts/sync-translations.py'), '--check'], check=True)
 languages = [language['qt'] for language in json.loads((root/'shared/deskport-core/i18n/languages.json').read_text()) if language['qt'] != 'en']
-pages = ("main", "MainTopBar", "MainStatusDialogs", "PcView", "PcGroupFolderDialog", "DeviceCard", "DevicePanel", "DeviceSettings", "DeviceAdvanced", "SettingsHome", "ShortcutDialog", "HelpView", "NavigableDialog", "HostView", "BindView", "PeerEditor", "SetupView", "BindingApproval", "DesktopSegue", "StreamSegue")
+pages = ("main", "MainTopBar", "MainStatusDialogs", "PcView", "PcGroupFolderDialog", "DeviceCard", "DevicePanel", "DeviceSettings", "DeviceAdvanced", "SettingsHome", "ShortcutDialog", "TailscaleDialog", "HelpView", "NavigableDialog", "HostView", "BindView", "PeerEditor", "SetupView", "BindingApproval", "DesktopSegue", "StreamSegue")
 for language in languages:
     tree = ET.parse(root / "app/languages" / f"qml_{language}.ts")
     contexts = {
@@ -35,7 +35,7 @@ for language in languages:
         messages = [(page, text) for text in re.findall(r'qsTr\("((?:[^"\\]|\\.)*)"\)', source)]
         messages += re.findall(r'qsTranslate\("([^"]+)",\s*"((?:[^"\\]|\\.)*)"', source)
         messages_to_check += messages
-    for source_file in ("streaming/input/input.cpp", "backend/clipboardchannel.cpp"):
+    for source_file in ("streaming/input/input.cpp", "backend/clipboardchannel.cpp", "backend/tailscalemanager.cpp"):
         source = (root / "app" / source_file).read_text()
         messages_to_check += re.findall(r'QCoreApplication::translate\("([^"]+)",\s*"((?:[^"\\]|\\.)*)"', source)
     messages_to_check += [("Session", text) for text in (

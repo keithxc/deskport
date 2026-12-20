@@ -2377,6 +2377,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>Maximaliseert geopende en nieuwe vensters automatisch op macOS- en Windows-computers. Heeft geen invloed op Linux-bureaubladen.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>Uit</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Ingebouwde Tailscale</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3888,6 +3896,10 @@
             <source>Remove from list</source>
             <translation>Verwijderen uit de lijst</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>Route</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3944,6 +3956,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>Een sneltoets vereist Control, Alt/Option of Meta/Command.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>Verbinden…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>Online</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>Offline</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Uit</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Aangesloten</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Niet beschikbaar</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>Systeem-VPN</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>Systeem-VPN (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>Aanmelden vereist</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>Wacht op goedkeuring</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Fout</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Niet gedetecteerd</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>Actief</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>Actief (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>Actief (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>Online · Direct</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>Online · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>Direct P2P</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>Direct P2P (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>DERP-relay</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>DERP-relay (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping mislukt.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>Direct</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale direct</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Tailscale-relay (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Systeem-Tailscale direct</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>Systeem-Tailscale-relay (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>Systeem-Tailscale-VPN</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale offline</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>Redden</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Annuleren</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Toevoegen</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Uit</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Gekopieerd</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>Apparaatnaam</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Ingebouwde Tailscale</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>Ingebouwde Tailscale inschakelen</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>Voert een app-gebonden Tailscale-knooppunt uit zonder het systeem-VPN-slot te gebruiken. Pauzeert automatisch wanneer de Tailscale-VPN van het systeem actief is.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Systeem-Tailscale</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Niet gedetecteerd</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>De systeem-Tailscale-VPN is al actief; het ingebouwde knooppunt is automatisch gepauzeerd.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>Tailscale-IP</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Kopiëren</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>IP-adres kopiëren</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>IP-adres gekopieerd naar klembord.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>Aanmeldpagina openen</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>Voltooi het aanmelden in je browser of kopieer de URL voor goedkeuring in Headscale.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>Aanmeld-URL kopiëren</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>Aanmeld-URL gekopieerd naar klembord.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>Configuratie</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>Beheerserver</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (Standaard)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>Laat leeg voor officieel Tailscale of voer de URL van je Headscale-server in (https://…).</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>Voer een geldige http://- of https://-URL in, of laat leeg voor officieel Tailscale.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>Hostnaam die in je tailnet wordt weergegeven.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>Voer een apparaatnaam in.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>Instellingen opgeslagen.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>Pre-auth-sleutel</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>Aanmelden met pre-auth-sleutel</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Registreer direct met een Tailscale- of Headscale-authenticatiesleutel.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>Plak een eenmalige Tailscale- of Headscale-pre-auth-sleutel.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… of Headscale-sleutel</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>Voer een authenticatiesleutel in.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>Aanmelden</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>Status vernieuwen</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>Afmelden</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>Afmelden en knooppunt resetten</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Afmelden bij Tailscale?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>Verwijdert de opgeslagen Tailscale-knooppuntidentiteit van deze app op dit apparaat.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Tailnet-apparaten</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Tailnet-apparaten (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>Nog geen andere apparaten gevonden in je tailnet.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>Toevoegen aan DeskPort-apparaten</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>Verbinding testen (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>Verbinding testen…</translation>
         </message>
     </context>
 </TS>

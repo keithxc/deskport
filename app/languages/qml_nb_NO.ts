@@ -1380,6 +1380,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation type="unfinished" />
         </message>
+        <message>
+            <source>Off</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation type="unfinished" />
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -1458,6 +1466,335 @@
         </message>
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
+            <translation type="unfinished" />
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>Påkoblet</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>Frakoblet</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Error</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Active</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation type="unfinished" />
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Off</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Status</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation type="unfinished" />
+        </message>
+    </context>
+    <context>
+        <name>DevicePanel</name>
+        <message>
+            <source>Route</source>
             <translation type="unfinished" />
         </message>
     </context>

@@ -517,3 +517,89 @@ QtObject {
         QCOMPARE(window->winId(),nativeRoot);
         QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join('\n')));
 }
+
+void UiPages::tailscaleDialogRendersAndValidatesWithoutWarnings() {
+        QQmlEngine engine;
+        const QString gui = qEnvironmentVariable("TEST_GUI_DIR");
+        QQmlComponent themeComponent(&engine, QUrl::fromLocalFile(gui + "/UiTheme.qml"));
+        QScopedPointer<QObject> theme(themeComponent.create()); QVERIFY(theme);
+        QQmlComponent tsFixture(&engine);
+        tsFixture.setData(R"(import QtQuick 2.12
+QtObject {
+    property bool available: true
+    property bool enabled: true
+    property string state: "running"
+    property string summaryText: "100.64.0.10"
+    property string systemStatusText: "Not detected"
+    property bool systemActive: false
+    property string selfIp: "100.64.0.10"
+    property string selfName: "deskport-mac"
+    property string tailnet: "example.ts.net"
+    property string controlUrl: ""
+    property string hostname: "deskport-mac"
+    property string authUrl: "https://login.example.invalid/a/1234"
+    property string lastError: ""
+    property var peers: [
+        {name: "studio-pc", ip: "100.64.0.20", os: "linux", online: true, direct: true, relay: "", routeLabel: "Online · Direct"}
+    ]
+    property string copied: ""
+    property string savedUrl: ""
+    property string savedHost: ""
+    property string signedKey: ""
+    property int refreshes: 0
+    property int logouts: 0
+    property string pingedTarget: ""
+    signal pingFinished(string target, bool ok, string summary)
+    function setEnabled(on) { enabled = on }
+    function saveConfig(url, host) { savedUrl = url; savedHost = host; controlUrl = url; hostname = host }
+    function signInWithAuthKey(key) { signedKey = key }
+    function logout() { logouts++ }
+    function refresh() { refreshes++ }
+    function pingPeer(target) { pingedTarget = target; pingFinished(target, true, "Direct P2P (203.0.113.2:41641) · RTT: 4.2 ms") }
+    function peerRouteLabel(host) { return "Tailscale Direct" }
+    function isRouteRelayed(host) { return false }
+    function copyText(text) { copied = text; return true }
+})", QUrl());
+        QScopedPointer<QObject> ts(tsFixture.create()); QVERIFY2(ts, qPrintable(tsFixture.errorString()));
+        engine.rootContext()->setContextProperty("ui", theme.data());
+        engine.rootContext()->setContextProperty("diagnostics", &Diagnostics::instance());
+        engine.rootContext()->setContextProperty("tailscaleManager", ts.data());
+        QStringList warnings;
+        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError>& errors) {
+            for (const auto& error : errors) warnings << error.toString();
+        });
+        QQmlComponent component(&engine, QUrl::fromLocalFile(gui + "/SettingsHome.qml"));
+        QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+        QScopedPointer<QObject> page(component.create()); QVERIFY2(page, qPrintable(component.errorString()));
+        auto item = qobject_cast<QQuickItem*>(page.data()); QVERIFY(item);
+        QQuickWindow window; window.resize(820, 900);
+        item->setParentItem(window.contentItem()); item->setSize(QSizeF(820, 900));
+        window.show(); QTest::qWait(80);
+        auto row = page->findChild<QObject*>("tailscaleRow"); QVERIFY(row);
+        QVERIFY(row->property("visible").toBool());
+        QCOMPARE(row->property("value").toString(), QString("100.64.0.10"));
+        QVERIFY(QMetaObject::invokeMethod(row, "clicked"));
+        auto dialog = page->findChild<QObject*>("tailscaleDialog"); QVERIFY(dialog);
+        QTRY_VERIFY(dialog->property("visible").toBool());
+        QVERIFY(ts->property("refreshes").toInt() >= 1);
+        auto copySelf = dialog->findChild<QObject*>("tailscaleCopySelfIp"); QVERIFY(copySelf);
+        QVERIFY(QMetaObject::invokeMethod(copySelf, "clicked"));
+        QCOMPARE(ts->property("copied").toString(), QString("100.64.0.10"));
+        auto controlField = dialog->findChild<QObject*>("tailscaleControlField"); QVERIFY(controlField);
+        auto saveBtn = dialog->findChild<QObject*>("tailscaleSaveButton"); QVERIFY(saveBtn);
+        controlField->setProperty("text", QString("ftp://invalid"));
+        QVERIFY(QMetaObject::invokeMethod(saveBtn, "clicked"));
+        auto formErr = dialog->findChild<QObject*>("tailscaleFormError"); QVERIFY(formErr);
+        QVERIFY(!formErr->property("text").toString().isEmpty());
+        controlField->setProperty("text", QString("https://hs.example.invalid"));
+        QVERIFY(QMetaObject::invokeMethod(saveBtn, "clicked"));
+        QCOMPARE(ts->property("savedUrl").toString(), QString("https://hs.example.invalid"));
+        auto dialogContent = dialog->property("contentItem").value<QQuickItem*>(); QVERIFY(dialogContent);
+        auto peerPing = findVisual(dialogContent, "tailscalePeerPing-0"); QVERIFY(peerPing);
+        QVERIFY(QMetaObject::invokeMethod(peerPing, "clicked"));
+        QCOMPARE(ts->property("pingedTarget").toString(), QString("100.64.0.20"));
+        auto pingNotice = findVisual(dialogContent, "tailscalePingNotice"); QVERIFY(pingNotice);
+        QVERIFY(pingNotice->property("text").toString().contains("Direct P2P"));
+        const auto bad = warnings.filter(QRegularExpression("ReferenceError|TypeError|binding loop|Binding loop|Cannot assign|Unable to assign|Missing parent|Component is not ready"));
+        QVERIFY2(bad.isEmpty(), qPrintable(bad.join('\n')));
+}

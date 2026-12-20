@@ -2372,6 +2372,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>macOS དང་ Windows གློག་ཀླད་ཐོག་གི་ཁ་ཕྱེ་བའི་སྒེའུ་ཁུང་དང་སྒེའུ་ཁུང་གསར་པ་རང་འགུལ་གྱིས་ཆེ་ཤོས་སུ་བཟོ། Linux ཅོག་ངོས་ལ་ཤུགས་རྐྱེན་མེད།</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>ཁ་རྒྱག</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>ནང་འཇུག་ Tailscale</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3883,6 +3891,10 @@
             <source>Remove from list</source>
             <translation>ཐོ་གཞུང་ནས་ཕྱིར་འཐེན་བྱེད་པ།</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>ལམ་བུ།</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3939,6 +3951,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>མྱུར་མཐེབ་ལ་ Control དང་ Alt/Option ཡང་ན་ Meta/Command དགོས།</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>མཐུད་བཞིན་ཡོད།</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>དྲ་ཐོག</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>དྲ་ཕྱི།</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>ཁ་རྒྱག</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>མཐུད་ཡོད།</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>ཐོབ་མི་ཐུབ།</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>མ་ལག་ VPN</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>མ་ལག་ VPN (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>ནང་འཇུག་བྱེད་དགོས།</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>ཆོག་མཆན་སྒུག་བཞིན་པ།</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>ནོར་འཁྲུལ།</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>མ་རྙེད།</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>འཁོར་སྐྱོད་བཞིན་པ།</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>འཁོར་སྐྱོད་བཞིན་པ (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>འཁོར་སྐྱོད་བཞིན་པ (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>དྲ་ཐོག · ཐད་འབྲེལ།</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>དྲ་ཐོག · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>ཐད་འབྲེལ་ P2P</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>ཐད་འབྲེལ་ P2P (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>DERP བརྒྱུད་གཏོང་།</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>DERP བརྒྱུད་གཏོང་ (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping ཚོད་ལྟ་ཕམ་སོང་།</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>ཐད་འབྲེལ།</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale ཐད་འབྲེལ།</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Tailscale བརྒྱུད་གཏོང་ (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>མ་ལག་ Tailscale ཐད་འབྲེལ།</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>མ་ལག་ Tailscale བརྒྱུད་གཏོང་ (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>མ་ལག་ Tailscale VPN</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale དྲ་བྲལ།</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>ཉར་ཚགས།</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>མེད་པར་བཟོ།</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>སྣོན་པ</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>ཁ་རྒྱག</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>བཤུས་ཟིན།</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>ཡོ་བྱད་ཀྱི་མིང་།</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>ནང་འཇུག་ Tailscale</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>ནང་འཇུག་ Tailscale སྤྱོད་འགོ་འཛུགས།</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>མ་ལག་ VPN སྤྱོད་མི་དགོས་པར་མཉེན་ཆས་ནང་ཁོ་ནར་ Tailscale མདུད་ཚིགས་འཁོར་སྐྱོད་བྱེད། མ་ལག་གི་ Tailscale VPN འཁོར་སྐྱོད་བྱེད་སྐབས་རང་འགུལ་གྱིས་བར་མཚམས་འཇོག</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>གནས་བབ།</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>མ་ལག་གི་ Tailscale</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>མ་རྙེད།</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>མ་ལག་གི་ Tailscale VPN འཁོར་སྐྱོད་བཞིན་པས། ནང་འཇུག་མདུད་ཚིགས་རང་འགུལ་གྱིས་བར་མཚམས་བཞག་ཡོད།</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>Tailscale IP</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>བཤུ།</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>IP ཁ་བྱང་བཤུ།</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>IP ཁ་བྱང་དྲས་སྦྱར་པང་ལ་བཤུས་ཟིན།</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>ནང་འཇུག་དྲ་ངོས་ཁ་ཕྱེ།</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>དྲ་ལྟ་ཆས་ནང་ནང་འཇུག་གྲུབ་པར་བྱེད་པའམ་ Headscale ཆོག་མཆན་ཆེད་ URL བཤུས།</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>ནང་འཇུག་ URL བཤུ།</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>ནང་འཇུག་ URL དྲས་སྦྱར་པང་ལ་བཤུས་ཟིན།</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>སྒྲིག་འགོད།</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>ཚོད་འཛིན་ཞབས་ཞུ་ཆས།</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (སོར་བཞག)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>གཞུང་འབྲེལ་ Tailscale སྤྱོད་ན་སྟོང་པར་བཞག ཡང་ན་ Headscale ཞབས་ཞུ་ཆས་ཀྱི་ URL (https://…) འཇུག</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>ཁུངས་ལྡན་གྱི་ http:// ཡང་ན་ https:// URL འཇུག་པའམ་གཞུང་འབྲེལ་ Tailscale ཆེད་སྟོང་པར་བཞག</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>ཁྱེད་ཀྱི་ tailnet ནང་མངོན་པའི་གཙོ་འཕྲུལ་མིང་།</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>ཡོ་བྱད་ཀྱི་མིང་ཞིག་འཇུག</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>སྒྲིག་འགོད་ཉར་ཟིན།</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>སྔོན་འགྲོའི་དཔང་ཡིག་ལྡེ་མིག</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>སྔོན་འགྲོའི་དཔང་ཡིག་ལྡེ་མིག་གིས་ནང་འཇུག</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Tailscale ཡང་ན་ Headscale གི་དཔང་ཡིག་ལྡེ་མིག་སྤྱད་དེ་འཕྲལ་དུ་ཐོ་འགོད་བྱེད།</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>ཐེངས་གཅིག་སྤྱོད་པའི་ Tailscale ཡང་ན་ Headscale སྔོན་འགྲོའི་དཔང་ཡིག་ལྡེ་མིག་སྦྱར།</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… ཡང་ན་ Headscale ལྡེ་མིག</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>དཔང་ཡིག་ལྡེ་མིག་ཅིག་འཇུག</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>ནང་འཇུག</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>གནས་བབ་གསར་སྒྱུར།</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>ཕྱིར་འཐོན།</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>ཕྱིར་འཐོན་དང་མདུད་ཚིགས་བསྐྱར་སྒྲིག</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Tailscale ནས་ཕྱིར་འཐོན་ནམ།</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>ཡོ་བྱད་འདི་ནས་མཉེན་ཆས་འདིས་ཉར་བའི་ Tailscale མདུད་ཚིགས་ངོ་བོ་སུབ་ཀྱི་རེད།</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Tailnet ཡོ་བྱད།</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Tailnet ཡོ་བྱད (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>ཁྱེད་ཀྱི་ tailnet ནང་ད་དུང་ཡོ་བྱད་གཞན་མ་རྙེད།</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>DeskPort ཡོ་བྱད་ནང་སྣོན།</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>འབྲེལ་མཐུད་ཚོད་ལྟ (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>འབྲེལ་མཐུད་ཚོད་ལྟ་བྱེད་བཞིན་པ…</translation>
         </message>
     </context>
 </TS>

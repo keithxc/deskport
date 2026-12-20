@@ -2372,6 +2372,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>Memaksimumkan tetingkap terbuka dan baharu secara automatik pada komputer macOS dan Windows. Tidak menjejaskan desktop Linux.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>Mati</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale terbina dalam</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3883,6 +3891,10 @@
             <source>Remove from list</source>
             <translation>Alih keluar daripada senarai</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>Laluan</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3939,6 +3951,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>Pintasan memerlukan Control, Alt/Option atau Meta/Command.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>Menyambung…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>dalam talian</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>Luar talian</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Mati</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Bersambung</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Tidak tersedia</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>VPN sistem</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>VPN sistem (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>Log masuk diperlukan</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>Menunggu kelulusan</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Ralat</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Tidak dikesan</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>Aktif</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>Aktif (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>Aktif (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>Dalam talian · Terus</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>Dalam talian · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>P2P terus</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>P2P terus (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>Geganti DERP</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>Geganti DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping gagal.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>Terus</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale terus</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Geganti Tailscale (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Tailscale sistem terus</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>Geganti Tailscale sistem (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>VPN Tailscale sistem</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale luar talian</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>Jimat</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Batal</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Tambah</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Mati</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Disalin</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>Nama peranti</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale terbina dalam</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>Dayakan Tailscale terbina dalam</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>Menjalankan nod Tailscale khusus aplikasi tanpa menggunakan slot VPN sistem. Dijeda secara automatik apabila VPN Tailscale peringkat sistem aktif.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Tailscale sistem</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Tidak dikesan</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>VPN Tailscale sistem sudah aktif; nod terbina dalam dijeda secara automatik.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>IP Tailscale</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Salin</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>Salin alamat IP</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>Alamat IP disalin ke papan keratan.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>Buka halaman log masuk</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>Lengkapkan log masuk dalam pelayar atau salin URL untuk kelulusan Headscale.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>Salin URL log masuk</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>URL log masuk disalin ke papan keratan.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>Konfigurasi</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>Pelayan kawalan</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (Lalai)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>Biarkan kosong untuk Tailscale rasmi, atau masukkan URL pelayan Headscale anda (https://…).</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>Masukkan URL http:// atau https:// yang sah, atau biarkan kosong untuk Tailscale rasmi.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>Nama hos yang dipaparkan pada tailnet anda.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>Masukkan nama peranti.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>Tetapan disimpan.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>Kunci pra-pengesahan</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>Log masuk dengan kunci pra-pengesahan</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Daftar serta-merta menggunakan kunci pengesahan Tailscale atau Headscale.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>Tampal kunci pra-pengesahan sekali guna Tailscale atau Headscale.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… atau kunci Headscale</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>Masukkan kunci pengesahan.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>Log masuk</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>Segar semula status</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>Log keluar</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>Log keluar &amp; tetapkan semula nod</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Log keluar daripada Tailscale?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>Membuang identiti nod Tailscale yang disimpan oleh aplikasi ini daripada peranti ini.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Peranti Tailnet</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Peranti Tailnet (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>Tiada peranti lain ditemui pada tailnet anda lagi.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>Tambah ke Peranti DeskPort</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>Uji sambungan (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>Menguji sambungan…</translation>
         </message>
     </context>
 </TS>

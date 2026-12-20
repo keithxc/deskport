@@ -13,6 +13,8 @@ NavigableDialog {
     property string reportedName
     property string operatingSystem
     property string address
+    property string routeLabel: ""
+    property bool routeRelayed: false
     property string details
     property bool online: false
     property bool paired: false
@@ -109,6 +111,13 @@ NavigableDialog {
                 UiRow { readOnly: true; title: qsTr("System"); value: panel.operatingSystem || qsTr("Unknown") }
                 UiRow { readOnly: true; title: qsTr("Connection"); value: panel.bound ? qsTr("DeskPort binding") : panel.paired ? qsTr("Legacy pairing") : qsTr("Not set up") }
                 UiRow { readOnly: true; title: qsTr("Address"); value: panel.address || qsTr("Unknown") }
+                UiRow {
+                    objectName: "panelRoute"
+                    visible: panel.activeSession && panel.routeLabel.length > 0
+                    readOnly: true
+                    title: qsTr("Route")
+                    value: panel.routeLabel
+                }
                 UiRow {
                     objectName: "panelTechnical"
                     title: qsTr("Technical details"); expanded: panel.showTechnical

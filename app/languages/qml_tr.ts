@@ -2377,6 +2377,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>macOS ve Windows bilgisayarlarda açık ve yeni pencereleri otomatik olarak büyütür. Linux masaüstlerini etkilemez.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>Kapalı</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Yerleşik Tailscale</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3888,6 +3896,10 @@
             <source>Remove from list</source>
             <translation>Listeden kaldır</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>Rota</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3944,6 +3956,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>Bir kısayol Control, Alt/Option veya Meta/Command içermelidir.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>Bağlanıyor…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>Çevrimiçi</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>Çevrimdışı</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Kapalı</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Bağlı</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Kullanılamıyor</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>Sistem VPN</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>Sistem VPN (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>Oturum açma gerekli</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>Onay bekleniyor</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Hata</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Algılanmadı</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>Etkin</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>Etkin (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>Etkin (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>Çevrimiçi · Doğrudan</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>Çevrimiçi · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>Doğrudan P2P</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>Doğrudan P2P (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>DERP aktarması</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>DERP aktarması (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping başarısız oldu.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>Doğrudan</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale doğrudan</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Tailscale aktarması (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Sistem Tailscale doğrudan</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>Sistem Tailscale aktarması (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>Sistem Tailscale VPN</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale çevrimdışı</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>Kaydetmek</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>İptal</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Eklemek</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Kapalı</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Kopyalandı</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>Cihaz adı</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Yerleşik Tailscale</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>Yerleşik Tailscale'i etkinleştir</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>Sistem VPN yuvasını kullanmadan uygulama kapsamlı bir Tailscale düğümü çalıştırır. Sistem düzeyinde Tailscale VPN etkin olduğunda otomatik olarak duraklatılır.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Durum</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Sistem Tailscale</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Algılanmadı</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>Sistem Tailscale VPN zaten etkin; yerleşik düğüm otomatik olarak duraklatıldı.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>Tailscale IP</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Kopyala</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>IP adresini kopyala</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>IP adresi panoya kopyalandı.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>Oturum açma sayfasını aç</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>Tarayıcıda oturum açmayı tamamlayın veya Headscale onayı için URL'yi kopyalayın.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>Oturum açma URL'sini kopyala</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>Oturum açma URL'si panoya kopyalandı.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>Yapılandırma</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>Kontrol sunucusu</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (Varsayılan)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>Resmi Tailscale için boş bırakın veya Headscale sunucu URL'nizi (https://…) girin.</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>Geçerli bir http:// veya https:// URL'si girin ya da resmi Tailscale için boş bırakın.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>Tailnet ağınızda gösterilen ana bilgisayar adı.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>Bir cihaz adı girin.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>Ayarlar kaydedildi.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>Ön kimlik doğrulama anahtarı</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>Ön kimlik doğrulama anahtarıyla oturum aç</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Tailscale veya Headscale kimlik doğrulama anahtarıyla hemen kaydolun.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>Tek kullanımlık bir Tailscale veya Headscale ön kimlik doğrulama anahtarı yapıştırın.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… veya Headscale anahtarı</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>Bir kimlik doğrulama anahtarı girin.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>Oturum aç</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>Durumu yenile</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>Oturumu kapat</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>Oturumu kapat ve düğümü sıfırla</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Tailscale oturumu kapatılsın mı?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>Bu uygulamanın bu cihazda kayıtlı Tailscale düğüm kimliğini kaldırır.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Tailnet cihazları</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Tailnet cihazları (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>Tailnet ağınızda henüz başka cihaz bulunamadı.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>DeskPort Cihazlarına ekle</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>Bağlantıyı test et (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>Bağlantı test ediliyor…</translation>
         </message>
     </context>
 </TS>

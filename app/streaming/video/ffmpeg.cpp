@@ -872,9 +872,10 @@ void FFmpegVideoDecoder::stringifyVideoStats(VIDEO_STATS& stats, char* output, i
         char rttString[96];
         QByteArray routeSuffix;
 #ifdef DESKPORT_ENABLE_TSNETKIT
-        const QString routeLabel = TailscaleManager::activeRouteLabel();
+        // ModeSeven.ttf only covers basic ASCII glyphs; keep overlay route label ASCII.
+        const QString routeLabel = TailscaleManager::activeRouteLabelAscii();
         if (!routeLabel.isEmpty()) {
-            routeSuffix = QStringLiteral(" · %1").arg(routeLabel).toUtf8();
+            routeSuffix = QStringLiteral(" | %1").arg(routeLabel).toUtf8();
         }
 #endif
 

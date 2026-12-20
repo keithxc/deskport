@@ -33,4 +33,5 @@ private slots:
     void shortcutChooserSupportsKeyboardAndSmallWindows();
     void commonLanguagesRetranslateSettings();
     void bundledManualIncludesDesktopFeaturesInChineseAndEnglish();
+    void tailscaleDialogRendersAndValidatesWithoutWarnings();
 };

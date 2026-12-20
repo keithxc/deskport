@@ -2420,6 +2420,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>在 macOS 和 Windows 电脑上自动最大化已打开和新打开的窗口。不影响 Linux 桌面。</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>内置 Tailscale</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3995,6 +4003,10 @@
             <source>Remove from list</source>
             <translation>从列表移除</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>连接路由</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -4051,6 +4063,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>快捷键必须包含 Control、Alt/Option 或 Meta/Command。</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>连接中…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>在线</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>离线</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>已连接</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>不可用</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>系统 VPN</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>系统 VPN（%1）</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>需要登录</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>等待批准</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>错误</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>未检测到</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>运行中</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>运行中（%1）</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>运行中（%1 · %2）</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>在线 · 直连</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>在线 · DERP 中继（%1）</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>P2P 直连</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>P2P 直连（%1）</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>DERP 中继</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>DERP 中继（%1）</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping 测试失败。</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>往返延迟：%1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale 直连</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Tailscale 中继（%1）</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>系统 Tailscale 直连</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>系统 Tailscale 中继（%1）</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>系统 Tailscale VPN</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale 离线</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>添加</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>已复制</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>设备名称</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>内置 Tailscale</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>启用内置 Tailscale</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>仅在应用内运行 Tailscale 节点，不占用系统 VPN 通道。检测到系统级 Tailscale VPN 运行时会自动暂停让出。</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>系统 Tailscale</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>未检测到</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>系统 Tailscale VPN 正在运行，内置节点已自动暂停让出。</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>Tailscale IP</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>复制</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>复制 IP 地址</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>IP 地址已复制到剪贴板。</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>打开登录页面</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>请在浏览器中完成登录，或复制链接用于 Headscale 审批。</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>复制登录链接</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>登录链接已复制到剪贴板。</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>配置</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>控制服务器</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale（默认）</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>留空以使用官方 Tailscale，或填写自建 Headscale 服务器地址（https://…）。</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>请输入有效的 http:// 或 https:// 地址，或留空以使用官方 Tailscale。</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>在 tailnet 中显示的设备主机名。</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>请输入设备名称。</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>设置已保存。</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>预授权密钥</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>使用预授权密钥登录</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>使用 Tailscale 或 Headscale 授权密钥立即注册节点。</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>粘贴一次性 Tailscale 或 Headscale 预授权密钥。</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… 或 Headscale 密钥</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>请输入授权密钥。</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>登录</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>刷新状态</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>退出登录</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>退出登录并重置节点</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>退出 Tailscale 登录？</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>将从此设备移除本应用保存的 Tailscale 节点身份。</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Tailnet 设备</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Tailnet 设备（%1）</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>当前 tailnet 中暂未发现其他设备。</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>添加到 DeskPort 设备</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>测试连接（Ping）</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>测速</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>正在测试连接…</translation>
         </message>
     </context>
     <context>

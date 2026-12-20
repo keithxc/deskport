@@ -2380,6 +2380,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>macOS や Windows コンピューターで開いているウィンドウと新しいウィンドウを自動的に最大化します。Linux デスクトップには影響しません。</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>オフ</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>内蔵 Tailscale</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3907,6 +3915,10 @@
             <source>Remove from list</source>
             <translation>リストから削除</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>ルート</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3963,6 +3975,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>ショートカットには Control、Alt/Option、Meta/Command のいずれかが必要です。</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>接続中…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>オンライン</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>オフライン</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>オフ</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>接続済み</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>取得できません</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>システム VPN</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>システム VPN（%1）</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>サインインが必要</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>承認待ち</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>エラー</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>未検出</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>有効</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>有効（%1）</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>有効（%1 · %2）</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>オンライン · 直接接続</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>オンライン · DERP（%1）</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>直接 P2P</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>直接 P2P（%1）</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>DERP リレー</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>DERP リレー（%1）</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping に失敗しました。</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>直接接続</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale 直接接続</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Tailscale リレー（%1）</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>システム Tailscale 直接接続</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>システム Tailscale リレー（%1）</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>システム Tailscale VPN</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale オフライン</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>キャンセル</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>追加</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>オフ</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>コピー済み</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>デバイス名</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>内蔵 Tailscale</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>内蔵 Tailscale を有効にする</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>システムの VPN スロットを使わずにアプリ専用の Tailscale ノードを実行します。OS の Tailscale VPN が有効な場合は自動的に一時停止します。</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>ステータス</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>システム Tailscale</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>未検出</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>システムの Tailscale VPN がすでに有効なため、内蔵ノードは自動的に一時停止しています。</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>Tailscale IP</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>コピー</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>IP アドレスをコピー</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>IP アドレスをクリップボードにコピーしました。</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>サインインページを開く</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>ブラウザーでサインインを完了するか、Headscale 承認用に URL をコピーしてください。</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>サインイン URL をコピー</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>サインイン URL をクリップボードにコピーしました。</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>構成</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>コントロールサーバー</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale（デフォルト）</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>公式 Tailscale を使う場合は空欄のままにするか、Headscale サーバーの URL（https://…）を入力してください。</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>有効な http:// または https:// の URL を入力するか、公式 Tailscale の場合は空欄にしてください。</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>tailnet 上で表示されるホスト名です。</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>デバイス名を入力してください。</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>設定を保存しました。</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>事前認証キー</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>事前認証キーでサインイン</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Tailscale または Headscale の認証キーを使ってすぐに登録します。</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>使い捨ての Tailscale または Headscale 事前認証キーを貼り付けてください。</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… または Headscale キー</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>認証キーを入力してください。</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>サインイン</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>ステータスを更新</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>サインアウト</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>サインアウトしてノードをリセット</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Tailscale からサインアウトしますか？</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>このアプリに保存された Tailscale ノードの認証情報をこのデバイスから削除します。</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Tailnet デバイス</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Tailnet デバイス（%1）</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>tailnet 上に他のデバイスはまだ見つかりません。</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>DeskPort デバイスに追加</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>接続をテスト（Ping）</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>接続をテストしています…</translation>
         </message>
     </context>
 </TS>

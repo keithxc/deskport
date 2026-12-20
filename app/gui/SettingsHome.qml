@@ -108,15 +108,17 @@ UiPage {
             detail: qsTr("Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.")
             Accessible.description: detail
             switchable: true; on: preferences.autoMaximizeRemoteWindows
+            divider: tailscaleRow.visible
             onSwitched: function(value) { preferences.autoMaximizeRemoteWindows = value; save() }
         }
         UiRow {
+            id: tailscaleRow
             objectName: "tailscaleRow"
             visible: typeof tailscaleManager !== "undefined" && tailscaleManager.available
             iconSource: "qrc:/res/ui/link.svg"
-            title: "Built-in Tailscale"
-            value: typeof tailscaleManager !== "undefined" ? tailscaleManager.summaryText : "Off"
-            opens: true; divider: false
+            title: qsTr("Built-in Tailscale")
+            value: typeof tailscaleManager !== "undefined" ? tailscaleManager.summaryText : qsTr("Off")
+            divider: false
             onClicked: tailscaleDialog.open()
         }
     }
@@ -252,6 +254,9 @@ UiPage {
     }
     TailscaleDialog {
         id: tailscaleDialog
+        onAddPeerRequested: function(address) {
+            if (typeof showAddDevice === "function") showAddDevice(address)
+        }
     }
     ReadingPanel {
         id: titleBarPanel

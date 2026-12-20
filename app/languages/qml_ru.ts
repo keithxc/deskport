@@ -2377,6 +2377,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>Автоматически разворачивает открытые и новые окна на компьютерах macOS и Windows. Не влияет на рабочие столы Linux.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>Выключенный</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Встроенный Tailscale</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3888,6 +3896,10 @@
             <source>Remove from list</source>
             <translation>Удалить из списка</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>Маршрут</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3944,6 +3956,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>Сочетание должно включать Control, Alt/Option или Meta/Command.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>Подключение…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>В сети</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>Не в сети</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Выключенный</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Подключено</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Недоступно</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>Системный VPN</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>Системный VPN (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>Требуется вход</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>Ожидается одобрение</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Ошибка</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Не обнаружен</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>Активен</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>Активен (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>Активен (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>В сети · Напрямую</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>В сети · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>Прямое P2P</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>Прямое P2P (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>Ретранслятор DERP</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>Ретранслятор DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ошибка пинга.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 мс</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>Напрямую</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale напрямую</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Ретранслятор Tailscale (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Системный Tailscale напрямую</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>Системный ретранслятор Tailscale (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>Системный VPN Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale не в сети</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>Сохранять</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Отмена</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Добавлять</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Выключенный</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Скопировано</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>Имя устройства</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Встроенный Tailscale</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>Включить встроенный Tailscale</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>Запускает узел Tailscale внутри приложения, не занимая системный слот VPN. Автоматически приостанавливается при активном системном VPN Tailscale.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Состояние</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Системный Tailscale</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Не обнаружен</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>Системный VPN Tailscale уже активен; встроенный узел автоматически приостановлен.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>IP Tailscale</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Копировать</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>Копировать IP-адрес</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>IP-адрес скопирован в буфер обмена.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>Открыть страницу входа</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>Завершите вход в браузере или скопируйте URL для одобрения в Headscale.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>Копировать URL входа</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>URL входа скопирован в буфер обмена.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>Настройка</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>Сервер управления</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (по умолчанию)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>Оставьте пустым для официального Tailscale или введите URL вашего сервера Headscale (https://…).</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>Введите корректный URL http:// или https:// либо оставьте пустым для официального Tailscale.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>Имя хоста, отображаемое в вашей сети tailnet.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>Введите имя устройства.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>Настройки сохранены.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>Ключ предварительной авторизации</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>Войти с ключом предварительной авторизации</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Мгновенная регистрация с помощью ключа авторизации Tailscale или Headscale.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>Вставьте одноразовый ключ предварительной авторизации Tailscale или Headscale.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… или ключ Headscale</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>Введите ключ авторизации.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>Войти</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>Обновить состояние</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>Выйти</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>Выйти и сбросить узел</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Выйти из Tailscale?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>Удаляет сохранённые учётные данные узла Tailscale этого приложения с устройства.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Устройства Tailnet</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Устройства Tailnet (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>Другие устройства в вашей сети tailnet пока не найдены.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>Добавить в устройства DeskPort</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>Проверить соединение (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Пинг</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>Проверка соединения…</translation>
         </message>
     </context>
 </TS>

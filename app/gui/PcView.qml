@@ -340,6 +340,10 @@ GridView {
             hostId: model.hostId; deviceName: model.name
             alias: model.alias || ""; reportedName: model.reportedName || ""
             operatingSystem: model.operatingSystem; address: model.address; details: model.details
+            routeLabel: typeof tailscaleManager !== "undefined" && tailscaleManager.available && activeSession
+                ? (tailscaleManager.state, tailscaleManager.peerRouteLabel(model.hostAddress)) : ""
+            routeRelayed: typeof tailscaleManager !== "undefined" && tailscaleManager.available && activeSession
+                ? (tailscaleManager.state, tailscaleManager.isRouteRelayed(model.hostAddress)) : false
             online: model.online; paired: model.paired; unknown: model.statusUnknown
             activeSession: pcGrid.connected(model.hostId)
             sessionState: pcGrid.stateFor(model.hostId)

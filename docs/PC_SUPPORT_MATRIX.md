@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-17 from desktop base `6eb9a586ec8efe169444f1feefc4a433420a0b2e` and pinned core
-`3b4661d5e402e1d77196ffe96bb03a1e74019cfa`. This source review adds optional client-driven remote window auto-maximization (`autoMaximize` v1 on macOS and Windows hosts; Linux hosts omit the capability), on top of the 2.9.6 Lucide icon catalog, Silex-style concentric anchored popovers, ScrollPacer token bucket, and 15-chapter desktop manual.
+Reviewed 2026-12-20 from desktop base `a4cd712fb57c745cf98ee0ea7e17df86680b7227` and pinned core
+`cd4f72ec555b52dc942994e1a9ee5813f6d7bb96`. This source review adds 22-locale UI localization and polished cross-platform controls for Built-in Tailscale (TSNetKit v0.2.0) and live route indicators, on top of optional client-driven remote window auto-maximization (`autoMaximize` v1 on macOS and Windows hosts), the 2.9.6 Lucide icon catalog, Silex-style concentric anchored popovers, ScrollPacer token bucket, and 15-chapter desktop manual.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix

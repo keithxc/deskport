@@ -1,7 +1,8 @@
 #pragma once
 
-#include <QObject>
+#include <QEvent>
 #include <QMutex>
+#include <QObject>
 #include <QString>
 #include <QVariantList>
 
@@ -14,6 +15,7 @@ class TailscaleManager : public QObject {
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(QString summaryText READ summaryText NOTIFY changed)
     Q_PROPERTY(QString systemStatusText READ systemStatusText NOTIFY changed)
+    Q_PROPERTY(bool systemActive READ systemActive NOTIFY changed)
     Q_PROPERTY(QString selfIp READ selfIp NOTIFY changed)
     Q_PROPERTY(QString selfName READ selfName NOTIFY changed)
     Q_PROPERTY(QString tailnet READ tailnet NOTIFY changed)
@@ -34,6 +36,7 @@ public:
     QString state() const;
     QString summaryText() const;
     QString systemStatusText() const;
+    bool systemActive() const;
     QString selfIp() const;
     QString selfName() const;
     QString tailnet() const;
@@ -52,6 +55,8 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void pingPeer(const QString &target);
     Q_INVOKABLE QString peerRouteLabel(const QString &host) const;
+    Q_INVOKABLE bool isRouteRelayed(const QString &host) const;
+    Q_INVOKABLE bool copyText(const QString &text) const;
 
     // Static helpers for transport layers (thread-safe; safe when disabled or uncompiled).
     static bool resolveTcp(const QString &host, uint16_t port, QString *outHost, uint16_t *outPort);
@@ -64,10 +69,14 @@ public:
     // Active stream host tracking for live Direct vs DERP Relay indicator in stats overlay.
     static void setActiveStreamHost(const QString &host);
     static QString activeRouteLabel();
+    static QString activeRouteLabelAscii();
 
 signals:
     void changed();
     void pingFinished(const QString &target, bool ok, const QString &summary);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void applyHostListeners();

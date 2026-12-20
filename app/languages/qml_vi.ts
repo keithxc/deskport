@@ -2377,6 +2377,14 @@
             <source>Automatically maximize open and new windows on macOS and Windows computers. Does not affect Linux desktops.</source>
             <translation>Tự động phóng to các cửa sổ đang mở và cửa sổ mới trên máy tính macOS và Windows. Không ảnh hưởng đến màn hình Linux.</translation>
         </message>
+        <message>
+            <source>Off</source>
+            <translation>Tắt</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale tích hợp</translation>
+        </message>
     </context>
     <context>
         <name>DeviceCard</name>
@@ -3888,6 +3896,10 @@
             <source>Remove from list</source>
             <translation>Xóa khỏi danh sách</translation>
         </message>
+        <message>
+            <source>Route</source>
+            <translation>Tuyến đường</translation>
+        </message>
     </context>
     <context>
         <name>HelpView</name>
@@ -3944,6 +3956,328 @@
         <message>
             <source>A shortcut needs Control, Alt/Option or Meta/Command.</source>
             <translation>Phím tắt cần có Control, Alt/Option hoặc Meta/Command.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleManager</name>
+        <message>
+            <source>Connecting…</source>
+            <translation>Đang kết nối…</translation>
+        </message>
+        <message>
+            <source>Online</source>
+            <translation>Trực tuyến</translation>
+        </message>
+        <message>
+            <source>Offline</source>
+            <translation>Ngoại tuyến</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Tắt</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Đã kết nối</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Không có sẵn</translation>
+        </message>
+        <message>
+            <source>System VPN</source>
+            <translation>VPN hệ thống</translation>
+        </message>
+        <message>
+            <source>System VPN (%1)</source>
+            <translation>VPN hệ thống (%1)</translation>
+        </message>
+        <message>
+            <source>Sign in required</source>
+            <translation>Cần đăng nhập</translation>
+        </message>
+        <message>
+            <source>Approval pending</source>
+            <translation>Đang chờ phê duyệt</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Lỗi</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Không phát hiện</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>Đang hoạt động</translation>
+        </message>
+        <message>
+            <source>Active (%1)</source>
+            <translation>Đang hoạt động (%1)</translation>
+        </message>
+        <message>
+            <source>Active (%1 · %2)</source>
+            <translation>Đang hoạt động (%1 · %2)</translation>
+        </message>
+        <message>
+            <source>Online · Direct</source>
+            <translation>Trực tuyến · Trực tiếp</translation>
+        </message>
+        <message>
+            <source>Online · DERP (%1)</source>
+            <translation>Trực tuyến · DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Direct P2P</source>
+            <translation>P2P trực tiếp</translation>
+        </message>
+        <message>
+            <source>Direct P2P (%1)</source>
+            <translation>P2P trực tiếp (%1)</translation>
+        </message>
+        <message>
+            <source>DERP relay</source>
+            <translation>Chuyển tiếp DERP</translation>
+        </message>
+        <message>
+            <source>DERP relay (%1)</source>
+            <translation>Chuyển tiếp DERP (%1)</translation>
+        </message>
+        <message>
+            <source>Ping failed.</source>
+            <translation>Ping thất bại.</translation>
+        </message>
+        <message>
+            <source>RTT: %1 ms</source>
+            <translation>RTT: %1 ms</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>Trực tiếp</translation>
+        </message>
+        <message>
+            <source>Tailscale</source>
+            <translation>Tailscale</translation>
+        </message>
+        <message>
+            <source>Tailscale Direct</source>
+            <translation>Tailscale trực tiếp</translation>
+        </message>
+        <message>
+            <source>Tailscale Relay (%1)</source>
+            <translation>Chuyển tiếp Tailscale (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale Direct</source>
+            <translation>Tailscale hệ thống trực tiếp</translation>
+        </message>
+        <message>
+            <source>System Tailscale Relay (%1)</source>
+            <translation>Chuyển tiếp Tailscale hệ thống (%1)</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN</source>
+            <translation>VPN Tailscale hệ thống</translation>
+        </message>
+        <message>
+            <source>Tailscale Offline</source>
+            <translation>Tailscale ngoại tuyến</translation>
+        </message>
+    </context>
+    <context>
+        <name>TailscaleDialog</name>
+        <message>
+            <source>Save</source>
+            <translation>Cứu</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Huỷ bỏ</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Thêm vào</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Tắt</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Đã sao chép</translation>
+        </message>
+        <message>
+            <source>Device name</source>
+            <translation>Tên thiết bị</translation>
+        </message>
+        <message>
+            <source>Built-in Tailscale</source>
+            <translation>Tailscale tích hợp</translation>
+        </message>
+        <message>
+            <source>Enable built-in Tailscale</source>
+            <translation>Bật Tailscale tích hợp</translation>
+        </message>
+        <message>
+            <source>Runs an app-scoped Tailscale node without using the system VPN slot. Automatically pauses when OS-level Tailscale VPN is active.</source>
+            <translation>Chạy nút Tailscale riêng trong ứng dụng mà không dùng khe VPN hệ thống. Tự động tạm dừng khi VPN Tailscale cấp hệ thống đang hoạt động.</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Trạng thái</translation>
+        </message>
+        <message>
+            <source>System Tailscale</source>
+            <translation>Tailscale hệ thống</translation>
+        </message>
+        <message>
+            <source>Not detected</source>
+            <translation>Không phát hiện</translation>
+        </message>
+        <message>
+            <source>System Tailscale VPN is already active; built-in node is automatically paused.</source>
+            <translation>VPN Tailscale hệ thống đã hoạt động; nút tích hợp đã tự động tạm dừng.</translation>
+        </message>
+        <message>
+            <source>Tailscale IP</source>
+            <translation>IP Tailscale</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Sao chép</translation>
+        </message>
+        <message>
+            <source>Copy IP address</source>
+            <translation>Sao chép địa chỉ IP</translation>
+        </message>
+        <message>
+            <source>IP address copied to clipboard.</source>
+            <translation>Đã sao chép địa chỉ IP vào bộ nhớ tạm.</translation>
+        </message>
+        <message>
+            <source>Open sign-in page</source>
+            <translation>Mở trang đăng nhập</translation>
+        </message>
+        <message>
+            <source>Complete sign-in in your browser or copy the URL for Headscale approval.</source>
+            <translation>Hoàn tất đăng nhập trong trình duyệt hoặc sao chép URL để phê duyệt trên Headscale.</translation>
+        </message>
+        <message>
+            <source>Copy sign-in URL</source>
+            <translation>Sao chép URL đăng nhập</translation>
+        </message>
+        <message>
+            <source>Sign-in URL copied to clipboard.</source>
+            <translation>Đã sao chép URL đăng nhập vào bộ nhớ tạm.</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>Cấu hình</translation>
+        </message>
+        <message>
+            <source>Control server</source>
+            <translation>Máy chủ điều khiển</translation>
+        </message>
+        <message>
+            <source>Tailscale (Default)</source>
+            <translation>Tailscale (Mặc định)</translation>
+        </message>
+        <message>
+            <source>Leave empty for official Tailscale, or enter your Headscale server URL (https://…).</source>
+            <translation>Để trống để dùng Tailscale chính thức, hoặc nhập URL máy chủ Headscale của bạn (https://…).</translation>
+        </message>
+        <message>
+            <source>Enter a valid http:// or https:// URL, or leave empty for official Tailscale.</source>
+            <translation>Nhập URL http:// hoặc https:// hợp lệ, hoặc để trống để dùng Tailscale chính thức.</translation>
+        </message>
+        <message>
+            <source>Hostname shown to your tailnet.</source>
+            <translation>Tên máy chủ hiển thị trong tailnet của bạn.</translation>
+        </message>
+        <message>
+            <source>Enter a device name.</source>
+            <translation>Nhập tên thiết bị.</translation>
+        </message>
+        <message>
+            <source>Settings saved.</source>
+            <translation>Đã lưu cài đặt.</translation>
+        </message>
+        <message>
+            <source>Pre-auth key</source>
+            <translation>Khóa xác thực trước</translation>
+        </message>
+        <message>
+            <source>Sign in with pre-auth key</source>
+            <translation>Đăng nhập bằng khóa xác thực trước</translation>
+        </message>
+        <message>
+            <source>Register immediately using a Tailscale or Headscale auth key.</source>
+            <translation>Đăng ký ngay bằng khóa xác thực Tailscale hoặc Headscale.</translation>
+        </message>
+        <message>
+            <source>Paste a one-time Tailscale or Headscale pre-auth key.</source>
+            <translation>Dán khóa xác thực trước dùng một lần của Tailscale hoặc Headscale.</translation>
+        </message>
+        <message>
+            <source>tskey-auth-… or Headscale key</source>
+            <translation>tskey-auth-… hoặc khóa Headscale</translation>
+        </message>
+        <message>
+            <source>Enter an auth key.</source>
+            <translation>Nhập khóa xác thực.</translation>
+        </message>
+        <message>
+            <source>Sign in</source>
+            <translation>Đăng nhập</translation>
+        </message>
+        <message>
+            <source>Refresh status</source>
+            <translation>Làm mới trạng thái</translation>
+        </message>
+        <message>
+            <source>Sign out</source>
+            <translation>Đăng xuất</translation>
+        </message>
+        <message>
+            <source>Sign out &amp; reset node</source>
+            <translation>Đăng xuất và đặt lại nút</translation>
+        </message>
+        <message>
+            <source>Sign out of Tailscale?</source>
+            <translation>Đăng xuất khỏi Tailscale?</translation>
+        </message>
+        <message>
+            <source>Removes this app's saved Tailscale node identity from this device.</source>
+            <translation>Xóa danh tính nút Tailscale đã lưu của ứng dụng này khỏi thiết bị.</translation>
+        </message>
+        <message>
+            <source>Tailnet devices</source>
+            <translation>Thiết bị Tailnet</translation>
+        </message>
+        <message>
+            <source>Tailnet devices (%1)</source>
+            <translation>Thiết bị Tailnet (%1)</translation>
+        </message>
+        <message>
+            <source>No other devices found on your tailnet yet.</source>
+            <translation>Chưa tìm thấy thiết bị nào khác trong tailnet của bạn.</translation>
+        </message>
+        <message>
+            <source>Add to DeskPort Devices</source>
+            <translation>Thêm vào Thiết bị DeskPort</translation>
+        </message>
+        <message>
+            <source>Test connection (Ping)</source>
+            <translation>Kiểm tra kết nối (Ping)</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>Ping</translation>
+        </message>
+        <message>
+            <source>Testing connection…</source>
+            <translation>Đang kiểm tra kết nối…</translation>
         </message>
     </context>
 </TS>

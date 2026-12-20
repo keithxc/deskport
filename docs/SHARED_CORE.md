@@ -1,3 +1,7 @@
+## Built-in Tailscale UI and live route localization — 2026-12-20
+
+Core `cd4f72ec555b52dc942994e1a9ee5813f6d7bb96` adds 67 new shared UI strings (72 additive portable mobile entries) across all 22 primary locales for Built-in Tailscale settings, system VPN auto-yield notices, sign-in/pre-auth key flows, Tailnet device actions, Ping results, and live Direct/DERP route status. Desktop Git and Nix pins advance together and Qt catalogs are regenerated. No wire contract or workspace arithmetic changes.
+
 ## Optional remote window auto-maximization — 2026-12-17
 
 Core `3b4661d5e402e1d77196ffe96bb03a1e74019cfa` adds the optional `autoMaximize` display capability
