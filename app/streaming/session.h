@@ -149,6 +149,8 @@ private:
     // Live ceiling state: negotiated at the full budget with a capped start.
     bool m_LiveRateNegotiated = false;
     int m_AutomaticKbps = 0, m_RateCapKbps = 0;
+    std::atomic<int> m_LiveRateCapKbps{0};
+    std::atomic<bool> m_DataSaverActive{false};
     DeskPortStream::SessionMediaSettings m_NegotiatedMediaSettings{true, true, false, true};
     // Whether the host accepted per-session audio/cadence at the last launch.
     bool m_HostSessionSettings = true;

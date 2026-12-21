@@ -286,6 +286,8 @@ bool Session::initialize()
         const int cap = std::min(m_StreamConfig.bitrate, DeskPortStream::dataSaverBitrate(m_StreamConfig.width, m_StreamConfig.height));
         if (cap < m_StreamConfig.bitrate) m_RateCapKbps = cap;
     }
+    m_LiveRateCapKbps.store(m_RateCapKbps, std::memory_order_relaxed);
+    m_DataSaverActive.store(m_Preferences->dataSaver, std::memory_order_relaxed);
     if (m_AdaptiveDisplay)
         m_AdaptiveDisplay->beginRateStream(m_RateCapKbps, m_Preferences->dataSaver, m_Preferences->isGameMode());
 

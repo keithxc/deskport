@@ -156,9 +156,15 @@ int main() {
     Call forced {8, -1, 2125000}; assert(before(*ptr, forced) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(finish(*ptr, forced) == 0);
 
-    // A fresh KEY always bypasses Max30/sharpen and cannot start the strict drop loop.
+    // Initial saver KEY (frame_nr <= 1) keeps min_qp 22; mid-stream recovery IDR
+    // (frame_nr > 1) applies min_qp 28 (kRecoveryIdrMinQp) so Data saver recovery
+    // keyframes do not burst 100+ KB on jittery links, then the next P-frame restores 22.
+    static_assert(deskport::kSharpRecoveryIdrMinQp == deskport::kRecoveryIdrMinQp, "recovery IDR QP parity");
     capture(base);
-    Call key {9, -1, 2250000}; assert(before(*ptr, key, true) == 0 && ctx.min == 22 && ctx.max == 51);
+    Call initKey {1, -1, 2200000}; assert(before(*ptr, initKey, true) == 0 && ctx.min == 22 && ctx.max == 51);
+    assert(finish(*ptr, initKey) == 0);
+    capture(base);
+    Call key {9, -1, 2250000}; assert(before(*ptr, key, true) == 0 && ctx.min == 28 && ctx.max == 51);
     assert(finish(*ptr, key) == 0);
     capture(base);
     Call afterKey {10, -1, 2375000}; assert(before(*ptr, afterKey) == 0 && ctx.min == 22 && ctx.max == 30);

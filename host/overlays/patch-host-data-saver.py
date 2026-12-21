@@ -183,8 +183,19 @@ patch('src/video.cpp', '''          if (encode(ctx->frame_nr++, *pos->session, c
           if (pos->deskport_cadence) pos->deskport_cadence->encoded(deskport::encodedBytes(ctx->frame_nr - 1));''')
 
 # FEC: remember the last unrecoverable block and relax the parity minimum.
+# Also record mid-stream recovery IDR requests (after video starts) so mobile
+# clients that recover via IDR without 0x5502 FEC reports still activate the
+# temporary FEC boost and restore saver parity on lossy links.
 patch('src/stream.cpp', '''    std::atomic<int> deskport_remote {-1};''', '''    std::atomic<int> deskport_remote {-1};
+    std::atomic<bool> deskport_video_started {false};
     std::atomic<std::int64_t> deskport_unrecoverable_ms {-deskport::kSaverCleanMs};''')
+patch('src/stream.cpp', '''          session->deskport_remote.store(remote ? 1 : 0, std::memory_order_relaxed);''', '''          session->deskport_remote.store(remote ? 1 : 0, std::memory_order_relaxed);
+          session->deskport_video_started.store(true, std::memory_order_relaxed);''')
+patch('src/stream.cpp', '''      session->video.idr_events->raise(true);''', '''      if (session->deskport_video_started.load(std::memory_order_relaxed)) {
+        session->deskport_unrecoverable_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+      }
+      session->video.idr_events->raise(true);''')
 patch('src/stream.cpp', '''        session->mail->event<int>("deskport_congestion")->raise(1);''', '''        session->mail->event<int>("deskport_congestion")->raise(1);
         session->deskport_unrecoverable_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count();''')

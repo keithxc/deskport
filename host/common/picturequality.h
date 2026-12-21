@@ -16,6 +16,7 @@ inline bool sharpPictureBudget(int kbps, int width, int height) {
 constexpr int kSharpFreshMaxQp = 30;
 constexpr int kSharpRefineMinQp = 18;
 constexpr int kSharpRefineMaxQp = 26;
+constexpr int kSharpRecoveryIdrMinQp = 28;
 constexpr int kSharpSmallUpdateBytes = 512;
 constexpr int kSharpBurstFrameBytes = 24576;
 constexpr std::int64_t kSharpDropCooldownMs = 1200;
@@ -80,11 +81,14 @@ public:
 
     bool pendingRefine() const { return active && refine; }
 
-    QualityRange requestedRange(bool key, std::int64_t nowMs = -1) {
+    QualityRange requestedRange(bool key, std::int64_t nowMs = -1, bool recoveryKey = false) {
         if (key || !active) {
             strictStage = Stage::None;
             fresh = refine = retry = retryNeedsRefine = lastRequestedFresh = false;
             freshCooldownUntilMs = -1;
+            if (key && recoveryKey) {
+                return {std::max(baseMinimum, kSharpRecoveryIdrMinQp), 51};
+            }
             return {baseMinimum, 51};
         }
         if (retry) {

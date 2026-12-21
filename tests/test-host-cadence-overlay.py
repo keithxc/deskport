@@ -102,7 +102,8 @@ for archive in ('sunshine-nix.tar.gz', 'sunshine.tar.gz'):
         assert video.count('cadence.saver = deskport::liveSaver.load() == 1;') == 1
         assert video.count('cadence.game = !cadence.saver && (deskport::liveGame.load() == 1 || ctx->config.deskport_game);') == 1
         assert stream.count('deskport::saverMinParity(deskport::liveSaver.load() == 1,') == 1
-        assert stream.count('session->deskport_unrecoverable_ms = ') == 1
+        assert stream.count('session->deskport_unrecoverable_ms = ') == 2
+        assert stream.count('session->deskport_video_started.store(true, std::memory_order_relaxed);') == 1
         assert (target / 'src/rtsp.cpp').read_text().count('deskport::liveSaver = session.deskport_saver') == 1
         assert (target / 'src/rtsp.cpp').read_text().count('deskport::liveGame = (session.deskport_game && !session.deskport_saver)') == 1
         assert (target / 'src/nvhttp.cpp').read_text().count('get_arg(args, "deskportSaver", "0")') == 1

@@ -3,6 +3,7 @@
 #include "session.h"
 #include "session-events.h"
 #include "backend/diagnostics.h"
+#include "backend/streambudget.h"
 #include "resizetrace.h"
 
 #include <Limelight.h>
@@ -198,12 +199,17 @@ void Session::clConnectionStatusUpdate(int connectionStatus)
 
     switch (connectionStatus)
     {
-    case CONN_STATUS_POOR:
+    case CONN_STATUS_POOR: {
+        const bool suggestReduce = DeskPortStream::shouldSuggestReduceBitrate(
+            s_ActiveSession->m_StreamConfig.bitrate,
+            s_ActiveSession->m_LiveRateCapKbps.load(std::memory_order_relaxed),
+            s_ActiveSession->m_DataSaverActive.load(std::memory_order_relaxed));
         s_ActiveSession->m_OverlayManager.updateOverlayText(Overlay::OverlayStatusUpdate,
-                                                            s_ActiveSession->m_StreamConfig.bitrate > 5000 ?
+                                                            suggestReduce ?
                                                                 "Slow connection to PC\nReduce your bitrate" : "Poor connection to PC");
         s_ActiveSession->m_OverlayManager.setOverlayState(Overlay::OverlayStatusUpdate, true);
         break;
+    }
     case CONN_STATUS_OKAY:
         s_ActiveSession->m_OverlayManager.setOverlayState(Overlay::OverlayStatusUpdate, false);
         break;

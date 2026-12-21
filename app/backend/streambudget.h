@@ -82,4 +82,12 @@ inline int sessionBitrate(bool automatic, bool dataSaver, int manualKbps, int wi
     const int chosen = automatic ? budget : std::max(1, manualKbps);
     return dataSaver ? std::min(chosen, dataSaverBitrate(width, height)) : chosen;
 }
+
+// Poor-connection banners should only advise lowering the bitrate when the live
+// effective target exceeds 5 Mbps and Data saver is not already capping the stream.
+inline bool shouldSuggestReduceBitrate(int negotiatedKbps, int rateCapKbps, bool dataSaver) {
+    if (dataSaver) return false;
+    const int effective = (rateCapKbps > 0) ? std::min(negotiatedKbps, rateCapKbps) : negotiatedKbps;
+    return effective > 5000;
+}
 }

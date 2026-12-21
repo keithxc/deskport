@@ -210,13 +210,25 @@ int main() {
     vbvDrain.completed(true, 13000);
 
     // KEY frame or disable clears cooldown immediately.
+    // Initial IDR (recoveryKey=false) keeps baseMinimum; mid-stream recovery IDR
+    // (recoveryKey=true) raises the floor to kSharpRecoveryIdrMinQp (28) unless
+    // congestion already enforces a stricter floor (32).
     scroll.captured();
     assert(scroll.requestedRange(false, 2500) == (deskport::QualityRange{22, 30}));
     scroll.completed(false, 2500);
-    assert(scroll.requestedRange(true, 2550) == (deskport::QualityRange{22, 51}));
+    assert(scroll.requestedRange(true, 2550, false) == (deskport::QualityRange{22, 51}));
     scroll.completed(true, 2550);
+    assert(scroll.requestedRange(true, 2575, true) == (deskport::QualityRange{28, 51}));
+    scroll.completed(true, 2575);
     scroll.captured();
     assert(scroll.requestedRange(false, 2600) == (deskport::QualityRange{22, 30}));
     scroll.completed(true, 2600);
-    std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, motion/VBV cooldown, burst arming, continuous capture, KEY and policy transitions\n";
+    // Congested saver keeps its stricter min_qp=32 on recovery IDR; inactive low-budget
+    // saver still bounds mid-stream recovery IDRs at min_qp=28.
+    scroll.configured(false, 32);
+    assert(scroll.requestedRange(true, 2700, true) == (deskport::QualityRange{32, 51}));
+    scroll.configured(false, 22);
+    assert(scroll.requestedRange(true, 2800, true) == (deskport::QualityRange{28, 51}));
+    assert(scroll.requestedRange(true, 2850, false) == (deskport::QualityRange{22, 51}));
+    std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, motion/VBV cooldown, burst arming, continuous capture, KEY, recovery IDR QP floor and policy transitions\n";
 }

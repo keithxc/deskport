@@ -48,8 +48,9 @@ patch('src/video.cpp', '''    // send the frame to the encoder
         : 0;
     bool deskport_current_produced = false;
     if (deskport_quality_vt) {
+      const bool deskport_key = (frame->flags & AV_FRAME_FLAG_KEY) != 0;
       const auto deskport_qp = session.deskport_quality.requestedRange(
-          frame->flags & AV_FRAME_FLAG_KEY, deskport_now_us / 1000);
+          deskport_key, deskport_now_us / 1000, frame_nr > 1 && deskport_key);
       if (session.deskport_quality.needsRange(deskport_qp)) {
         const bool deskport_qp_ok = (deskport_qp.minimum == session.deskport_quality.appliedMinimum())
             ? deskport::vt::applyQualityCeiling(deskport::vt::session(ctx.get()), deskport_qp.maximum)

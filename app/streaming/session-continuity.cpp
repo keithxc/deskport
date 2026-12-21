@@ -164,6 +164,8 @@ void Session::setStreamingMode(int mode) {
     }
     const int cap = std::min(m_StreamConfig.bitrate, DeskPortStream::dataSaverBitrate(m_StreamConfig.width, m_StreamConfig.height));
     m_RateCapKbps = on && cap < m_StreamConfig.bitrate ? cap : 0;
+    m_LiveRateCapKbps.store(m_RateCapKbps, std::memory_order_relaxed);
+    m_DataSaverActive.store(on, std::memory_order_relaxed);
     {
         QMutexLocker lock(&m_AudioControlLock);
         if (m_AudioRenderer) m_AudioRenderer->setLowLatency(game);

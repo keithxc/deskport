@@ -89,6 +89,7 @@ static int intervalGoodFrameCount;
 static int intervalTotalFrameCount;
 static uint64_t intervalStartTimeMs;
 static int lastIntervalLossPercentage;
+static int lastIntervalLostFrames;
 static int lastConnectionStatusUpdate;
 static uint32_t currentEnetSequenceNumber;
 static uint64_t firstFrameTimeMs;
@@ -104,6 +105,8 @@ static PPLT_CRYPTO_CONTEXT decryptionCtx;
 #define CONN_IMMEDIATE_POOR_LOSS_RATE 30
 #define CONN_CONSECUTIVE_POOR_LOSS_RATE 15
 #define CONN_OKAY_LOSS_RATE 5
+#define CONN_IMMEDIATE_POOR_MIN_LOST_FRAMES 3
+#define CONN_CONSECUTIVE_POOR_MIN_LOST_FRAMES 2
 #define CONN_STATUS_SAMPLE_PERIOD 3000
 
 #define IDX_START_A 0
@@ -325,6 +328,7 @@ int initializeControlStream(void) {
     intervalTotalFrameCount = 0;
     intervalStartTimeMs = 0;
     lastIntervalLossPercentage = 0;
+    lastIntervalLostFrames = 0;
     lastConnectionStatusUpdate = CONN_STATUS_OKAY;
     firstFrameTimeMs = 0;
     currentEnetSequenceNumber = 0;
@@ -441,11 +445,19 @@ void connectionSawFrame(uint32_t frameIndex) {
 
     if (now - intervalStartTimeMs >= CONN_STATUS_SAMPLE_PERIOD) {
         if (intervalTotalFrameCount != 0) {
-            // Notify the client of connection status changes based on frame loss rate
+            // Notify the client of connection status changes based on frame loss rate.
+            // Require a small absolute lost-frame floor so low-cadence desktop/saver
+            // intervals (1-8 fps) do not flash a poor-connection warning on a single hiccup.
+            int lostFrames = intervalTotalFrameCount > intervalGoodFrameCount
+                ? intervalTotalFrameCount - intervalGoodFrameCount : 0;
             int frameLossPercent = 100 - (intervalGoodFrameCount * 100) / intervalTotalFrameCount;
             if (lastConnectionStatusUpdate != CONN_STATUS_POOR &&
-                    (frameLossPercent >= CONN_IMMEDIATE_POOR_LOSS_RATE ||
-                     (frameLossPercent >= CONN_CONSECUTIVE_POOR_LOSS_RATE && lastIntervalLossPercentage >= CONN_CONSECUTIVE_POOR_LOSS_RATE))) {
+                    ((frameLossPercent >= CONN_IMMEDIATE_POOR_LOSS_RATE &&
+                      lostFrames >= CONN_IMMEDIATE_POOR_MIN_LOST_FRAMES) ||
+                     (frameLossPercent >= CONN_CONSECUTIVE_POOR_LOSS_RATE &&
+                      lostFrames >= CONN_CONSECUTIVE_POOR_MIN_LOST_FRAMES &&
+                      lastIntervalLossPercentage >= CONN_CONSECUTIVE_POOR_LOSS_RATE &&
+                      lastIntervalLostFrames >= CONN_CONSECUTIVE_POOR_MIN_LOST_FRAMES))) {
                 // We require 2 consecutive intervals above CONN_CONSECUTIVE_POOR_LOSS_RATE or a single
                 // interval above CONN_IMMEDIATE_POOR_LOSS_RATE to notify of a poor connection.
                 ListenerCallbacks.connectionStatusUpdate(CONN_STATUS_POOR);
@@ -457,6 +469,7 @@ void connectionSawFrame(uint32_t frameIndex) {
             }
 
             lastIntervalLossPercentage = frameLossPercent;
+            lastIntervalLostFrames = lostFrames;
         }
 
         // Reset interval

@@ -256,18 +256,32 @@ int main() {
     assert(deskport::remotePacketsPerMs(47500, 912, false, true, true) == 11);  // congested falls back to 80 Mbps
     assert(deskport::remotePacketsPerMs(47500, 912, true, false, true) == 11);  // saver keeps 80 Mbps ceiling
     assert(deskport::remotePacketsPerMs(1, 1 << 20) == 1);
-    // Adaptive game-mode FEC: clean link keeps baseline; recent unrecoverable
-    // loss temporarily boosts parity and minimum shards for kGameLossBoostMs.
+    // Adaptive FEC across game, standard, and data saver: clean link keeps baseline;
+    // recent unrecoverable loss (< kLossBoostMs) temporarily boosts parity percentage
+    // and minimum shards so Wi-Fi/hotspot jitter does not cascade into IDR storms.
     assert(deskport::adaptiveFecPercentage(true, false, 20, 10000, -60000) == 20);
     assert(deskport::adaptiveFecPercentage(true, false, 20, 10000, 5000) == 35);
     assert(deskport::adaptiveFecPercentage(true, false, 40, 10000, 5000) == 50); // capped at 50%
     assert(deskport::adaptiveFecPercentage(true, false, 20, 20000, 5000) == 20); // expired at 15 s
-    assert(deskport::adaptiveFecPercentage(false, false, 20, 10000, 5000) == 20);
-    assert(deskport::adaptiveFecPercentage(true, true, 20, 10000, 5000) == 20);
+    assert(deskport::adaptiveFecPercentage(false, false, 20, 10000, 5000) == 35);
+    assert(deskport::adaptiveFecPercentage(false, false, 20, 20000, 5000) == 20);
+    assert(deskport::adaptiveFecPercentage(false, true, 20, 10000, 5000) == 35);
+    assert(deskport::adaptiveFecPercentage(true, true, 20, 10000, 5000) == 35);
+    assert(deskport::adaptiveFecPercentage(false, true, 20, 20000, 5000) == 20);
+    assert(deskport::adaptiveFecPercentage(false, true, 0, 10000, 5000) == 0); // explicit FEC off stays off
     assert(deskport::saverMinParity(false, 2, 10000, 5000, true) == 3);
     assert(deskport::saverMinParity(false, 2, 20000, 5000, true) == 2);
-    assert(deskport::saverMinParity(true, 2, 70000, 5000, false) == 1);
-    assert(deskport::saverMinParity(true, 2, 10000, 5000, false) == 2);
+    assert(deskport::saverMinParity(true, 2, 10000, 5000, false) == 3); // active loss boosts saver parity
+    assert(deskport::saverMinParity(true, 2, 25000, 5000, false) == 2); // 15..60 s holds viewer minimum
+    assert(deskport::saverMinParity(true, 2, 70000, 5000, false) == 1); // >= 60 s clean relaxes to 1
+    assert(deskport::saverMinParity(true, 0, 10000, 5000, false) == 0); // explicit 0 stays 0
+    // Connection warning copy respects active data saver and live rate caps.
+    assert(shouldSuggestReduceBitrate(15000, 0, false));
+    assert(!shouldSuggestReduceBitrate(5000, 0, false));
+    assert(!shouldSuggestReduceBitrate(15000, 1529, false));
+    assert(shouldSuggestReduceBitrate(15000, 8000, false));
+    assert(!shouldSuggestReduceBitrate(15000, 0, true));
+    assert(!shouldSuggestReduceBitrate(25000, 1529, true));
 
     // Scroll pacing: bounded steps, total and direction preserved.
     assert(deskport::scrollStepPoints(1.0) == 40 && deskport::scrollStepPoints(2.0) == 20);
@@ -576,10 +590,11 @@ int main() {
     assert(bounded.admit(77750000,false,false));
     deskport::lastEncodedFrame = {7, 450};
     assert(deskport::encodedBytes(7)==450 && deskport::encodedBytes(8)==-1);
-    // Data saver FEC: one parity shard on a clean link, the viewer's minimum
-    // for a minute after an unrecoverable block.
+    // Data saver FEC: one parity shard on a clean link, boosted to 3 during the
+    // 15 s active-loss window, and the viewer's minimum for 15..60 s after loss.
     assert(deskport::saverMinParity(true,2,100000,0)==1 && deskport::saverMinParity(true,2,100000,50000)==2);
+    assert(deskport::saverMinParity(true,2,100000,90000)==3);
     assert(deskport::saverMinParity(false,2,100000,0)==2 && deskport::saverMinParity(true,1,100000,0)==1);
-    assert(deskport::saverMinParity(true,0,100000,0)==0);
+    assert(deskport::saverMinParity(true,0,100000,0)==0 && deskport::saverMinParity(true,0,100000,95000)==0);
     std::cout << "PASS: exact pixels, malformed/repaired FEC, burst hysteresis, frame cadence, recovery bypass, idle recovery guard, bandwidth ceilings, remote rate control, data saver cadence and FEC, scroll pacing, daily traffic\n";
 }
