@@ -87,19 +87,27 @@ patch('src/video.cpp', '''      if (encode(frame_nr++, *session, packets, channe
         return;
       }
       const int deskport_bytes = deskport::encodedBytes(frame_nr - 1);
+      auto *deskport_avcodec_session = dynamic_cast<avcodec_encode_session_t *>(session.get());
       if (deskport_change_candidate_ms >= 0) {
         deskport_refinement.changed(deskport_change_candidate_ms, deskport_bytes);
         deskport_change_candidate_ms = -1;
-        if (auto *avcodec_session = dynamic_cast<avcodec_encode_session_t *>(session.get())) {
+        if (deskport_avcodec_session) {
           const auto deskport_encoded_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
               std::chrono::steady_clock::now().time_since_epoch()).count();
-          avcodec_session->deskport_quality.noteEncoded(deskport_bytes, deskport_encoded_ms);
+          deskport_avcodec_session->deskport_quality.noteEncoded(deskport_bytes, deskport_encoded_ms);
         }
         deskport_fast_refine = deskport_saving &&
             deskport_bytes > deskport::kSaverConvergedBytes &&
-            deskport_bytes <= deskport::kSaverFastRefineMaxBytes;
+            deskport_bytes <= deskport::saverFastRefineMaxBytes(deskport_applied_rate.kbps);
       } else {
-        deskport_refinement.refreshed(deskport_bytes);
+        if (deskport_avcodec_session && deskport_bytes >= 0) {
+          const auto deskport_encoded_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now().time_since_epoch()).count();
+          deskport_avcodec_session->deskport_quality.noteEncoded(deskport_bytes, deskport_encoded_ms);
+        }
+        const bool deskport_pending_refine = deskport_avcodec_session &&
+            deskport_avcodec_session->deskport_quality.pendingRefine();
+        deskport_refinement.refreshed(deskport_bytes, deskport_pending_refine);
         deskport_fast_refine = false;
       }''')
 # A recovery key frame refines like a large change.

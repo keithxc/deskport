@@ -11,10 +11,11 @@ namespace DeskPortStream {
 inline int automaticBitrate(int width, int height, int fps, bool yuv444) {
     return dp_desktop_bitrate_automatic(width, height, fps, yuv444);
 }
-// Data saver spends the automatic per-frame budget at its 8 fps content cadence,
-// so each picture keeps normal quality while the 1x desktop and cadence cut the
-// rate (about 1.4 Mbps for 2040x1228, 0.56 Mbps for 1280x800). It aims at office
-// work within about 300 MB/hour; this is a video ceiling, not a byte guarantee.
+// Data saver spends the automatic per-frame budget at its 8 fps content cadence
+// while keeping the desktop's native HiDPI resolution (500-8000 kbps ceiling,
+// e.g. 1.36 Mbps for 2040x1228, 2.0 Mbps for 2560x1440, 8.0 Mbps for 5120x2880).
+// Cadence and idle refreshes still keep typical office traffic low; this is a
+// video ceiling, not a byte guarantee.
 constexpr int kDataSaverFps = DP_DESKTOP_SAVER_FPS;
 inline int dataSaverBitrate(int width, int height) {
     return dp_desktop_bitrate_saver(width, height);

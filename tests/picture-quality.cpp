@@ -20,6 +20,11 @@ int main() {
     assert(!deskport::sharpPictureBudget(std::numeric_limits<int>::max(),
         std::numeric_limits<int>::max(), std::numeric_limits<int>::max()));
     assert(deskport::sharpPictureBudget(std::numeric_limits<int>::max(), 1, 1));
+    assert(deskport::sharpBurstFrameBytes(0) == 24576);
+    assert(deskport::sharpBurstFrameBytes(1359) == 24576);
+    assert(deskport::sharpBurstFrameBytes(2000) == 36000);
+    assert(deskport::sharpBurstFrameBytes(8000) == 144000);
+    assert(deskport::sharpBurstFrameBytes(100000) == 512 * 1024);
     deskport::PictureQuality quality;
     quality.captured();
     assert(!quality.pendingRefine());
@@ -36,19 +41,27 @@ int main() {
     quality.completed(true);
     quality.noteEncoded(4096); // normal update keeps stationary sharpen pass
     assert(quality.pendingRefine());
-    assert(quality.requestedRange(false) == (deskport::QualityRange{18, 26})); // first stationary refinement sharpens
-    assert(quality.needsRange({18, 26}));
-    quality.appliedRange({18, 26});
-    assert(!quality.needsRange({18, 26}));
+    assert(quality.requestedRange(false) == (deskport::QualityRange{16, 22})); // stage 1 stationary refinement sharpens
+    assert(quality.needsRange({16, 22}));
+    quality.appliedRange({16, 22});
+    assert(!quality.needsRange({16, 22}));
+    assert(!quality.pendingRefine());
+    quality.completed(true); // stage 1 succeeded -> arm stage 2 fine polish
+    assert(quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{14, 20})); // stage 2 fine polish
+    assert(quality.needsRange({14, 20}));
+    quality.appliedRange({14, 20});
+    assert(!quality.needsRange({14, 20}));
     assert(!quality.pendingRefine());
     quality.completed(true);
-    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51})); // subsequent refinement restores floor and full range
+    assert(!quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51})); // subsequent idle restores floor and full range
     quality.appliedRange({22, 51});
     quality.completed(true);
     assert(!quality.needsRange({22, 51}));
 
     // Tiny updates (e.g. blinking caret <= 512 B) skip the extra sharpen pass;
-    // medium updates (e.g. typed character > 512 B) keep one sharpen pass.
+    // medium updates (e.g. typed character > 512 B) keep both sharpen passes.
     quality.captured();
     assert(quality.requestedRange(false) == (deskport::QualityRange{22, 30}));
     quality.completed(true);
@@ -61,7 +74,14 @@ int main() {
     quality.completed(true);
     quality.noteEncoded(700);
     assert(quality.pendingRefine());
-    assert(quality.requestedRange(false) == (deskport::QualityRange{18, 26}));
+    assert(quality.requestedRange(false) == (deskport::QualityRange{16, 22}));
+    quality.completed(true);
+    assert(quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{14, 20}));
+    quality.completed(false); // dropped stage 2 retries leniently without looping
+    assert(!quality.pendingRefine());
+    assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
+    assert(!quality.pendingRefine());
     quality.completed(true);
 
     // Dropped fresh attempt retries leniently and STILL sharpens once stationary.
@@ -73,8 +93,8 @@ int main() {
     assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
     assert(quality.pendingRefine());
     quality.completed(true);
-    assert(quality.requestedRange(false) == (deskport::QualityRange{18, 26}));
-    quality.completed(false); // dropped refinement retries leniently without looping sharpen
+    assert(quality.requestedRange(false) == (deskport::QualityRange{16, 22}));
+    quality.completed(false); // dropped stage 1 retries leniently without arming stage 2 or looping
     assert(!quality.pendingRefine());
     assert(quality.requestedRange(false) == (deskport::QualityRange{22, 51}));
     assert(!quality.pendingRefine());
@@ -145,12 +165,16 @@ int main() {
     assert(scroll.pendingRefine());
     assert(scroll.requestedRange(false, 2199) == (deskport::QualityRange{22, 51}));
     scroll.completed(true, 2199);
-    // Once cooldown expires at t=2200, stationary refine fires [18, 26] ONCE cleanly.
-    assert(scroll.requestedRange(false, 2200) == (deskport::QualityRange{18, 26}));
+    // Once cooldown expires at t=2200, stationary refine fires [16, 22] then [14, 20] cleanly.
+    assert(scroll.requestedRange(false, 2200) == (deskport::QualityRange{16, 22}));
     assert(!scroll.pendingRefine());
     scroll.completed(true, 2200);
-    assert(scroll.requestedRange(false, 2325) == (deskport::QualityRange{22, 51}));
+    assert(scroll.pendingRefine());
+    assert(scroll.requestedRange(false, 2325) == (deskport::QualityRange{14, 20}));
+    assert(!scroll.pendingRefine());
     scroll.completed(true, 2325);
+    assert(scroll.requestedRange(false, 2375) == (deskport::QualityRange{22, 51}));
+    scroll.completed(true, 2375);
     // After cooldown expires, fresh motion resumes QP 30.
     scroll.captured();
     assert(scroll.requestedRange(false, 2400) == (deskport::QualityRange{22, 30}));
@@ -158,7 +182,7 @@ int main() {
 
     // Sliding cooldown: sustained non-tiny scrolling (> 1200 ms) slides the window
     // forward on noteEncoded so VideoToolbox does not drop periodically; once
-    // scrolling stops and VBV drains (t >= 5000 + 1200 = 6200), stationary refine sharpens once.
+    // scrolling stops and VBV drains (t >= 5000 + 1200 = 6200), stationary refine sharpens.
     deskport::PictureQuality longScroll;
     longScroll.configured(true, 22);
     longScroll.captured();
@@ -172,8 +196,10 @@ int main() {
     }
     assert(longScroll.requestedRange(false, 5125) == (deskport::QualityRange{22, 51}));
     longScroll.completed(true, 5125);
-    assert(longScroll.requestedRange(false, 6200) == (deskport::QualityRange{18, 26}));
+    assert(longScroll.requestedRange(false, 6200) == (deskport::QualityRange{16, 22}));
     longScroll.completed(true, 6200);
+    assert(longScroll.requestedRange(false, 6250) == (deskport::QualityRange{14, 20}));
+    longScroll.completed(true, 6250);
     // Tiny caret update outside cooldown does not extend cooldown or arm refine.
     longScroll.captured();
     assert(longScroll.requestedRange(false, 6300) == (deskport::QualityRange{22, 30}));
@@ -182,7 +208,7 @@ int main() {
     assert(!longScroll.pendingRefine());
 
     // Lenient VBV-drain drops (QP 51) also slide cooldown forward so strict QP 30
-    // and [18, 26] never re-engage while VideoToolbox is still draining a burst frame.
+    // and [16, 22] never re-engage while VideoToolbox is still draining a burst frame.
     deskport::PictureQuality vbvDrain;
     vbvDrain.configured(true, 22);
     vbvDrain.captured();
@@ -201,13 +227,39 @@ int main() {
     vbvDrain.completed(true, 11500);
     assert(vbvDrain.requestedRange(false, 11625) == (deskport::QualityRange{22, 51}));
     vbvDrain.completed(true, 11625);
-    // Once VBV drain cooldown expires at 12075, stationary refine sharpens cleanly once.
-    assert(vbvDrain.requestedRange(false, 12075) == (deskport::QualityRange{18, 26}));
+    // Once VBV drain cooldown expires at 12075, stationary refine sharpens cleanly.
+    assert(vbvDrain.requestedRange(false, 12075) == (deskport::QualityRange{16, 22}));
     vbvDrain.completed(true, 12075);
+    assert(vbvDrain.requestedRange(false, 12325) == (deskport::QualityRange{14, 20}));
+    vbvDrain.completed(true, 12325);
     // After cooldown finally expires with no drops/motion, QP 30 resumes.
     vbvDrain.captured();
     assert(vbvDrain.requestedRange(false, 13000) == (deskport::QualityRange{22, 30}));
     vbvDrain.completed(true, 13000);
+
+    // High-bitrate 5K HiDPI (8000 kbps -> 144 KB burst threshold): a routine
+    // 70 KB edit sharpens immediately without cooldown; a 160 KB burst arms cooldown.
+    deskport::PictureQuality hidpi;
+    hidpi.configured(true, 22, 8000);
+    hidpi.captured();
+    assert(hidpi.requestedRange(false, 20000) == (deskport::QualityRange{22, 30}));
+    hidpi.completed(true, 20000);
+    hidpi.noteEncoded(70000, 20000); // < 144 KB -> no cooldown
+    assert(hidpi.requestedRange(false, 20065) == (deskport::QualityRange{16, 22}));
+    hidpi.completed(true, 20065);
+    assert(hidpi.requestedRange(false, 20315) == (deskport::QualityRange{14, 20}));
+    hidpi.completed(true, 20315);
+    hidpi.captured();
+    assert(hidpi.requestedRange(false, 21000) == (deskport::QualityRange{22, 30}));
+    hidpi.completed(true, 21000);
+    hidpi.noteEncoded(160000, 21000); // >= 144 KB -> cooldown until 22200
+    assert(hidpi.requestedRange(false, 21500) == (deskport::QualityRange{22, 51}));
+    assert(hidpi.pendingRefine());
+    hidpi.completed(true, 21500);
+    assert(hidpi.requestedRange(false, 22200) == (deskport::QualityRange{16, 22}));
+    hidpi.completed(true, 22200);
+    assert(hidpi.requestedRange(false, 22450) == (deskport::QualityRange{14, 20}));
+    hidpi.completed(true, 22450);
 
     // KEY frame or disable clears cooldown immediately.
     // Initial IDR (recoveryKey=false) keeps baseMinimum; mid-stream recovery IDR

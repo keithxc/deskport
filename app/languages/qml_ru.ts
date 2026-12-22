@@ -1854,6 +1854,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>Рабочий стол 1x, ≤8 fps, без звука</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>Нативный HiDPI, ≤8 fps, без звука</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

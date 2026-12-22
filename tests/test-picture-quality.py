@@ -126,8 +126,10 @@ int main() {
     assert((ctx.writes == Writes{{'M',30}}));
     assert(output(*ptr, fresh, fresh.native) == 0);
     assert(finish(*ptr, fresh) == 0); // EAGAIN after current output is not a drop
-    Call sharpen {110}; assert(before(*ptr, sharpen) == 0 && ctx.min == 18 && ctx.max == 26);
+    Call sharpen {110}; assert(before(*ptr, sharpen) == 0 && ctx.min == 16 && ctx.max == 22);
     assert(output(*ptr, sharpen, sharpen.native) == 0 && finish(*ptr, sharpen) == 0);
+    Call polish {111}; assert(before(*ptr, polish) == 0 && ctx.min == 14 && ctx.max == 20);
+    assert(output(*ptr, polish, polish.native) == 0 && finish(*ptr, polish) == 0);
     ctx.writes.clear();
     capture(base);
     Call nextFresh {2}; assert(before(*ptr, nextFresh) == 0 && ctx.min == 22 && ctx.max == 30);
@@ -137,12 +139,14 @@ int main() {
     assert(output(*ptr, retry, retry.native) == 0 && finish(*ptr, retry) == 0);
     // Retried fresh capture keeps stationary sharpen deferred during the 1200 ms
     // VBV-drain cooldown (nextFresh dropped at 250 ms -> cooldown until 1450 ms),
-    // then runs one [18, 26] sharpen pass once cooldown expires.
+    // then runs [16, 22] -> [14, 20] once cooldown expires.
     Call retrySharpenDeferred {4, -1, 600000}; assert(before(*ptr, retrySharpenDeferred) == 0 && ctx.min == 22 && ctx.max == 51);
     assert(output(*ptr, retrySharpenDeferred, retrySharpenDeferred.native) == 0 && finish(*ptr, retrySharpenDeferred) == 0);
-    Call retrySharpen {5, -1, 1500000}; assert(before(*ptr, retrySharpen) == 0 && ctx.min == 18 && ctx.max == 26);
+    Call retrySharpen {5, -1, 1500000}; assert(before(*ptr, retrySharpen) == 0 && ctx.min == 16 && ctx.max == 22);
     assert(output(*ptr, retrySharpen, retrySharpen.native) == 0 && finish(*ptr, retrySharpen) == 0);
-    Call refine {6, -1, 1600000}; assert(before(*ptr, refine) == 0 && ctx.min == 22 && ctx.max == 51);
+    Call retryPolish {6, -1, 1600000}; assert(before(*ptr, retryPolish) == 0 && ctx.min == 14 && ctx.max == 20);
+    assert(output(*ptr, retryPolish, retryPolish.native) == 0 && finish(*ptr, retryPolish) == 0);
+    Call refine {16, -1, 1700000}; assert(before(*ptr, refine) == 0 && ctx.min == 22 && ctx.max == 51);
     const auto writes = ctx.writes.size();
     assert(finish(*ptr, refine) == 0 && ctx.writes.size() == writes);
 
@@ -302,8 +306,10 @@ int main() {
     assert(sc.writes.size() == writesAfterRelax); // zero QP property thrashing during scroll cooldown
     Call sStopDeferred {9, -1, 1300000}; assert(before(*sp, sStopDeferred) == 0 && sc.min == 22 && sc.max == 51);
     assert(output(*sp, sStopDeferred, sStopDeferred.native) == 0 && finish(*sp, sStopDeferred) == 0);
-    Call sStop {10, -1, 2250000}; assert(before(*sp, sStop) == 0 && sc.min == 18 && sc.max == 26);
+    Call sStop {10, -1, 2250000}; assert(before(*sp, sStop) == 0 && sc.min == 16 && sc.max == 22);
     assert(output(*sp, sStop, sStop.native) == 0 && finish(*sp, sStop) == 0);
+    Call sStopFine {15, -1, 2325000}; assert(before(*sp, sStopFine) == 0 && sc.min == 14 && sc.max == 20);
+    assert(output(*sp, sStopFine, sStopFine.native) == 0 && finish(*sp, sStopFine) == 0);
     capture(sbase);
     Call sMid {11, -1, 2400000}; assert(before(*sp, sMid) == 0 && sc.min == 22 && sc.max == 30);
     assert(finish(*sp, sMid) == 0); // strict fresh drop at t=2400ms arms cooldown until 3600ms

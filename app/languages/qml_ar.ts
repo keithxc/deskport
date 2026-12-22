@@ -1849,6 +1849,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>سطح مكتب 1x، ‏≤8 fps، كتم الصوت</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>دقة HiDPI أصلية، ‏≤8 fps، كتم الصوت</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

@@ -26,9 +26,15 @@ constexpr std::int64_t kSaverIdleMs = 5000;
 constexpr int kSaverRefineFps = 4;
 constexpr std::int64_t kSaverFastRefineMs = 65;
 constexpr int kSaverFastRefineMaxBytes = 49152;
-constexpr std::int64_t kSaverRefineMaxMs = 3000;
+constexpr int kSaverFastRefineCapBytes = 512 * 1024;
+constexpr std::int64_t kSaverRefineMaxMs = 4000;
 constexpr int kSaverConvergedBytes = 512;
 constexpr int kSaverConvergedFrames = 2;
+inline int saverFastRefineMaxBytes(int kbps) {
+    if (kbps <= 0) return kSaverFastRefineMaxBytes;
+    const std::int64_t scaled = std::int64_t(kbps) * 36;
+    return int(std::clamp<std::int64_t>(scaled, kSaverFastRefineMaxBytes, kSaverFastRefineCapBytes));
+}
 // Skip extra duplicates for small updates such as a clock tick or caret: each
 // frame pads to a full packet plus parity. Preserve any pending large update.
 constexpr int kSaverSmallChangeBytes = 1024;
@@ -41,7 +47,14 @@ public:
         stableFrames = 0;
         if (saverRefines(bytes)) untilMs = nowMs + kSaverRefineMaxMs;
     }
-    void refreshed(int bytes) {
+    // Keep the 4 fps refinement window alive while VideoToolbox is deferring
+    // stationary sharpening across a burst cooldown; otherwise lenient QP 51
+    // duplicates <= 512 B would prematurely drop to the 5 s idle cadence.
+    void refreshed(int bytes, bool pendingQualityRefine = false) {
+        if (pendingQualityRefine) {
+            stableFrames = 0;
+            return;
+        }
         stableFrames = bytes >= 0 && bytes <= kSaverConvergedBytes ? stableFrames + 1 : 0;
         if (stableFrames >= kSaverConvergedFrames) untilMs = 0;
     }

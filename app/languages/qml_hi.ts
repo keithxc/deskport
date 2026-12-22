@@ -1854,6 +1854,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>1x डेस्कटॉप, ≤8 fps, ऑडियो बंद</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>नेटिव HiDPI, ≤8 fps, ऑडियो बंद</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

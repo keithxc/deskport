@@ -1849,6 +1849,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>Desktop 1x, ≤8 fps, audio dibisukan</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>HiDPI asli, ≤8 fps, audio dibisukan</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

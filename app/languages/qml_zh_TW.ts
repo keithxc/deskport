@@ -1870,6 +1870,10 @@
             <translation>1x 桌面、≤8 fps、靜音省流</translation>
         </message>
         <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>原生 HiDPI、≤8 fps、靜音省流</translation>
+        </message>
+        <message>
             <source>Disconnected</source>
             <translation>已中斷</translation>
         </message>

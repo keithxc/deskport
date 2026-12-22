@@ -1854,6 +1854,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>Màn hình 1x, ≤8 fps, tắt âm thanh</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>HiDPI gốc, ≤8 fps, tắt âm thanh</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

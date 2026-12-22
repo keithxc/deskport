@@ -80,7 +80,7 @@ patch('src/video.cpp', '    deskport::KeyframeRequests deskport_keys;', '''    d
         deskport_complete_vt_frames = saver;
         deskport_quality.configured(saver && !constrained &&
             deskport::sharpPictureBudget(kbps, avcodec_ctx->width, avcodec_ctx->height),
-            deskport::encoderMinQp(saver, constrained));
+            deskport::encoderMinQp(saver, constrained), kbps);
       }
       return applied;
 #else

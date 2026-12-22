@@ -1,3 +1,7 @@
+## Native HiDPI desktop data saver — 2026-12-22
+
+Core `d973f49b39ed00cb65caf9342a95394c6510cbeb` updates desktop `dp_desktop_workspace_for_saver` to preserve native HiDPI backing scale (including `2x` Retina workspaces) instead of halving to `1x`, raises `dp_desktop_bitrate_saver` ceiling from `4000` to `8000` kbps so 4K/5K HiDPI desktops retain the same 8 fps per-frame pixel budget (`542 kbps/Mpx`), and adds the desktop-only 22-locale UI string `"Native HiDPI, ≤8 fps, audio muted"`. Mobile `dp_workspace_for_saver` and wire contracts remain unchanged. Desktop Git and Nix pins advance together and Qt catalogs are regenerated.
+
 ## Built-in Tailscale UI and live route localization — 2026-12-20
 
 Core `cd4f72ec555b52dc942994e1a9ee5813f6d7bb96` adds 67 new shared UI strings (72 additive portable mobile entries) across all 22 primary locales for Built-in Tailscale settings, system VPN auto-yield notices, sign-in/pre-auth key flows, Tailnet device actions, Ping results, and live Direct/DERP route status. Desktop Git and Nix pins advance together and Qt catalogs are regenerated. No wire contract or workspace arithmetic changes.

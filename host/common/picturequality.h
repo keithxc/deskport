@@ -14,12 +14,24 @@ inline bool sharpPictureBudget(int kbps, int width, int height) {
 }
 
 constexpr int kSharpFreshMaxQp = 30;
-constexpr int kSharpRefineMinQp = 18;
-constexpr int kSharpRefineMaxQp = 26;
+constexpr int kSharpRefineMinQp = 16;
+constexpr int kSharpRefineMaxQp = 22;
+constexpr int kSharpFineMinQp = 14;
+constexpr int kSharpFineMaxQp = 20;
 constexpr int kSharpRecoveryIdrMinQp = 28;
 constexpr int kSharpSmallUpdateBytes = 512;
 constexpr int kSharpBurstFrameBytes = 24576;
+constexpr int kSharpBurstFrameMaxBytes = 512 * 1024;
 constexpr std::int64_t kSharpDropCooldownMs = 1200;
+
+// Scale the burst-cooldown threshold with the live bitrate (~145 ms of wire
+// budget, floored at 24 KB for <= 1.36 Mbps) so 4K/5K HiDPI edits at 4-8 Mbps
+// do not falsely defer stationary sharpening.
+inline int sharpBurstFrameBytes(int kbps) {
+    if (kbps <= 0) return kSharpBurstFrameBytes;
+    const std::int64_t scaled = std::int64_t(kbps) * 18;
+    return int(std::clamp<std::int64_t>(scaled, kSharpBurstFrameBytes, kSharpBurstFrameMaxBytes));
+}
 
 struct QualityRange {
     int minimum = 22;
@@ -34,19 +46,22 @@ struct QualityRange {
 // 1. Fresh content-change picture: allow a moderate ceiling (QP 30) so large
 //    switches or interactive scrolling/dragging stay small and legible without
 //    burst-spiking or dropping under VideoToolbox rate limits.
-// 2. First stationary refinement duplicate after a change: sharpen to [18, 26]
-//    so stopped text converges cleanly in one pass without a first-frame spike.
-// 3. Subsequent refinement, idle and recovery pictures restore the base floor
-//    and full QP 51 range.
+// 2. First stationary refinement duplicate after a change: sharpen to [16, 22]
+//    so stopped text converges quickly without a first-frame spike.
+// 3. Second stationary polish duplicate when stage 2 succeeded: refine to
+//    [14, 20] for crisp static HiDPI text at zero ongoing idle bandwidth.
+// 4. Subsequent idle and recovery pictures restore the base floor and full
+//    QP 51 range (with mid-stream recovery IDRs floored at QP 28).
 class PictureQuality {
 public:
-    void configured(bool enabled, int minQp = 22) {
+    void configured(bool enabled, int minQp = 22, int kbps = 0) {
         active = enabled;
         baseMinimum = minQp;
+        burstThresholdBytes = sharpBurstFrameBytes(kbps);
         applied = {minQp, 51}; // the regular rate setter successfully wrote this range
         strictStage = Stage::None;
         if (!active) {
-            fresh = refine = retry = retryNeedsRefine = lastRequestedFresh = false;
+            fresh = refine = fine = retry = retryNeedsRefine = lastRequestedFresh = false;
             freshCooldownUntilMs = -1;
         }
     }
@@ -58,6 +73,7 @@ public:
         if (active) {
             fresh = true;
             refine = false;
+            fine = false;
         }
     }
 
@@ -65,26 +81,29 @@ public:
     // stationary sharpen pass; real edits and scene switches retain refine.
     // While an active motion-drop cooldown is running, sustained non-tiny frames
     // slide the cooldown forward so continuous scrolling does not suffer a
-    // periodic QP-30 drop; a large burst frame (>= 24 KB) also arms cooldown
-    // proactively so VideoToolbox can drain its VBV bucket smoothly at QP 51
-    // instead of immediately dropping the next frame at QP 30.
+    // periodic QP-30 drop; a large burst frame (>= burstThresholdBytes) also arms
+    // cooldown proactively so VideoToolbox can drain its VBV bucket smoothly at
+    // QP 51 instead of immediately dropping the next frame at QP 30.
     void noteEncoded(int bytes, std::int64_t nowMs = -1) {
         const bool inCooldown = nowMs >= 0 && freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs;
         if (bytes >= 0 && bytes <= kSharpSmallUpdateBytes) {
-            if (lastRequestedFresh && !inCooldown) refine = false;
+            if (lastRequestedFresh && !inCooldown) {
+                refine = false;
+                fine = false;
+            }
         } else if (nowMs >= 0 &&
-                   ((bytes >= kSharpBurstFrameBytes) ||
+                   ((bytes >= burstThresholdBytes) ||
                     (bytes > kSharpSmallUpdateBytes && inCooldown))) {
             freshCooldownUntilMs = std::max(freshCooldownUntilMs, nowMs + kSharpDropCooldownMs);
         }
     }
 
-    bool pendingRefine() const { return active && refine; }
+    bool pendingRefine() const { return active && (refine || fine); }
 
     QualityRange requestedRange(bool key, std::int64_t nowMs = -1, bool recoveryKey = false) {
         if (key || !active) {
             strictStage = Stage::None;
-            fresh = refine = retry = retryNeedsRefine = lastRequestedFresh = false;
+            fresh = refine = fine = retry = retryNeedsRefine = lastRequestedFresh = false;
             freshCooldownUntilMs = -1;
             if (key && recoveryKey) {
                 return {std::max(baseMinimum, kSharpRecoveryIdrMinQp), 51};
@@ -95,12 +114,14 @@ public:
             const bool sharpenAfterRetry = fresh || retryNeedsRefine;
             strictStage = Stage::None;
             fresh = retry = retryNeedsRefine = lastRequestedFresh = false;
+            fine = false;
             refine = sharpenAfterRetry;
             return {baseMinimum, 51};
         }
         if (fresh) {
             fresh = false;
             refine = true;
+            fine = false;
             lastRequestedFresh = true;
             // After a strict drop under tight low-bitrate scrolling, hold fresh
             // motion lenient briefly so VideoToolbox does not drop every other
@@ -115,7 +136,7 @@ public:
         if (refine) {
             lastRequestedFresh = false;
             // Keep stationary sharpen deferred while the VBV bucket is still
-            // draining from a recent burst/drop so [18, 26] does not immediately
+            // draining from a recent burst/drop so [16, 22] does not immediately
             // drop and retry in a loop on 1 Hz menu-bar clock ticks.
             if (nowMs >= 0 && nowMs < freshCooldownUntilMs) {
                 strictStage = Stage::None;
@@ -124,6 +145,16 @@ public:
             refine = false;
             strictStage = Stage::Refine;
             return {std::min(baseMinimum, kSharpRefineMinQp), kSharpRefineMaxQp};
+        }
+        if (fine) {
+            lastRequestedFresh = false;
+            if (nowMs >= 0 && nowMs < freshCooldownUntilMs) {
+                strictStage = Stage::None;
+                return {baseMinimum, 51};
+            }
+            fine = false;
+            strictStage = Stage::Fine;
+            return {std::min(baseMinimum, kSharpFineMinQp), kSharpFineMaxQp};
         }
         lastRequestedFresh = false;
         strictStage = Stage::None;
@@ -139,15 +170,20 @@ public:
 
     // Only output for this call's logical frame counts. A delayed older packet
     // is not proof that the new picture survived the bounded attempt.
-    // While already in a motion-drop/VBV cooldown, lenient QP 51 drops also
-    // slide the cooldown forward so strict QP 30 never re-engages mid-drain;
-    // idle skips outside cooldown never arm it spuriously.
+    // When stage 1 (Refine) produces a picture, arm stage 2 (Fine) for one final
+    // stationary polish pass. If any strict stage drops, fall back leniently
+    // without looping sharpen; lenient drops during cooldown keep sliding it.
     void completed(bool currentPictureProduced, std::int64_t nowMs = -1) {
-        if (!currentPictureProduced) {
+        if (currentPictureProduced) {
+            if (strictStage == Stage::Refine) {
+                fine = true;
+            }
+        } else {
             if (strictStage != Stage::None) {
                 retry = true;
                 retryNeedsRefine = (strictStage == Stage::Fresh);
                 refine = false;
+                fine = false;
                 if (nowMs >= 0) {
                     freshCooldownUntilMs = std::max(freshCooldownUntilMs, nowMs + kSharpDropCooldownMs);
                 }
@@ -159,10 +195,11 @@ public:
     }
 
 private:
-    enum class Stage { None, Fresh, Refine };
-    bool active = false, fresh = false, refine = false, retry = false, retryNeedsRefine = false, lastRequestedFresh = false;
+    enum class Stage { None, Fresh, Refine, Fine };
+    bool active = false, fresh = false, refine = false, fine = false, retry = false, retryNeedsRefine = false, lastRequestedFresh = false;
     Stage strictStage = Stage::None;
     int baseMinimum = 22;
+    int burstThresholdBytes = kSharpBurstFrameBytes;
     std::int64_t freshCooldownUntilMs = -1;
     QualityRange applied {22, 51};
 };

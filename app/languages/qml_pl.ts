@@ -1854,6 +1854,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>Pulpit 1x, ≤8 fps, dźwięk wyciszony</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>Natywne HiDPI, ≤8 fps, dźwięk wyciszony</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

@@ -104,8 +104,7 @@ DeskPortDisplay::Workspace Session::workspaceForWindow(SDL_Window* window, bool 
         }
     }
     auto client = DeskPortDisplay::forClient(pixels, scale);
-    // Data saver keeps the logical desktop at 1x; toggling it restarts the
-    // stream through the normal adaptive size check.
+    // Data saver preserves native HiDPI backing scale (via shared desktop saver policy).
     if (m_Preferences->dataSaver) client = DeskPortDisplay::forDataSaver(client);
     const auto workspace = DeskPortDisplay::adjusted(client, m_Preferences->desktopAdjustment);
     if (m_Preferences->adaptiveResolution) m_DesktopTuningLimited = workspace.limited;

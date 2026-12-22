@@ -51,11 +51,13 @@ int main() {
     assert(sessionBitrate(true,false,25000,5104,2720,60,false)==56489);
     // Manual keeps the saved value.
     assert(sessionBitrate(false,false,25000,5104,2720,60,false)==25000);
-    // Data saver: the automatic per-frame budget at 8 fps, 0.5-4 Mbps, and an
-    // already lower manual choice is preserved.
+    // Data saver: the automatic per-frame budget at 8 fps, 0.5-8 Mbps (preserving
+    // full per-frame clarity up to 5K HiDPI), and an already lower manual choice is preserved.
     assert(dataSaverBitrate(2040,1228)==1359 && dataSaverBitrate(1280,800)==555);
-    assert(dataSaverBitrate(2560,1440)==2000 && dataSaverBitrate(640,360)==500 && dataSaverBitrate(5104,2720)==4000);
-    assert(sessionBitrate(true,true,25000,5104,2720,60,false)==4000);
+    assert(dataSaverBitrate(2560,1440)==2000 && dataSaverBitrate(640,360)==500 && dataSaverBitrate(5104,2720)==7531);
+    assert(dataSaverBitrate(5120,2880)==8000 && dataSaverBitrate(7680,4320)==8000);
+    assert(sessionBitrate(true,true,25000,5104,2720,60,false)==7531);
+    assert(sessionBitrate(true,true,25000,5120,2880,60,false)==8000);
     assert(sessionBitrate(true,true,25000,2560,1440,60,false)==2000);
     assert(sessionBitrate(true,true,25000,1920,1080,60,false)==1125);
     assert(sessionBitrate(false,true,60000,2040,1228,60,false)==1359);
@@ -506,7 +508,7 @@ int main() {
     assert(deskport::saverFrameRate(1500,true,{1600,60},60)==8);
     deskport::SaverRefinement refinement;
     refinement.changed(1000);
-    assert(refinement.active(3999) && !refinement.active(4000));
+    assert(refinement.active(4999) && !refinement.active(5000));
     refinement.refreshed(512);
     assert(refinement.active(1500));
     refinement.refreshed(-1); // missing output is not evidence of convergence
@@ -517,11 +519,24 @@ int main() {
     assert(refinement.active(2000));
     refinement.refreshed(512);
     assert(!refinement.active(2250));
+    // Deferred stationary sharpening during burst cooldown must keep the 4 fps
+    // refinement tail alive even when lenient QP 51 duplicates are <= 512 B.
+    refinement.changed(3000, 70000);
+    for (int i = 0; i < 5; ++i) {
+        refinement.refreshed(200, true);
+        assert(refinement.active(3250 + i * 250));
+    }
+    refinement.refreshed(200, false);
+    assert(refinement.active(4600));
+    refinement.refreshed(200, false);
+    assert(!refinement.active(4850));
+    assert(deskport::saverFastRefineMaxBytes(0) == 49152 && deskport::saverFastRefineMaxBytes(1000) == 49152);
+    assert(deskport::saverFastRefineMaxBytes(8000) == 288000 && deskport::saverFastRefineMaxBytes(100000) == 512 * 1024);
     refinement.changed(5000, 20000);
     refinement.refreshed(450);
     refinement.changed(5300, 450); // caret preserves the deadline, breaks the run
     refinement.refreshed(450);
-    assert(refinement.active(5550) && !refinement.active(8000));
+    assert(refinement.active(5550) && !refinement.active(9000));
     refinement.refreshed(450);
     assert(!refinement.active(5800));
     deskport::SaverGate saverGate;
@@ -581,13 +596,13 @@ int main() {
     bounded.saver = true;
     assert(bounded.admit(70000000,true,false));
     bounded.encoded(-1);
-    for (int i = 1; i < 12; ++i) {
+    for (int i = 1; i < 16; ++i) {
         assert(bounded.admit(70000000 + i * 250000,false,false));
         bounded.encoded(i % 2 ? -1 : 5000);
     }
-    assert(!bounded.admit(73000000,false,false));
-    assert(!bounded.admit(77749999,false,false));
-    assert(bounded.admit(77750000,false,false));
+    assert(!bounded.admit(74000000,false,false));
+    assert(!bounded.admit(78749999,false,false));
+    assert(bounded.admit(78750000,false,false));
     deskport::lastEncodedFrame = {7, 450};
     assert(deskport::encodedBytes(7)==450 && deskport::encodedBytes(8)==-1);
     // Data saver FEC: one parity shard on a clean link, boosted to 3 during the

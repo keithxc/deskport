@@ -1849,6 +1849,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>1x-Desktop, ≤8 fps, Ton stumm</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>Natives HiDPI, ≤8 fps, Ton stumm</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

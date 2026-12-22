@@ -1854,6 +1854,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>1x masaüstü, ≤8 fps, ses kapalı</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>Yerel HiDPI, ≤8 fps, ses kapalı</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

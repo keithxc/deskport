@@ -1849,6 +1849,10 @@
             <source>1x desktop, ≤8 fps, audio muted</source>
             <translation>1x ཅོག་ངོས། ≤8 fps སྒྲ་མེད།</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio muted</source>
+            <translation>རང་བྱུང་ HiDPI། ≤8 fps སྒྲ་མེད།</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
