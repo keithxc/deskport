@@ -3,7 +3,7 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7";
 
-  inputs.deskport-core = { url = "github:keithxc/deskport-core/cd4f72ec555b52dc942994e1a9ee5813f6d7bb96"; flake = false; };
+  inputs.deskport-core = { url = "github:keithxc/deskport-core/d973f49b39ed00cb65caf9342a95394c6510cbeb"; flake = false; };
 
   inputs.tsnetkit.url = "github:keithxc/tsnetkit/b69d095f6c1bc38863b4a95bd40ac202fd15b776";
 
