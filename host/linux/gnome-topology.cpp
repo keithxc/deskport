@@ -10,12 +10,14 @@
 #include <QThread>
 #include <QElapsedTimer>
 #include <QVariant>
+#include <cerrno>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <unistd.h>
 
 namespace {
+constexpr int kMutterPowerSaveUnknown = -1;
 constexpr int kMutterPowerSaveOn = 0;
 constexpr int kMutterPowerSaveOff = 3;
 
@@ -23,23 +25,6 @@ QDBusMessage invoke(const QString& method, const QList<QVariant>& args = {}) {
     auto message = QDBusMessage::createMethodCall("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig", method);
     message.setArguments(args);
     return QDBusConnection::sessionBus().call(message, QDBus::Block, 2000);
-}
-int readPowerSaveMode() {
-    auto message = QDBusMessage::createMethodCall("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.freedesktop.DBus.Properties", "Get");
-    message.setArguments({QStringLiteral("org.gnome.Mutter.DisplayConfig"), QStringLiteral("PowerSaveMode")});
-    const QDBusReply<QDBusVariant> reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 1500);
-    if (!reply.isValid()) return -1;
-    bool ok = false;
-    const int mode = reply.value().variant().toInt(&ok);
-    return ok ? mode : -1;
-}
-void setPowerSaveMode(int mode) {
-    auto message = QDBusMessage::createMethodCall("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.freedesktop.DBus.Properties", "Set");
-    message.setArguments({QStringLiteral("org.gnome.Mutter.DisplayConfig"), QStringLiteral("PowerSaveMode"), QVariant::fromValue(QDBusVariant(QVariant::fromValue(qint32(mode))))});
-    QDBusConnection::sessionBus().call(message, QDBus::Block, 1500);
-}
-void wakePhysicalPowerSaveIfOff() {
-    if (readPowerSaveMode() == kMutterPowerSaveOff) setPowerSaveMode(kMutterPowerSaveOn);
 }
 bool saveJournal(const QString& path, const QJsonObject& value) {
     QSaveFile file(path); const auto bytes = QJsonDocument(value).toJson();
@@ -99,6 +84,63 @@ bool sameGroups(QJsonArray expected, QJsonArray actual) {
     };
     return normalize(expected) == normalize(actual);
 }
+bool hasOmittedPhysicalMonitor(const QJsonObject& baseline, const QJsonObject& current, const QJsonArray& target) {
+    auto inTarget = [&](const QJsonValue& spec) {
+        for (const auto& group : target)
+            for (const auto& item : members(group.toObject()))
+                if (item.toObject()["spec"] == spec) return true;
+        return false;
+    };
+    for (const auto& original : groups(baseline)) {
+        for (const auto& old : members(original.toObject())) {
+            const auto m = old.toObject();
+            if (m["spec"] == baseline["ownedSpec"] || foreignVirtual(m)) continue;
+            const auto attached = monitor(current, m["spec"].toArray());
+            if (attached.isEmpty() || attached["for-lease"].toBool()) continue;
+            if (!inTarget(m["spec"])) return true;
+        }
+    }
+    return false;
+}
+}
+int GnomeTopology::powerSaveMode() {
+    auto message = QDBusMessage::createMethodCall(
+        "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig",
+        "org.freedesktop.DBus.Properties", "Get");
+    message.setArguments({QStringLiteral("org.gnome.Mutter.DisplayConfig"), QStringLiteral("PowerSaveMode")});
+    const QDBusReply<QDBusVariant> reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 2000);
+    if (!reply.isValid()) return kMutterPowerSaveUnknown;
+    bool ok = false;
+    const int mode = reply.value().variant().toInt(&ok);
+    return ok ? mode : kMutterPowerSaveUnknown;
+}
+bool GnomeTopology::setPowerSaveMode(int mode, QString* errorOut) {
+    if (mode < kMutterPowerSaveOn || mode > kMutterPowerSaveOff) {
+        if (errorOut) *errorOut = QStringLiteral("Refusing unsupported Mutter PowerSaveMode value");
+        return false;
+    }
+    auto message = QDBusMessage::createMethodCall(
+        "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig",
+        "org.freedesktop.DBus.Properties", "Set");
+    message.setArguments({
+        QStringLiteral("org.gnome.Mutter.DisplayConfig"),
+        QStringLiteral("PowerSaveMode"),
+        QVariant::fromValue(QDBusVariant(QVariant::fromValue(qint32(mode))))
+    });
+    const auto reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 2000);
+    if (reply.type() == QDBusMessage::ErrorMessage) {
+        if (errorOut) *errorOut = reply.errorMessage();
+        fprintf(stderr, "Mutter PowerSaveMode=%d failed: %s\n", mode, qPrintable(reply.errorMessage()));
+        return false;
+    }
+    return true;
+}
+bool GnomeTopology::wakePowerSaveIfBlanked() {
+    const int mode = powerSaveMode();
+    // Per org.gnome.Mutter.DisplayConfig, never write when PowerSaveMode is -1
+    // (unsupported) or already 0 (on).
+    if (mode <= kMutterPowerSaveOn) return true;
+    return setPowerSaveMode(kMutterPowerSaveOn);
 }
 void GnomeTopology::registerTypes() {
     qDBusRegisterMetaType<Spec>(); qDBusRegisterMetaType<QList<Spec>>(); qDBusRegisterMetaType<QList<double>>();
@@ -212,11 +254,20 @@ bool GnomeTopology::supported(const QJsonObject& baseline, int policy, int width
     }
     return true;
 }
-bool GnomeTopology::configure(const QJsonObject& baseline, const QString& owned, int policy, int width, int height, int scale) {
-    auto current = snapshot(); if (current.isEmpty() || !supported(baseline, policy, width, height, scale)) return false;
+bool GnomeTopology::configure(const QJsonObject& baseline, const QString& owned, int policy, int width, int height, int scale, bool* blankPhysical) {
+    if (blankPhysical) *blankPhysical = false;
+    auto wakeOwnedIfBlanked = [&] {
+        if (baseline["powerSaveBlanked"].toBool()) wakePowerSaveIfBlanked();
+    };
+    auto current = snapshot();
+    if (current.isEmpty() || !supported(baseline, policy, width, height, scale)) {
+        wakeOwnedIfBlanked();
+        return false;
+    }
     QJsonObject virtualMonitor;
     for (const auto& value : current["monitors"].toArray()) if (name(value.toObject()) == owned) virtualMonitor = value.toObject();
     if (virtualMonitor["spec"] != baseline["ownedSpec"]) {
+        wakeOwnedIfBlanked();
         error = "The owned Mutter monitor identity disappeared or changed"; return false;
     }
     if (policy != 2) for (const auto& value : current["monitors"].toArray()) {
@@ -224,14 +275,16 @@ bool GnomeTopology::configure(const QJsonObject& baseline, const QString& owned,
         if (other["spec"] != baseline["ownedSpec"] && foreignVirtual(other)) {
             // A newly attached screen-cast output can make Mutter re-enable
             // physical outputs. Do not race its view creation with another
-            // takeover; keep the verified workspace and report degradation.
-            wakePhysicalPowerSaveIfOff();
+            // takeover; wake DPMS if we blanked it, keep the verified
+            // workspace, and report degradation.
+            wakeOwnedIfBlanked();
             error = "Another client attached a Mutter virtual monitor; physical policy is suspended";
             return false;
         }
     }
     const auto mode = currentMode(virtualMonitor);
     if (mode["width"].toInt() != width || mode["height"].toInt() != height || !mode["scales"].toArray().contains(scale)) {
+        wakeOwnedIfBlanked();
         error = "Mutter has not applied the requested owned pixels or cannot support its scale"; return false;
     }
     QJsonArray target, mirrors{member(virtualMonitor)};
@@ -243,7 +296,7 @@ bool GnomeTopology::configure(const QJsonObject& baseline, const QString& owned,
         for (const auto& item : members(group)) {
             const auto m = item.toObject();
             if (m["spec"] == virtualMonitor["spec"]) {
-                if (policy == 2 && members(group).size() != 1) { error = "Owned extension unexpectedly belongs to a mirror group"; return false; }
+                if (policy == 2 && members(group).size() != 1) { wakeOwnedIfBlanked(); error = "Owned extension unexpectedly belongs to a mirror group"; return false; }
                 found = true; continue;
             }
             bool wasActive = false;
@@ -252,24 +305,26 @@ bool GnomeTopology::configure(const QJsonObject& baseline, const QString& owned,
             if (policy == 2 || !wasActive) keep.append(m); // Hotplugged outputs are never takeover targets.
         }
         if (!keep.isEmpty()) {
-            if (policy != 2 && group["primary"].toBool()) { error = "An unowned output became primary; refusing to take it over"; return false; }
+            if (policy != 2 && group["primary"].toBool()) { wakeOwnedIfBlanked(); error = "An unowned output became primary; refusing to take it over"; return false; }
             group["monitors"] = keep; target.append(group);
         }
         if (policy == 2 && members(group).size() == 1 && members(group)[0].toObject()["spec"] == virtualMonitor["spec"]) {
             group["monitors"] = QJsonArray{member(virtualMonitor)}; group["scale"] = scale; target.append(group);
         }
     }
-    if (!found) { error = "Owned Mutter output is not active"; return false; }
+    if (!found) { wakeOwnedIfBlanked(); error = "Owned Mutter output is not active"; return false; }
     if (policy != 2) target.prepend(QJsonObject{{"x", 0}, {"y", 0}, {"scale", scale}, {"transform", 0}, {"primary", true}, {"monitors", mirrors}});
     current["logical"] = target;
-    const bool blankPhysical = (policy == 1 && target.size() == 1);
-    if (!blankPhysical) wakePhysicalPowerSaveIfOff();
-    if (!apply(current)) return false;
-    // Some Linux DRM/KMS drivers leave an omitted physical CRTC scanning out
-    // its last frozen frame after ApplyMonitorsConfig removes it. Mutter's
-    // PowerSaveMode OFF drives physical connectors into hardware DPMS off
-    // while RecordVirtual continues streaming normally.
-    if (blankPhysical && readPowerSaveMode() == kMutterPowerSaveOn) setPowerSaveMode(kMutterPowerSaveOff);
+    const bool shouldBlank = (policy == 1 && target.size() == 1 && hasOmittedPhysicalMonitor(baseline, current, target));
+    // Wake physical DPMS before ApplyMonitorsConfig re-enables any hotplugged
+    // or non-blanked physical output so meta-onscreen-native does not discard
+    // KMS frame posts while power-saving.
+    if (!shouldBlank) wakeOwnedIfBlanked();
+    if (!apply(current)) {
+        wakeOwnedIfBlanked();
+        return false;
+    }
+    if (blankPhysical) *blankPhysical = shouldBlank;
     return true;
 }
 bool GnomeTopology::workspaceVerified(const QJsonObject& baseline, int width, int height, int scale) {
@@ -285,15 +340,14 @@ bool GnomeTopology::workspaceVerified(const QJsonObject& baseline, int width, in
     return false;
 }
 bool GnomeTopology::restore(const QJsonObject& baseline, bool prepareRemoval) {
-    if (prepareRemoval && baseline["policy"].toInt(2) == 2) {
-        wakePhysicalPowerSaveIfOff();
-        return true;
-    }
+    // Always restore Mutter DPMS power-save BEFORE re-applying physical outputs
+    // (or returning early / failing). Otherwise meta-onscreen-native discards
+    // KMS frame posts while power-saving, and a snapshot/apply failure would
+    // leave physical monitors stranded in DPMS OFF.
+    if (baseline["powerSaveBlanked"].toBool()) wakePowerSaveIfBlanked();
+    if (prepareRemoval && baseline["policy"].toInt(2) == 2) return true;
     auto current = snapshot(); if (current.isEmpty()) return false;
-    if (!prepareRemoval && sameGroups(groups(baseline), groups(current)) && baseline["layout-mode"] == current["layout-mode"]) {
-        wakePhysicalPowerSaveIfOff();
-        return true;
-    }
+    if (!prepareRemoval && sameGroups(groups(baseline), groups(current)) && baseline["layout-mode"] == current["layout-mode"]) return true;
     QJsonArray target;
     // Preserve new monitors in their current groups, remove only the lease's
     // owned virtual output, restore attached originals by complete identity.
@@ -318,7 +372,6 @@ bool GnomeTopology::restore(const QJsonObject& baseline, bool prepareRemoval) {
     if (target.isEmpty()) {
         // With no attached original/new outputs, leave the owned headless
         // output to Mutter's connection lifetime, rather than applying all-off.
-        wakePhysicalPowerSaveIfOff();
         return true;
     }
     if (prepareRemoval) {
@@ -345,9 +398,7 @@ bool GnomeTopology::restore(const QJsonObject& baseline, bool prepareRemoval) {
     }
     current["logical"] = target;
     if (baseline.contains("layout-mode")) current["layout-mode"] = baseline["layout-mode"];
-    if (!apply(current)) return false;
-    wakePhysicalPowerSaveIfOff();
-    return true;
+    return apply(current);
 }
 int restoreGnomeDisplay(const QString& journal) {
     GnomeTopology::registerTypes(); GnomeTopology topology;

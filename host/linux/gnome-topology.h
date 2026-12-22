@@ -34,6 +34,10 @@ public:
     bool restore(const QJsonObject& baseline, bool prepareRemoval = false);
     bool workspaceVerified(const QJsonObject& baseline, int width, int height, int scale);
     bool supported(const QJsonObject& baseline, int policy, int width, int height, int scale);
-    bool configure(const QJsonObject& baseline, const QString& owned, int policy, int width, int height, int scale);
+    bool configure(const QJsonObject& baseline, const QString& owned, int policy, int width, int height, int scale,
+                   bool* blankPhysical = nullptr);
+    static int powerSaveMode();
+    static bool setPowerSaveMode(int mode, QString* error = nullptr);
+    static bool wakePowerSaveIfBlanked();
     static void registerTypes();
 };

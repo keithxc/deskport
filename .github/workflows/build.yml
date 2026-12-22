@@ -92,6 +92,7 @@ jobs:
           nix develop -c python3 tests/test-host-pipewire-memory.py
           nix develop -c python3 tests/test-host-portal-fd.py
           nix develop -c python3 tests/test-host-display-ownership.py
+          nix develop -c python3 tests/test-gnome-topology-powersave.py
           nix develop -c python3 tests/test-host-vulkan-lifetime.py
           nix develop -c python3 tests/test-process-memory.py
           nix develop -c python3 tests/test-memory-diagnostics-build.py

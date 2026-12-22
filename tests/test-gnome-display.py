@@ -52,6 +52,15 @@ def state():
     serial, monitors, logical, properties = call('GetCurrentState')
     return dict(serial=serial, monitors=monitors, logical=logical, properties=properties)
 
+def power_save_mode():
+    try:
+        return bus.call_sync('org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig',
+                             'org.freedesktop.DBus.Properties', 'Get',
+                             GLib.Variant('(ss)', ('org.gnome.Mutter.DisplayConfig', 'PowerSaveMode')),
+                             None, Gio.DBusCallFlags.NONE, 5000, None).unpack()[0]
+    except GLib.Error:
+        return -1
+
 def topology():
     current = state()
     monitors = {tuple(spec): (modes, props) for spec, modes, props in current['monitors']}
@@ -77,6 +86,7 @@ def exited(pid):
     except (FileNotFoundError,ProcessLookupError):return True
 
 baseline = topology()
+baseline_power_save = power_save_mode()
 assert baseline, 'A synthetic local output is required'
 width, height = next(iter(baseline.values()))['pixels']
 scale = next(iter(baseline.values()))['scale']
@@ -149,20 +159,27 @@ def request(p, policy, w, h, backing, active=True, seq=1):
 def restored(p):
     assert p.wait(timeout=20) == 0
     until(lambda:topology() == baseline)
+    if baseline_power_save == 0:
+        until(lambda:power_save_mode() == 0)
 
 def verify(reply, policy, w, h, backing):
     assert 'error' not in reply, reply
     current = topology(); owned = current.pop(reply['outputName'])
     assert owned['pixels'] == (w,h) and owned['scale'] == backing, (reply,owned)
-    if policy == 2: assert current == baseline, (current,baseline)
+    if policy == 2:
+        assert current == baseline, (current,baseline)
+        if baseline_power_save == 0: assert power_save_mode() == 0, power_save_mode()
     else:
         assert owned['primary'] and (owned['x'],owned['y']) == (0,0)
-        if policy == 1: assert not current, current
+        if policy == 1:
+            assert not current, current
+            if baseline_power_save == 0 and baseline: assert power_save_mode() == 3, power_save_mode()
         else:
             assert set(current) == set(baseline)
             assert owned['group'] == sorted([reply['outputName'],*baseline])
             for name,value in current.items():
                 assert value['pixels'] == baseline[name]['pixels'] and value['scale'] == baseline[name]['scale']
+            if baseline_power_save == 0: assert power_save_mode() == 0, power_save_mode()
     return reply['outputName']
 
 def capture_probe(identity,w,h,backing,missing=False):
@@ -373,6 +390,7 @@ try:
         assert guards, 'Independent recovery process missing'
         p.kill(); p.wait(timeout=5)
         until(lambda:topology() == baseline)
+        if baseline_power_save == 0: until(lambda:power_save_mode() == 0)
         until(lambda:all(exited(pid) for pid in guards))
         if policy == 1:capture(identity,width,height,scale,missing=True)
         report['checks'].append(f'policy-{policy}: SIGKILL restored physical layout and guardian exited')
@@ -472,6 +490,7 @@ try:
             current=topology()
             if any(name in current for name in baseline):
                 assert response.get('layoutWarning'), 'A changed physical policy must report degradation'
+                if baseline_power_save == 0: assert power_save_mode() == 0, power_save_mode()
                 report['checks'].append('Mutter hotplug policy degradation reported while owned workspace remains usable')
             capture(identity,width,height,scale)
             if detach_first:

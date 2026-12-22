@@ -90,6 +90,45 @@ class GnomeDisplay : public QObject {
         if (error.isEmpty()) error = "Mutter/PipeWire virtual display negotiation failed or timed out";
         return false;
     }
+    void syncPowerSaveBlank(bool wantsBlank) {
+        constexpr int kMutterPowerSaveOn = 0;
+        constexpr int kMutterPowerSaveOff = 3;
+        if (!wantsBlank) {
+            if (!baseline["powerSaveBlanked"].toBool()) return;
+            GnomeTopology::wakePowerSaveIfBlanked();
+            baseline.remove("powerSaveBlanked");
+            if (recovery && recovery->state() == QProcess::Running)
+                guardCommand(QJsonDocument(baseline).toJson(QJsonDocument::Compact), "armed");
+            return;
+        }
+        // Only engage DPMS OFF if Mutter reports PowerSaveMode == ON (0).
+        // Preserve pre-existing idle blanking (1..3) and unsupported (-1), and
+        // persist ownership in the recovery journal BEFORE blanking hardware
+        // so crash recovery always restores local display power.
+        const int mode = GnomeTopology::powerSaveMode();
+        if (mode != kMutterPowerSaveOn) return;
+        const bool wasBlanked = baseline["powerSaveBlanked"].toBool();
+        if (!wasBlanked) {
+            baseline["powerSaveBlanked"] = true;
+            if (!recovery || recovery->state() != QProcess::Running ||
+                !guardCommand(QJsonDocument(baseline).toJson(QJsonDocument::Compact), "armed")) {
+                baseline.remove("powerSaveBlanked");
+                fprintf(stderr, "Mutter PowerSaveMode blanking skipped: recovery journal could not be armed\n");
+                return;
+            }
+        }
+        // Some Linux DRM/KMS drivers leave an omitted physical CRTC scanning
+        // out its last frozen frame after ApplyMonitorsConfig removes it.
+        // Mutter's PowerSaveMode OFF calls meta_kms_device_disable() for
+        // hardware DPMS off while RecordVirtual continues streaming normally.
+        if (!GnomeTopology::setPowerSaveMode(kMutterPowerSaveOff)) {
+            if (!wasBlanked) {
+                baseline.remove("powerSaveBlanked");
+                if (recovery && recovery->state() == QProcess::Running)
+                    guardCommand(QJsonDocument(baseline).toJson(QJsonDocument::Compact), "armed");
+            }
+        }
+    }
     bool setScale(int scale, int width, int height) {
         QJsonObject current;
         if (connector.isEmpty()) {
@@ -115,16 +154,25 @@ class GnomeDisplay : public QObject {
             if (!identified || ambiguous) { error = "Cannot uniquely identify the Mutter virtual output"; return false; }
             if (!guardCommand(QJsonDocument(baseline).toJson(QJsonDocument::Compact), "armed")) { error = "Cannot persist owned Mutter output identity"; return false; }
         }
-        const bool configured = topology.configure(baseline, connector, leasePolicy, width, height, scale);
+        bool wantsBlank = false;
+        const bool configured = topology.configure(baseline, connector, leasePolicy, width, height, scale, &wantsBlank);
         if (!configured) {
+            syncPowerSaveBlank(false);
             const auto reason = topology.error;
             // Initial unsupported policies fail. A late compositor layout
             // failure may retain an already admitted, independently verified
             // workspace, with the existing local-layout degradation warning.
             if (!admitted || !topology.workspaceVerified(baseline, width, height, scale)) { error = reason; return false; }
             noteLayout(reason);
-        } else noteLayout(recoveryWarning);
-        if (closed || pwFailed) { error = "Mutter virtual session was closed"; return false; }
+        } else {
+            noteLayout(recoveryWarning);
+            if (!closed && !pwFailed) syncPowerSaveBlank(wantsBlank);
+        }
+        if (closed || pwFailed) {
+            syncPowerSaveBlank(false);
+            error = "Mutter virtual session was closed";
+            return false;
+        }
         admitted = true; requestedWidth = width; requestedHeight = height; requestedScale = scale;
         return true;
     }
@@ -155,10 +203,15 @@ public:
         if (liveStream && recovery && recovery->state() == QProcess::Running) {
             // Re-enable physical outputs atomically before destroying the only
             // active virtual output. EOF repeats recovery after Mutter reflows.
-            if (!guardCommand("restore", "restored")) fprintf(stderr, "Mutter pre-removal recovery remains pending\n");
+            if (!guardCommand("restore", "restored")) {
+                if (baseline["powerSaveBlanked"].toBool()) GnomeTopology::wakePowerSaveIfBlanked();
+                fprintf(stderr, "Mutter pre-removal recovery remains pending\n");
+            }
         }
         if (liveStream && (!recovery || recovery->state() != QProcess::Running) && !baseline.isEmpty())
             topology.restore(baseline, true);
+        else if (!liveStream && (!recovery || recovery->state() != QProcess::Running) && baseline["powerSaveBlanked"].toBool())
+            GnomeTopology::wakePowerSaveIfBlanked();
         if (loop) pw_thread_loop_stop(loop);
         if (stream) pw_stream_destroy(stream);
         if (registry) pw_proxy_destroy(reinterpret_cast<pw_proxy*>(registry));
@@ -213,6 +266,8 @@ public:
             }
             recoveryWarning = baseline["recovery-error"].toString();
             if (recoveryWarning.isEmpty()) recoveryWarning = "Previous Mutter layout restoration remains pending";
+            if (baseline["powerSaveBlanked"].toBool() && GnomeTopology::powerSaveMode() <= 0)
+                baseline.remove("powerSaveBlanked");
             baseline["admission"] = current;
         }
         baseline["admissionMonitors"] = current["monitors"];
