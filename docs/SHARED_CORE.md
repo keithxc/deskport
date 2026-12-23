@@ -1,3 +1,7 @@
+## On-demand audio in desktop Data Saver — 2026-12-23
+
+Core `ed4a79b466c1934c259f063f16ed913d00686200` adds the desktop-only 22-locale UI string `"Native HiDPI, ≤8 fps, audio on demand"` so Data Saver preserves the device's `remoteAudio` toggle and relies on the host's audio silence gate (0 B/s while silent) instead of hard-muting remote audio. Mobile contracts and wire formats remain unchanged. Desktop Git and Nix pins advance together and Qt catalogs are regenerated.
+
 ## Native HiDPI desktop data saver — 2026-12-22
 
 Core `d973f49b39ed00cb65caf9342a95394c6510cbeb` updates desktop `dp_desktop_workspace_for_saver` to preserve native HiDPI backing scale (including `2x` Retina workspaces) instead of halving to `1x`, raises `dp_desktop_bitrate_saver` ceiling from `4000` to `8000` kbps so 4K/5K HiDPI desktops retain the same 8 fps per-frame pixel budget (`542 kbps/Mpx`), and adds the desktop-only 22-locale UI string `"Native HiDPI, ≤8 fps, audio muted"`. Mobile `dp_workspace_for_saver` and wire contracts remain unchanged. Desktop Git and Nix pins advance together and Qt catalogs are regenerated.

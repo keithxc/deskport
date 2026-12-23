@@ -1,7 +1,7 @@
 # PC implementation and acceptance matrix
 
-Reviewed 2026-12-22 from desktop base `b6a6a1067dbea95f5e44e273db879f85761aaaa9` and pinned core
-`d973f49b39ed00cb65caf9342a95394c6510cbeb`. This source review preserves native HiDPI backing scale (`2x`) in desktop Data Saver with an 8 Mbps 8-fps pixel-frame ceiling, fixes burst-cooldown refinement convergence, and adds two-stage stationary VideoToolbox sharpening (`[16, 22] -> [14, 20]`), on top of Data Saver recovery IDR QP bounding, loss-triggered FEC boosts, low-fps poor-connection guards, 22-locale Built-in Tailscale (TSNetKit v0.2.0), optional client-driven `autoMaximize` v1, and the 15-chapter desktop manual.
+Reviewed 2026-12-23 from desktop base `a3ba7a5454232ec75735a5e18cf8e123131a2c94` and pinned core
+`ed4a79b466c1934c259f063f16ed913d00686200`. This source review keeps the device's `remoteAudio` preference active in desktop Data Saver (relying on the host-side FEC-aligned audio silence gate to send 0 B/s during silence and enabling zero-reconnect live Standard ↔ Data Saver switching), adds 2 fps ambient micro-animation throttling and unpadded tail video packets, and integrates connect/RTSP handshake pipelining, on top of native HiDPI Data Saver (`2x`, 8 Mbps ceiling), two-stage stationary VideoToolbox sharpening (`[16, 22] -> [14, 20]`), recovery IDR QP bounding, loss-triggered FEC boosts, low-fps poor-connection guards, 22-locale Built-in Tailscale (TSNetKit v0.2.0), optional client-driven `autoMaximize` v1, and the 15-chapter desktop manual.
 Historical package and hardware results retain the exact source identities below.
 
 ## Reading the matrix

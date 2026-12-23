@@ -1853,6 +1853,10 @@
             <source>Native HiDPI, ≤8 fps, audio muted</source>
             <translation>རང་བྱུང་ HiDPI། ≤8 fps སྒྲ་མེད།</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio on demand</source>
+            <translation>རང་བྱུང་ HiDPI། ≤8 fps དགོས་མཁོ་ལྟར་སྒྲ།</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

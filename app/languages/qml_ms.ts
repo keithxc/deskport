@@ -1853,6 +1853,10 @@
             <source>Native HiDPI, ≤8 fps, audio muted</source>
             <translation>HiDPI asli, ≤8 fps, audio dibisukan</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio on demand</source>
+            <translation>HiDPI asli, ≤8 fps, audio atas permintaan</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

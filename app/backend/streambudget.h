@@ -51,19 +51,20 @@ inline SessionMediaSettings sessionMediaSettingsForMode(int mode, bool remoteAud
     }
     if (normalized == DP_STREAM_MODE_DATA_SAVER) {
         if (!hostSessionSettings) return {remoteAudio, smartStreaming, false, smartStreaming || savedFramePacing};
-        return {false, true, false, true};
+        // Preserve the device's remoteAudio toggle: the host's audio silence
+        // gate sends zero audio packets while silent and wakes immediately on sound.
+        return {remoteAudio, true, false, true};
     }
     return {remoteAudio, smartStreaming, false, smartStreaming || savedFramePacing};
 }
 
 // Data saver overrides the running session without changing saved preferences.
-// Audio capture and smart cadence are launch-time options on the current host.
-// A host without per-session settings cannot drop audio; saver then only caps
-// the bitrate, so enabling it never makes the launch request fail.
+// Cadence is a launch-time option on the current host; remote audio stays
+// controlled by the device preference and uses host-side silence gating.
 inline SessionMediaSettings sessionMediaSettings(bool dataSaver, bool remoteAudio, bool smartStreaming,
                                                  bool hostSessionSettings = true) {
     if (!hostSessionSettings) return {remoteAudio, smartStreaming, false, false};
-    return {remoteAudio && !dataSaver, smartStreaming || dataSaver, false, false};
+    return {remoteAudio, smartStreaming || dataSaver, false, false};
 }
 
 inline bool dataSaverNeedsReconnect(const SessionMediaSettings& negotiated,

@@ -1853,6 +1853,10 @@
             <source>Native HiDPI, ≤8 fps, audio muted</source>
             <translation>네이티브 HiDPI, ≤8 fps, 오디오 음소거</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio on demand</source>
+            <translation>네이티브 HiDPI, ≤8 fps, 필요 시 오디오</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

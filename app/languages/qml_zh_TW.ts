@@ -1874,6 +1874,10 @@
             <translation>原生 HiDPI、≤8 fps、靜音省流</translation>
         </message>
         <message>
+            <source>Native HiDPI, ≤8 fps, audio on demand</source>
+            <translation>原生 HiDPI、≤8 fps、按需音訊</translation>
+        </message>
+        <message>
             <source>Disconnected</source>
             <translation>已中斷</translation>
         </message>

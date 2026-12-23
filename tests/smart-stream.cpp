@@ -64,20 +64,20 @@ int main() {
     assert(sessionBitrate(false,true,500,2040,1228,60,false)==500);
     for (bool saver : {false, true}) for (bool audio : {false, true}) for (bool smart : {false, true}) {
         const auto media = sessionMediaSettings(saver, audio, smart);
-        assert(media.remoteAudio == (audio && !saver));
+        assert(media.remoteAudio == audio);
         assert(media.smartStreaming == (smart || saver));
         // Computing a session override never mutates the original preferences.
         const auto restored = sessionMediaSettings(false, audio, smart);
         assert(restored.remoteAudio == audio && restored.smartStreaming == smart);
         const auto savingMedia = sessionMediaSettings(true, audio, smart);
-        // Audio/cadence are launch-time options in both switch directions.
-        assert(dataSaverNeedsReconnect(restored, savingMedia, true) == (audio || !smart));
-        assert(dataSaverNeedsReconnect(savingMedia, restored, true) == (audio || !smart));
+        // Data saver preserves remoteAudio (host silence-gated); switching
+        // live only requires reconnect when smart cadence changes or live rate is unavailable.
+        assert(dataSaverNeedsReconnect(restored, savingMedia, true) == !smart);
+        assert(dataSaverNeedsReconnect(savingMedia, restored, true) == !smart);
         assert(dataSaverNeedsReconnect(restored, savingMedia, false));
         assert(dataSaverNeedsReconnect(savingMedia, restored, false));
     }
-    // Hosts without per-session settings reject audio-off launches: saver
-    // keeps the saved audio/cadence there and only caps the bitrate.
+    // Hosts without per-session settings keep saved audio/cadence and only cap bitrate.
     for (bool audio : {false, true}) for (bool smart : {false, true}) {
         const auto legacy = sessionMediaSettings(true, audio, smart, false);
         assert(legacy.remoteAudio == audio && legacy.smartStreaming == smart);
@@ -90,7 +90,9 @@ int main() {
         const auto gameMedia = sessionMediaSettingsForMode(DP_STREAM_MODE_GAME, audio, smart, pacing);
         assert(gameMedia.remoteAudio == audio && !gameMedia.smartStreaming && gameMedia.gameMode && !gameMedia.framePacing);
         const auto saverMedia = sessionMediaSettingsForMode(DP_STREAM_MODE_DATA_SAVER, audio, smart, pacing);
-        assert(!saverMedia.remoteAudio && saverMedia.smartStreaming && !saverMedia.gameMode && saverMedia.framePacing);
+        assert(saverMedia.remoteAudio == audio && saverMedia.smartStreaming && !saverMedia.gameMode && saverMedia.framePacing);
+        assert(modeNeedsReconnect(stdMedia, saverMedia, true) == !smart);
+        assert(modeNeedsReconnect(saverMedia, stdMedia, true) == !smart);
         assert(modeNeedsReconnect(stdMedia, gameMedia, true));
         assert(modeNeedsReconnect(gameMedia, stdMedia, true));
         assert(modeNeedsReconnect(gameMedia, saverMedia, true));

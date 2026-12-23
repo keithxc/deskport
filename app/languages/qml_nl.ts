@@ -1858,6 +1858,10 @@
             <source>Native HiDPI, ≤8 fps, audio muted</source>
             <translation>Native HiDPI, ≤8 fps, geluid gedempt</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio on demand</source>
+            <translation>Native HiDPI, ≤8 fps, audio op aanvraag</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

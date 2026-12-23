@@ -1858,6 +1858,10 @@
             <source>Native HiDPI, ≤8 fps, audio muted</source>
             <translation>Yerel HiDPI, ≤8 fps, ses kapalı</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio on demand</source>
+            <translation>Yerel HiDPI, ≤8 fps, isteğe bağlı ses</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>

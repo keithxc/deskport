@@ -1853,6 +1853,10 @@
             <source>Native HiDPI, ≤8 fps, audio muted</source>
             <translation>دقة HiDPI أصلية، ‏≤8 fps، كتم الصوت</translation>
         </message>
+        <message>
+            <source>Native HiDPI, ≤8 fps, audio on demand</source>
+            <translation>دقة HiDPI أصلية، ‏≤8 fps، صوت عند الطلب</translation>
+        </message>
     </context>
     <context>
         <name>SettingsHome</name>
