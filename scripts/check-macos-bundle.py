@@ -6,6 +6,7 @@ import sys as _storage_sys
 _storage_sys.dont_write_bytecode = True
 _storage_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'scripts'))
 import build_storage as _build_storage
+import macos_virtualhid_profile
 if __name__ == '__main__':
     _build_storage.bootstrap()
 
@@ -51,6 +52,20 @@ entitlements = plistlib.loads(subprocess.check_output(
     stderr=subprocess.DEVNULL))
 if entitlements.get('com.apple.security.device.audio-input') is not True:
     errors.append('Outer app is missing its audio-input entitlement')
+vhid_app = root / 'Contents/Helpers/DeskPortVirtualHID.app'
+if vhid_app.is_dir():
+    vhid_profile = vhid_app / 'Contents/embedded.provisionprofile'
+    ok, reason = macos_virtualhid_profile.validate_profile(vhid_profile)
+    if not ok:
+        errors.append(f'DeskPortVirtualHID.app has invalid embedded provisioning profile: {reason}')
+    try:
+        vhid_ent = plistlib.loads(subprocess.check_output(
+            ['/usr/bin/codesign', '-d', '--entitlements', ':-', str(vhid_app)],
+            stderr=subprocess.DEVNULL))
+        if vhid_ent.get('com.apple.developer.hid.virtual.device') is not True:
+            errors.append('DeskPortVirtualHID.app is missing its HID Virtual Device entitlement')
+    except (subprocess.SubprocessError, plistlib.InvalidFileException) as error:
+        errors.append(f'Unable to inspect DeskPortVirtualHID.app entitlements: {error}')
 for path in root.rglob('*'):
     if path.is_symlink() or not path.is_file():
         continue

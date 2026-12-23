@@ -51,6 +51,8 @@ bash scripts/build-macos-host.sh
 xcrun clang -mmacosx-version-min=26.0 -fobjc-arc -framework Foundation -framework CoreGraphics -framework ApplicationServices -framework AppKit \
     host/macos/display-helper.m -o "$build_dir/deskport-display"
 xcrun clang++ -std=c++17 -Wall -Wextra -Werror host/macos/recovery-helper.cpp -o "$build_dir/deskport-recovery"
+xcrun swiftc -O -parse-as-library -target arm64-apple-macos26.0 \
+    host/macos/virtualhid-helper.swift -o "$build_dir/DeskPortVirtualHID"
 stage=$(mktemp -d "$dist_dir/.package.XXXXXX")
 zip_check=
 trap 'chmod -R u+w "$stage" 2>/dev/null || true; rm -rf "$stage"; if [ -n "${zip_check:-}" ]; then rm -rf "$zip_check"; fi' EXIT
@@ -100,10 +102,24 @@ cp host/macos/patches/libvirtualhid-target-display.patch host/macos/patches/libv
 cp host/macos/patches/sunshine-smart-streaming.patch host/macos/patches/sunshine-screen-capture-kit.patch "$host_app/Contents/Resources/"
 mkdir -p "$host_app/Contents/Resources/deskport-smart-source/common" "$host_app/Contents/Resources/deskport-smart-source/macos"
 cp host/common/smartstream.h host/common/inputactivity.h host/common/framecadence.h host/common/encoderpolicy.h host/common/ratecontrol.h host/common/picturequality.h "$host_app/Contents/Resources/deskport-smart-source/common/"
-cp host/macos/admitted-display.h host/macos/pixelmatch.h host/macos/screen-video.h host/macos/screen-video.m host/macos/vtbitrate.h host/macos/vtlatency.h host/macos/vtclock.h host/macos/scroll-pacer.h "$host_app/Contents/Resources/deskport-smart-source/macos/"
-cp scripts/build-macos-host.sh scripts/build-paths.sh scripts/apply-host-patches.py host/series host/overlays/patch-host-smart-stream.py host/overlays/patch-host-sync-cadence.py host/overlays/patch-host-input-activity.py host/overlays/patch-host-encoder-policy.py host/overlays/patch-host-vt-drain.py host/overlays/patch-host-remote-rate.py host/overlays/patch-host-data-saver.py host/overlays/patch-host-rate-api.py "$host_app/Contents/Resources/"
+cp host/macos/admitted-display.h host/macos/pixelmatch.h host/macos/screen-video.h host/macos/screen-video.m host/macos/vtbitrate.h host/macos/vtlatency.h host/macos/vtclock.h host/macos/scroll-pacer.h host/macos/virtualhid-protocol.h host/macos/virtualhid-client.h host/macos/virtualhid-helper.swift host/macos/virtualhid-Info.plist host/macos/virtualhid-entitlements.plist "$host_app/Contents/Resources/deskport-smart-source/macos/"
+cp scripts/build-macos-host.sh scripts/build-paths.sh scripts/apply-host-patches.py host/series host/overlays/patch-host-smart-stream.py host/overlays/patch-host-sync-cadence.py host/overlays/patch-host-input-activity.py host/overlays/patch-host-encoder-policy.py host/overlays/patch-host-vt-drain.py host/overlays/patch-host-remote-rate.py host/overlays/patch-host-data-saver.py host/overlays/patch-host-rate-api.py host/overlays/patch-host-macos-virtualhid.py "$host_app/Contents/Resources/"
 codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none --options runtime \
     --entitlements host/macos/entitlements.plist "$host_app"
+virtualhid_profile=$(python3 scripts/macos_virtualhid_profile.py find --identity "$DESKPORT_SIGN_IDENTITY" 2>/dev/null || true)
+if [ -n "$virtualhid_profile" ]; then
+    vhid_app="$app/Contents/Helpers/DeskPortVirtualHID.app"
+    mkdir -p "$vhid_app/Contents/MacOS"
+    cp "$build_dir/DeskPortVirtualHID" "$vhid_app/Contents/MacOS/DeskPortVirtualHID"
+    cp host/macos/virtualhid-Info.plist "$vhid_app/Contents/Info.plist"
+    cp "$virtualhid_profile" "$vhid_app/Contents/embedded.provisionprofile"
+    codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none --options runtime \
+        --entitlements host/macos/virtualhid-entitlements.plist "$vhid_app/Contents/MacOS/DeskPortVirtualHID"
+    codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none --options runtime \
+        --entitlements host/macos/virtualhid-entitlements.plist "$vhid_app"
+else
+    echo "Skipping DeskPortVirtualHID.app: no matching HID Virtual Device provisioning profile for $DESKPORT_SIGN_IDENTITY" >&2
+fi
 codesign --force --sign "$DESKPORT_SIGN_IDENTITY" --timestamp=none --options runtime "$app/Contents/Helpers/deskport-recovery"
 cp LICENSE "$app/Contents/Resources/DeskPort-LICENSE"
 cp docs/BUNDLED_COMPONENTS.md "$app/Contents/Resources/"

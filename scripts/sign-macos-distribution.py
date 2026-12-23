@@ -2,15 +2,22 @@
 """Sign or audit every embedded code object for Developer ID distribution."""
 import argparse
 import pathlib
+import plistlib
 import re
+import shutil
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import macos_virtualhid_profile
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('app', type=pathlib.Path)
 parser.add_argument('--identity', help='Exact Developer ID certificate SHA-1')
 parser.add_argument('--team', required=True)
+parser.add_argument('--virtualhid-profile', type=pathlib.Path,
+                    help='Developer ID provisioning profile for DeskPortVirtualHID.app')
 parser.add_argument('--verify-only', action='store_true')
 args = parser.parse_args()
 root = args.app.resolve()
@@ -20,7 +27,33 @@ if not re.fullmatch(r'[A-Z0-9]{10}', args.team):
     parser.error('Expected a ten-character Apple Team ID')
 if not args.verify_only and not args.identity:
     parser.error('--identity is required when signing')
-entitlements = pathlib.Path(__file__).resolve().parents[1] / 'host/macos/entitlements.plist'
+repo_root = pathlib.Path(__file__).resolve().parents[1]
+entitlements = repo_root / 'host/macos/entitlements.plist'
+vhid_entitlements = repo_root / 'host/macos/virtualhid-entitlements.plist'
+vhid_app = root / 'Contents/Helpers/DeskPortVirtualHID.app'
+vhid_exe = vhid_app / 'Contents/MacOS/DeskPortVirtualHID'
+if vhid_app.is_dir():
+    if not args.verify_only:
+        profile_src = macos_virtualhid_profile.find_matching_profile(
+            explicit=args.virtualhid_profile,
+            identity=args.identity,
+            team=args.team,
+            distribution=True,
+        )
+        if not profile_src:
+            raise SystemExit(
+                'DeskPortVirtualHID.app is present, but no matching Developer ID '
+                'provisioning profile with com.apple.developer.hid.virtual.device was found'
+            )
+        shutil.copyfile(profile_src, vhid_app / 'Contents/embedded.provisionprofile')
+    else:
+        ok, reason = macos_virtualhid_profile.validate_profile(
+            vhid_app / 'Contents/embedded.provisionprofile',
+            team=args.team,
+            distribution=True,
+        )
+        if not ok:
+            raise SystemExit(f'Invalid DeskPortVirtualHID.app provisioning profile: {reason}')
 magic = {bytes.fromhex(x) for x in (
     'feedface', 'cefaedfe', 'feedfacf', 'cffaedfe',
     'cafebabe', 'bebafeca', 'cafebabf', 'bfbafeca')}
@@ -47,6 +80,8 @@ for index, path in enumerate(objects, 1):
                    '--timestamp', '--options', 'runtime']
         if path == root or path == root / 'Contents/Helpers/Sunshine.app':
             command += ['--entitlements', str(entitlements)]
+        elif vhid_app.is_dir() and (path == vhid_app or path == vhid_exe):
+            command += ['--entitlements', str(vhid_entitlements)]
         for attempt in range(3):
             result = subprocess.run(command + [str(path)], capture_output=True, text=True)
             if result.returncode == 0:
@@ -65,5 +100,11 @@ for index, path in enumerate(objects, 1):
     if index % 25 == 0:
         print(f'Checked {index}/{len(objects)} code objects', flush=True)
 subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(root)], check=True)
+if vhid_app.is_dir():
+    vhid_signed_ent = plistlib.loads(subprocess.check_output(
+        ['/usr/bin/codesign', '-d', '--entitlements', ':-', str(vhid_app)],
+        stderr=subprocess.DEVNULL))
+    if vhid_signed_ent.get('com.apple.developer.hid.virtual.device') is not True:
+        raise SystemExit('DeskPortVirtualHID.app is missing com.apple.developer.hid.virtual.device entitlement')
 print(f'PASS: {len(code)} Mach-O files and {len(bundles) + 1} bundles; '
       f'Developer ID team {args.team}, secure timestamps, hardened runtime')

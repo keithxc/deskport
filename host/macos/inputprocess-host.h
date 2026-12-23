@@ -178,6 +178,9 @@ inline int run(int argc, char **argv) {
     const int fd = argc > 0 ? std::atoi(argv[0]) : -1;
     if (fd < 0) return 2;
     ::signal(SIGPIPE, SIG_IGN);
+    // Desktop input helper only injects keyboard, text, mouse and scroll;
+    // keep CoreHID touch/gamepad helpers owned solely by the main host.
+    ::setenv("DESKPORT_VIRTUAL_HID", "0", 1);
     auto inputDeinit = input::init();
     task_pool.start(1);
     auto mail = std::make_shared<safe::mail_raw_t>();

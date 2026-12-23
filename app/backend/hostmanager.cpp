@@ -447,6 +447,7 @@ void HostManager::startServer(int displayId) {
     config.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
     config.write(QString("file_apps = %1/apps.json\nfile_state = %1/state.json\npkey = %1/credentials/key.pem\ncert = %1/credentials/cert.pem\ncredentials_file = %1/control.json\nlog_path = %2\n").arg(m_Directory, QProcess::nullDevice()).toUtf8());
     config.write("stream_audio = enabled\n");
+    config.write("native_pen_touch = enabled\n");
     QString deviceName = this->deviceName().left(64);
     deviceName.replace('\n', ' '); deviceName.replace('\r', ' ');
     if (deviceName.trimmed().isEmpty()) deviceName = "DeskPort";
