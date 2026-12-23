@@ -96,11 +96,12 @@ By default, `deskport connect` renders the remote desktop inside the current
 terminal emulator (auto-selecting Kitty Graphics POSIX shared memory, Kitty
 Graphics compressed direct transfer, Sixel, or 24-bit Unicode half-blocks),
 forwards pixel-accurate SGR mouse and Kitty/VT keyboard input, plays Opus audio
-unless `--no-audio` or `--data-saver` is passed, and dynamically resizes the
+unless `--no-audio` is passed, and dynamically resizes the
 remote virtual display when the terminal resizes (`--no-resize` disables
 resizing). Pass `--data-saver` (or press `Ctrl+] s` live in a terminal session)
-for DeskPort's low-bandwidth profile (8 fps content cadence, capped bitrate,
-remote audio off). Press `Ctrl+] Ctrl+]` (or `Ctrl+] q`) to disconnect; focus
+for DeskPort's low-bandwidth profile (8 fps content cadence, 2 fps ambient
+micro-animation throttling, capped bitrate, and host silence-gated audio on
+demand). Press `Ctrl+] Ctrl+]` (or `Ctrl+] q`) to disconnect; focus
 loss and exit always release all remote keys and mouse buttons. Pass `--window`
 to open a native DeskPort GUI window instead.
 
