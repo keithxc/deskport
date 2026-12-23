@@ -23,11 +23,19 @@ ComputerSeeker::ComputerSeeker(ComputerManager *manager, QString computerName, Q
 void ComputerSeeker::start(int timeout)
 {
     m_TimeoutTimer->start(timeout);
-    // Seek desired computer by both connecting to it directly (this may fail
-    // if m_ComputerName is UUID, or the name that doesn't resolve to an IP
-    // address) and by polling it using mDNS, hopefully one of these methods
-    // would find the host
-    m_ComputerManager->addNewHostManually(m_ComputerName);
+    bool known = false;
+    for (NvComputer *computer : m_ComputerManager->getComputers()) {
+        if (this->matchComputer(computer)) {
+            known = true;
+            break;
+        }
+    }
+    // Seek desired computer by connecting to it directly when it is not already
+    // known (avoiding bogus DNS probes when m_ComputerName is a bound UUID) and
+    // by polling it.
+    if (!known) {
+        m_ComputerManager->addNewHostManually(m_ComputerName);
+    }
     m_ComputerManager->startPolling();
 }
 

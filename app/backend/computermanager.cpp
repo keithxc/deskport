@@ -53,6 +53,7 @@ PcMonitorThread::~PcMonitorThread()
 
 void PcMonitorThread::requestInterruption()
 {
+    m_CancelFlag.store(true, std::memory_order_release);
     QMutexLocker lock(&m_WaitMutex);
     // Unlike QThread's flag, this also remembers a stop before start().
     m_StopRequested = true;
@@ -80,9 +81,16 @@ bool PcMonitorThread::waitForNextPoll()
 
 // Probes one endpoint without touching shared state, so several endpoints
 // can be checked concurrently.
-QSharedPointer<NvComputer> PcMonitorThread::probeComputer(NvAddress address)
+QSharedPointer<NvComputer> PcMonitorThread::probeComputer(NvAddress address, const std::atomic<bool>* cancel)
 {
+    if (stopRequested() || (cancel && cancel->load(std::memory_order_acquire))) {
+        return {};
+    }
+
     NvHTTP http(address, 0, m_Computer->serverCert);
+    if (cancel) {
+        http.setCancellationFlag(cancel);
+    }
 
     QString serverInfo;
     try {
@@ -102,27 +110,80 @@ QSharedPointer<NvComputer> PcMonitorThread::probeComputer(NvAddress address)
 }
 
 // Checks every endpoint at once and keeps the highest-priority one that
-// answered, so an unreachable LAN entry costs one timeout, not one per
-// address, while still winning whenever it is reachable.
+// answered, aborting lower-priority probes as soon as a higher-priority
+// endpoint succeeds so unreachable LAN/WAN/IPv6 entries do not stall for the
+// full fast-fail timeout.
 bool PcMonitorThread::pollAddresses(const QVector<NvAddress>& addresses, bool& changed)
 {
-    std::vector<QSharedPointer<NvComputer>> results(addresses.size());
+    if (addresses.isEmpty()) {
+        return false;
+    }
     if (addresses.size() == 1) {
-        results[0] = probeComputer(addresses[0]);
-    } else {
-        QVector<QThread*> probes;
-        for (int i = 0; i < addresses.size(); i++) {
-            probes.append(QThread::create([this, &results, &addresses, i] {
-                results[i] = probeComputer(addresses[i]);
-            }));
-            probes.last()->start();
+        if (auto result = probeComputer(addresses[0], &m_CancelFlag)) {
+            changed = m_Computer->update(*result);
+            return true;
         }
-        for (auto probe : probes) {
-            probe->wait();
-            delete probe;
+        return false;
+    }
+
+    struct BatchState {
+        QMutex mutex;
+        QWaitCondition wake;
+        std::atomic<bool> cancel{false};
+        std::vector<QSharedPointer<NvComputer>> results;
+        std::vector<bool> done;
+    };
+    BatchState state;
+    state.results.resize(addresses.size());
+    state.done.assign(addresses.size(), false);
+
+    QVector<QThread*> probes;
+    probes.reserve(addresses.size());
+    for (int i = 0; i < addresses.size(); i++) {
+        probes.append(QThread::create([this, &state, &addresses, i] {
+            auto result = probeComputer(addresses[i], &state.cancel);
+            QMutexLocker lock(&state.mutex);
+            state.results[i] = std::move(result);
+            state.done[i] = true;
+            state.wake.wakeAll();
+        }));
+        probes.last()->start();
+    }
+
+    int winner = -1;
+    {
+        QMutexLocker lock(&state.mutex);
+        while (!stopRequested()) {
+            bool allDone = true;
+            for (int i = 0; i < addresses.size(); i++) {
+                if (!state.done[i]) {
+                    allDone = false;
+                    break;
+                }
+                if (state.results[i]) {
+                    winner = i;
+                    break;
+                }
+            }
+            if (winner >= 0 || allDone) {
+                break;
+            }
+            state.wake.wait(&state.mutex, 50);
         }
     }
-    for (const auto& result : results) {
+
+    // Cancel any remaining slower/lower-priority probes before joining them.
+    state.cancel.store(true, std::memory_order_release);
+    for (auto probe : probes) {
+        probe->wait();
+        delete probe;
+    }
+
+    if (winner >= 0) {
+        changed = m_Computer->update(*state.results[winner]);
+        return true;
+    }
+    for (const auto& result : state.results) {
         if (result) {
             changed = m_Computer->update(*result);
             return true;
@@ -133,7 +194,12 @@ bool PcMonitorThread::pollAddresses(const QVector<NvAddress>& addresses, bool& c
 
 bool PcMonitorThread::updateAppList(bool& changed)
 {
+    if (stopRequested()) {
+        return false;
+    }
+
     NvHTTP http(m_Computer);
+    http.setCancellationFlag(&m_CancelFlag);
 
     QVector<NvApp> appList;
 
@@ -1126,11 +1192,21 @@ bool ComputerManager::addBoundHost(QVariantMap peer, bool explicitAdd, bool sess
             if (!host->serverCert.isNull() && host->serverCert != certificate) return false;
             host->manualAddress = NvAddress(address, quint16(port));
             host->alternateAddresses = alternates;
-            // Forget a last-used endpoint the user removed; discovered ones stay.
-            const auto active = host->activeAddress;
-            if (!active.isNull() && active != host->manualAddress && !alternates.contains(active) &&
-                    active != host->localAddress && active != host->remoteAddress && active != host->ipv6Address)
-                host->activeAddress = NvAddress();
+            if (sessionSnapshot) {
+                // The shell already selected the active reachable endpoint for
+                // this worker; clear cached discovery/WAN/IPv6 endpoints so
+                // startup does not wait for dead addresses to time out.
+                host->activeAddress = host->manualAddress;
+                host->localAddress = NvAddress();
+                host->remoteAddress = NvAddress();
+                host->ipv6Address = NvAddress();
+            } else {
+                // Forget a last-used endpoint the user removed; discovered ones stay.
+                const auto active = host->activeAddress;
+                if (!active.isNull() && active != host->manualAddress && !alternates.contains(active) &&
+                        active != host->localAddress && active != host->remoteAddress && active != host->ipv6Address)
+                    host->activeAddress = NvAddress();
+            }
             host->name = peer.value("name").toString(); host->hasCustomName = true;
             host->serverCert = certificate;
         } else {

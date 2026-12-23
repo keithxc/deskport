@@ -12,6 +12,58 @@
 #include <QDir>
 #include <QGuiApplication>
 
+bool SdlInputHandler::preinitializeSubsystems(const StreamingPreferences& prefs)
+{
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, prefs.backgroundGamepad ? "1" : "0");
+    SDL_SetHint("SDL_JOYSTICK_HIDAPI_PS4_RUMBLE", "1");
+    SDL_SetHint("SDL_JOYSTICK_HIDAPI_PS5_RUMBLE", "1");
+
+    const char* oldIgnoreRaw = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES);
+    const char* oldIgnoreExceptRaw = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT);
+    const QString oldIgnoreDevices = oldIgnoreRaw ? QString::fromUtf8(oldIgnoreRaw) : QString();
+    const QString oldIgnoreDevicesExcept = oldIgnoreExceptRaw ? QString::fromUtf8(oldIgnoreExceptRaw) : QString();
+
+    QString streamIgnoreDevices = qgetenv("STREAM_GAMECONTROLLER_IGNORE_DEVICES");
+    const QString streamIgnoreDevicesExcept = qgetenv("STREAM_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT");
+    if (!streamIgnoreDevices.isEmpty() && !streamIgnoreDevices.endsWith(',')) {
+        streamIgnoreDevices += ',';
+    }
+    streamIgnoreDevices += oldIgnoreDevices;
+    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, streamIgnoreDevices.toUtf8());
+    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, streamIgnoreDevicesExcept.toUtf8());
+
+    auto restoreHints = [&] {
+        SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, oldIgnoreDevices.toUtf8());
+        SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, oldIgnoreDevicesExcept.toUtf8());
+    };
+
+    if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) != 0) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                     "SDL_InitSubSystem(SDL_INIT_JOYSTICK) failed: %s",
+                     SDL_GetError());
+        restoreHints();
+        return false;
+    }
+
+    MappingManager mappingManager;
+    mappingManager.applyMappings();
+
+    SDL_FlushEvent(SDL_CONTROLLERDEVICEADDED);
+    SDL_FlushEvent(SDL_CONTROLLERDEVICEREMOVED);
+
+    if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                     "SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) failed: %s",
+                     SDL_GetError());
+        SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
+        restoreHints();
+        return false;
+    }
+
+    restoreHints();
+    return true;
+}
+
 SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, int streamHeight)
     : m_LocalTextInput(prefs.localTextInput,
           [this](const QByteArray& text) {

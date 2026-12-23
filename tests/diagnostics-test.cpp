@@ -230,7 +230,7 @@ private slots:
     }
     void pictureQualityStrictKeepsActualRange() {
         struct RangeCase { bool strict; int minimum; int maximum; };
-        for (const auto& entry : {RangeCase{false, 22, 51}, {true, 22, 34}, {true, 22, 30}, {true, 22, 26}, {true, 18, 22}, {true, 18, 24}, {true, 18, 26}}) {
+        for (const auto& entry : {RangeCase{false, 22, 51}, {true, 22, 34}, {true, 22, 30}, {true, 22, 26}, {true, 18, 22}, {true, 18, 24}, {true, 18, 26}, {true, 16, 22}, {true, 14, 20}}) {
             const bool strict = entry.strict;
             const int minimum = entry.minimum;
             const int maximum = entry.maximum;

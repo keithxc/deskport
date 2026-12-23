@@ -1,4 +1,5 @@
 #include <atomic>
+#include <functional>
 #include <QMap>
 #pragma once
 #include "clipboardsync.h"
@@ -191,7 +192,7 @@ private:
     DeskPortDisplay::Workspace workspaceForWindow(SDL_Window* window, bool initialFullscreen = false) const;
     // The desktop's scale for the output showing the window, from Qt's screens.
     qreal systemScaleForWindow(SDL_Window* window) const;
-    void initializeAdaptiveDisplay(SDL_Window* window);
+    void initializeAdaptiveDisplay(SDL_Window* window, const std::function<void(QSize)>& whileWaiting = {});
     bool checkAdaptiveResize();
     void restoreAdaptiveWindow();
     void rememberAdaptiveWindow();

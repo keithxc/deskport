@@ -214,6 +214,16 @@ bool Session::initialize()
         setViewerReady(true);
         ResizeSettler settling;
         const auto started = SDL_GetTicks();
+        if (CanvasBridge::owns(viewer) && desktopWindowVisible(viewer)) {
+            // The embedded shell canvas already published its mapped geometry;
+            // seed the settler so a static window does not wait 500 ms before
+            // requesting the remote mode. Any concurrent resize still resets it.
+            pumpTransitionWindow();
+            const auto initial = workspaceForWindow(viewer);
+            if (initial.pixels.isValid()) {
+                settling.settled(initial.pixels, initial.scale, SDL_GetTicks());
+            }
+        }
         while (!m_TransitionWindow->cancelled() && desktopWindowVisible(viewer) &&
                SDL_GetTicks() - started < 1500) {
             pumpTransitionWindow();
@@ -247,7 +257,34 @@ bool Session::initialize()
     }
 
     if (!m_AdaptiveGeometry.isValid()) m_AdaptiveGeometry = QRect(x, y, width, height);
-    initializeAdaptiveDisplay(m_TransitionWindow ? m_TransitionWindow->window() : testWindow);
+    initializeAdaptiveDisplay(m_TransitionWindow ? m_TransitionWindow->window() : testWindow,
+        [this, testWindow](QSize target) {
+            // Overlap local hardware-decoder capability probing and SDL gamepad
+            // subsystem initialization with the host's network/virtual-display
+            // round-trip. probeDecoder() caches by (window, display, vds, format,
+            // w, h, fps), so the post-resize probe hits cache when selected == target.
+            if (target.isValid() && !m_RecoveryCancelled &&
+                (!m_TransitionWindow || !m_TransitionWindow->cancelled())) {
+                const int probeFormat =
+                    m_Preferences->videoCodecConfig == StreamingPreferences::VCC_FORCE_H264
+                        ? (m_Preferences->enableYUV444 ? VIDEO_FORMAT_H264_HIGH8_444 : VIDEO_FORMAT_H264)
+                    : m_Preferences->videoCodecConfig == StreamingPreferences::VCC_FORCE_AV1
+                        ? (m_Preferences->enableYUV444
+                               ? (m_Preferences->enableHdr ? VIDEO_FORMAT_AV1_HIGH10_444 : VIDEO_FORMAT_AV1_HIGH8_444)
+                               : (m_Preferences->enableHdr ? VIDEO_FORMAT_AV1_MAIN10 : VIDEO_FORMAT_AV1_MAIN8))
+                        : (m_Preferences->enableYUV444
+                               ? (m_Preferences->enableHdr ? VIDEO_FORMAT_H265_REXT10_444 : VIDEO_FORMAT_H265_REXT8_444)
+                               : (m_Preferences->enableHdr ? VIDEO_FORMAT_H265_MAIN10 : VIDEO_FORMAT_H265));
+                probeDecoder(testWindow, m_Preferences->videoDecoderSelection,
+                             probeFormat, target.width(), target.height(), m_Preferences->fps);
+                if (m_TransitionWindow) pumpTransitionWindow();
+                if (!m_ThreadedExec) QCoreApplication::processEvents(QEventLoop::AllEvents, 2);
+            }
+            if (!m_RecoveryCancelled && (!m_TransitionWindow || !m_TransitionWindow->cancelled()) &&
+                !s_InputSubsystemsRetained) {
+                s_InputSubsystemsRetained = SdlInputHandler::preinitializeSubsystems(*m_Preferences);
+            }
+        });
     if (m_SessionAdmissionFailed) {
         Diagnostics::instance().record("client", "DeskPort failure stage=session-prepare code=" + m_SessionTopologyError);
         emit displayLaunchError(DeskPortSessionFailure::message(m_SessionTopologyError));

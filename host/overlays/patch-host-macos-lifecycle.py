@@ -50,6 +50,23 @@ patch(hid, '        if (!state_->source || !state_->mouse_event) {', '''        
 patch('src/platform/macos/display.mm',
       'if (!display_device::wake_display(display_name, 1s)) {',
       'if (!std::getenv("DESKPORT_CAPTURE_DISPLAY_FILE") && !display_device::wake_display(display_name, 1s)) {')
+# On macOS with an active DeskPort virtual display, VideoToolbox capabilities
+# do not change across display resizes or reconnects; avoid re-probing all
+# candidate encoders (~400 ms) on every /launch once VideoToolbox was chosen.
+# Missing/inactive capture descriptors still trigger probing so unadmitted
+# launches continue to fail closed.
+patch('src/platform/macos/display.mm', '''  bool needs_encoder_reenumeration() {
+    // We don't track GPU state, so we will always reenumerate. Fortunately, it is fast on macOS.
+    return true;
+  }''', '''  bool needs_encoder_reenumeration() {
+    if (const auto path = std::getenv("DESKPORT_CAPTURE_DISPLAY_FILE")) {
+      std::ifstream target(path); uint64_t ident = 0;
+      if ((target >> ident) && ident && ident <= UINT32_MAX && CGDisplayIsActive(CGDirectDisplayID(ident)))
+        return false;
+    }
+    // We don't track GPU state, so we will always reenumerate. Fortunately, it is fast on macOS.
+    return true;
+  }''')
 patch('src/video.cpp', '      const auto devices {display_device::enumerate_devices()};', '''#ifdef __APPLE__
       if (std::getenv("DESKPORT_CAPTURE_DISPLAY_FILE")) return true;
 #endif

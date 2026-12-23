@@ -31,7 +31,9 @@ const QStringList encodedKeys {"encoded_kbps", "frames", "keyframes", "max_frame
 bool qualityStrictRange(int minimum, int maximum, bool strict) {
     if (!strict) return minimum == 22 && maximum == 51;
     return (minimum == 22 && (maximum == 26 || maximum == 30 || maximum == 34)) ||
-           (minimum == 18 && (maximum == 22 || maximum == 24 || maximum == 26));
+           (minimum == 18 && (maximum == 22 || maximum == 24 || maximum == 26)) ||
+           (minimum == 16 && maximum == 22) ||
+           (minimum == 14 && maximum == 20);
 }
 QString codecName(int format) {
     switch (format) {

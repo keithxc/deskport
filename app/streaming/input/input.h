@@ -26,6 +26,8 @@ static constexpr int MAX_CANVAS_FINGERS = 16;
 class SdlInputHandler
 {
 public:
+    static bool preinitializeSubsystems(const StreamingPreferences& prefs);
+
     explicit SdlInputHandler(StreamingPreferences& prefs, int streamWidth, int streamHeight);
 
     ~SdlInputHandler();

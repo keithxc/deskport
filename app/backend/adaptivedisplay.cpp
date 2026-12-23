@@ -100,12 +100,16 @@ QSize AdaptiveDisplay::boundedSize(QSize pixels) {
     return QSize(qBound(640, int(pixels.width() * factor) & ~3, DeskPortDisplay::MaxWidth),
                  qBound(360, int(pixels.height() * factor) & ~3, DeskPortDisplay::MaxHeight));
 }
-bool AdaptiveDisplay::resize(const QSize& pixels, int scale, const std::function<void()>& progress,
-                             const std::function<bool()>& confirmTakeover) {
+bool AdaptiveDisplay::beginResize(const QSize& pixels, int scale) {
     QMutexLocker lock(&m_Mutex);
     if (m_Failed || m_Pending || pixels != boundedSize(pixels) || (scale != 1 && scale != 2)) return false;
     m_Size = pixels; m_Scale = scale; m_Pending = true; m_Complete = false;
     m_Wake.wakeAll();
+    return true;
+}
+bool AdaptiveDisplay::finishResize(const std::function<void()>& progress,
+                                   const std::function<bool()>& confirmTakeover) {
+    QMutexLocker lock(&m_Mutex);
     QElapsedTimer timer; timer.start();
     while (!m_Complete && !m_Failed && timer.elapsed() < 25000) {
         if (m_ConfirmationNeeded && !m_ConfirmationReady) {
@@ -119,6 +123,10 @@ bool AdaptiveDisplay::resize(const QSize& pixels, int scale, const std::function
     }
     if (!m_Complete || !m_Result) { if (m_TopologyError.isEmpty()) m_TopologyError = "timeout"; m_Failed = true; requestInterruption(); return false; }
     return true;
+}
+bool AdaptiveDisplay::resize(const QSize& pixels, int scale, const std::function<void()>& progress,
+                             const std::function<bool()>& confirmTakeover) {
+    return beginResize(pixels, scale) && finishResize(progress, confirmTakeover);
 }
 void AdaptiveDisplay::run() {
     QSslSocket socket;

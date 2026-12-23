@@ -82,8 +82,16 @@ public:
                 if (event.computer->pairState == NvComputer::PS_PAIRED) {
                     m_State = StateSeekApp;
                     m_Computer = event.computer;
-                    m_TimeoutTimer->start(APP_SEEK_TIMEOUT);
-                    emit q->searchingApp();
+                    const int cachedIndex = getAppIndex();
+                    if (cachedIndex != -1 && (isNotStreaming() || isStreamingApp(m_Computer->appList[cachedIndex]))) {
+                        app = m_Computer->appList[cachedIndex];
+                        m_State = StateStartSession;
+                        session = new Session(m_Computer, app, m_Preferences);
+                        emit q->sessionCreated(app.name, session);
+                    } else {
+                        m_TimeoutTimer->start(APP_SEEK_TIMEOUT);
+                        emit q->searchingApp();
+                    }
                 } else {
                     m_State = StateFailure;
                     QString msg = QObject::tr("Computer %1 has not been paired. "

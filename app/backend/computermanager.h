@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <QMutex>
 #include <QWaitCondition>
+#include <atomic>
 
 class ComputerManager;
 
@@ -181,7 +182,7 @@ signals:
     void computerStateChanged(NvComputer* computer);
 
 private:
-    QSharedPointer<NvComputer> probeComputer(NvAddress address);
+    QSharedPointer<NvComputer> probeComputer(NvAddress address, const std::atomic<bool>* cancel = nullptr);
     bool pollAddresses(const QVector<NvAddress>& addresses, bool& changed);
     bool updateAppList(bool& changed);
     bool stopRequested();
@@ -192,6 +193,7 @@ private:
     QMutex m_WaitMutex;
     QWaitCondition m_WaitCondition;
     bool m_StopRequested = false; // Protected by m_WaitMutex, including before start().
+    std::atomic<bool> m_CancelFlag{false};
 };
 
 class ComputerPollingEntry

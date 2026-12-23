@@ -166,7 +166,7 @@ void Session::pumpTransitionWindow() {
     if (window->takeShortcutRequested() && m_ViewerRequested) requestShortcutToggle();
 }
 
-void Session::initializeAdaptiveDisplay(SDL_Window* window) {
+void Session::initializeAdaptiveDisplay(SDL_Window* window, const std::function<void(QSize)>& whileWaiting) {
     if (!m_AdaptiveDisplay) {
         const auto peers = PeerStore::read(InputTestProfile::data() + "/binding/peers.json")["peers"].toObject();
         for (const auto& value : peers) {
@@ -230,7 +230,11 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window) {
     deskportResizeStage("mode-request", target.width(), target.height());
     m_AdaptiveDisplay->setFullScreen(m_IsFullScreen);
     m_AdaptiveDisplay->setAutoMaximize(m_Preferences->autoMaximizeRemoteWindows);
-    if (m_AdaptiveDisplay->resize(target, m_AdaptiveScale, [this] {
+    const bool resizeStarted = m_AdaptiveDisplay->beginResize(target, m_AdaptiveScale);
+    if (resizeStarted && whileWaiting) {
+        whileWaiting(target);
+    }
+    if (resizeStarted && m_AdaptiveDisplay->finishResize([this] {
             if (m_RecoveryCancelled || (m_RecoveryDeadline && QDateTime::currentMSecsSinceEpoch() >= m_RecoveryDeadline))
                 m_AdaptiveDisplay->cancel(m_SystemSleep.load());
             if (m_TransitionWindow) pumpTransitionWindow();

@@ -66,10 +66,27 @@ int main(int argc,char** argv) {
         HostAlias::set("fixture-device","custom alias");
         auto device=prefs->forDevice("fixture-device"); device->fps=30; device->save(); delete device;
         // A viewer can retain an older registry snapshot while the shell removes
-        // a device. It must not clear the tombstone or persist that snapshot.
+        // a device. It must not clear the tombstone or persist that snapshot,
+        // and its session snapshot must probe only the shell-selected endpoint
+        // rather than stalling on stale LAN/WAN/IPv6 addresses from QSettings.
+        host->localAddress = NvAddress("100.64.0.9", 48989);
+        host->remoteAddress = NvAddress("198.51.100.42", 48989);
+        host->ipv6Address = NvAddress("2001:db8::9", 48989);
         ComputerManager viewer(prefs, true);
         check(viewer.addBoundHost(peer,false,true),"worker imports an in-memory binding before a settings flush");
         check(viewer.getComputers().size()==1,"worker snapshot loaded");
+        {
+            auto snapshotHost = viewer.getComputers().first();
+            snapshotHost->localAddress = NvAddress("100.64.0.9", 48989);
+            snapshotHost->remoteAddress = NvAddress("198.51.100.42", 48989);
+            snapshotHost->ipv6Address = NvAddress("2001:db8::9", 48989);
+            auto directPeer = peer;
+            directPeer["address"] = "100.64.0.9";
+            check(viewer.addBoundHost(directPeer, false, true), "worker refreshes existing host with shell-selected endpoint");
+            const auto addrs = snapshotHost->uniqueAddresses();
+            check(addrs.size() == 1 && addrs.first() == NvAddress("100.64.0.9", 48989),
+                  "worker session snapshot clears stale local/remote/ipv6 endpoints");
+        }
         manager.deleteHostById("fixture-device");
         check(!viewer.addBoundHost(peer,true),"viewer cannot write bindings or clear deletion tombstones");
         check(manager.getComputers().isEmpty(),"manager detached host synchronously");

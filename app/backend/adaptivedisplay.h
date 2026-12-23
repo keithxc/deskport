@@ -19,6 +19,9 @@ public:
                     QByteArray certificate, QByteArray key, int policy = DP_CATALOG_POLICY_DEFAULT,
                     QString resumeToken = {}, bool policyExplicit = false, bool autoMaximize = false);
     ~AdaptiveDisplay();
+    bool beginResize(const QSize& pixels, int scale);
+    bool finishResize(const std::function<void()>& progress = {},
+                      const std::function<bool()>& confirmTakeover = {});
     bool resize(const QSize& pixels, int scale, const std::function<void()>& progress = {},
                 const std::function<bool()>& confirmTakeover = {});
     static QSize boundedSize(QSize pixels);
