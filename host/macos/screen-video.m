@@ -14,9 +14,17 @@
 #import "color-conversion.h"
 
 static NSString *const DPCaptureLifecycleNotification = @"DeskPortCaptureLifecycle";
+static NSString *const DPAttachmentSmallDamageKey = @"DeskPortSmallDamage";
 
 void DPNudgeCaptureLifecycle(void) {
     [[NSNotificationCenter defaultCenter] postNotificationName:DPCaptureLifecycleNotification object:nil];
+}
+
+int DPSampleSmallDamageHint(CMSampleBufferRef sample) {
+    if (!sample) return -1;
+    CFTypeRef flag = CMGetAttachment(sample, (__bridge CFStringRef)DPAttachmentSmallDamageKey, NULL);
+    if (!flag || CFGetTypeID(flag) != CFBooleanGetTypeID()) return -1;
+    return CFBooleanGetValue((CFBooleanRef)flag) ? 1 : 0;
 }
 
 // HDR is an active source property, independent of a 10-bit encoder profile.
@@ -445,6 +453,39 @@ CMSampleBufferRef DPCopyCaptureSampleForEncoder(CMSampleBufferRef sample) {
         self.failed = YES;
         [self finish];
         return;
+    }
+    // Tag localized damage (<= 2.5% of contentRect area) without touching pixels
+    // so Data Saver can throttle hands-off micro-animations (clocks, spinners)
+    // while immediately waking on larger updates. Skip the first frame (!latest).
+    if (self.latest) {
+        CGRect contentRect = CGRectZero;
+        NSDictionary *contentDict = attachments.firstObject[SCStreamFrameInfoContentRect];
+        NSArray *dirty = attachments.firstObject[SCStreamFrameInfoDirtyRects];
+        if ([contentDict isKindOfClass:[NSDictionary class]] &&
+            CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)contentDict, &contentRect) &&
+            contentRect.size.width > 0 && contentRect.size.height > 0 &&
+            [dirty isKindOfClass:[NSArray class]]) {
+            double dirtyArea = 0.0;
+            BOOL valid = YES;
+            for (id item in dirty) {
+                CGRect r = CGRectZero;
+                if (![item isKindOfClass:[NSDictionary class]] ||
+                    !CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)item, &r)) {
+                    valid = NO;
+                    break;
+                }
+                if (r.size.width > 0 && r.size.height > 0) {
+                    dirtyArea += r.size.width * r.size.height;
+                }
+            }
+            if (valid) {
+                const double contentArea = contentRect.size.width * contentRect.size.height;
+                const BOOL smallDamage = (dirtyArea / contentArea) <= 0.025;
+                CMSetAttachment(converted, (__bridge CFStringRef)DPAttachmentSmallDamageKey,
+                                smallDamage ? kCFBooleanTrue : kCFBooleanFalse,
+                                kCMAttachmentMode_ShouldNotPropagate);
+            }
+        }
     }
     // Once a real surface exists, lifecycle polling needs only 2 Hz. Real frames
     // still reach the callback immediately; ticks never replay the retained image.

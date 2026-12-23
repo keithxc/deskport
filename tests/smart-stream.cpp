@@ -611,5 +611,58 @@ int main() {
     assert(deskport::saverMinParity(true,2,100000,90000)==3);
     assert(deskport::saverMinParity(false,2,100000,0)==2 && deskport::saverMinParity(true,1,100000,0)==1);
     assert(deskport::saverMinParity(true,0,100000,0)==0 && deskport::saverMinParity(true,0,100000,95000)==0);
-    std::cout << "PASS: exact pixels, malformed/repaired FEC, burst hysteresis, frame cadence, recovery bypass, idle recovery guard, bandwidth ceilings, remote rate control, data saver cadence and FEC, scroll pacing, daily traffic\n";
+
+    // Data saver ambient micro-animation throttling (Strategy A): hands-off
+    // small updates (<= 4 KB or small dirty-rect damage) step down from 8 fps
+    // to 2 fps and skip duplicate sharpening, while input or large changes wake
+    // immediately back to 32 fps / 8 fps.
+    deskport::SaverAmbient ambient;
+    assert(!ambient.active(false));
+    ambient.encoded(false, 2200, true, true);
+    assert(!ambient.active(false));
+    assert(ambient.suppressRefinement(false, 2200, true, true));
+    ambient.encoded(false, 3100, true, true);
+    assert(!ambient.active(false));
+    ambient.encoded(false, 1800, true, true);
+    assert(ambient.active(false));
+    assert(!ambient.active(true)); // input always bypasses ambient
+    // Large dirty-rect hint breaks ambient throttling BEFORE encode.
+    ambient.captured(false, true, false);
+    assert(!ambient.active(false));
+    // Without native dirty-rect hints (Linux/Windows), 3 consecutive <= 4 KB
+    // frames enter ambient mode and suppress false sharpening from frame 2.
+    ambient.encoded(false, 2500);
+    assert(!ambient.active(false) && !ambient.suppressRefinement(false, 2500));
+    ambient.encoded(false, 3200);
+    assert(!ambient.active(false) && ambient.suppressRefinement(false, 3200));
+    ambient.encoded(false, 2800);
+    assert(ambient.active(false));
+    // Large encoded frame (> 4 KB) exits ambient and allows sharpening again.
+    ambient.encoded(false, 16000);
+    assert(!ambient.active(false) && !ambient.suppressRefinement(false, 16000));
+    // SaverGate ambient slot is 500 ms (2 fps), pulled forward immediately by
+    // a large change (125 ms) or user input (31.25 ms).
+    deskport::SaverGate ambGate;
+    assert(ambGate.admit(10000000, false, false, true));
+    assert(!ambGate.admit(10499999, false, false, true));
+    assert(ambGate.admit(10500000, false, false, true)); // 2 fps ambient cadence
+    assert(!ambGate.admit(10624999, false, false, false));
+    assert(ambGate.admit(10625000, false, false, false)); // large change pulls 500 ms -> 125 ms
+    assert(ambGate.admit(11000000, false, false, true));
+    assert(ambGate.admit(11031250, false, true, false)); // input pulls 500 ms -> 31.25 ms
+    // Synchronous FrameCadence also enters 2 fps ambient mode on repeated <= 4 KB
+    // hands-off changes without starting a 4 fps sharpening loop.
+    deskport::FrameCadence ambSync(60);
+    ambSync.saver = true;
+    assert(ambSync.admit(80000000, true, false)); ambSync.encoded(2400);
+    assert(ambSync.admit(80125000, true, false)); ambSync.encoded(2600);
+    assert(ambSync.admit(80250000, true, false)); ambSync.encoded(2500);
+    // Slot offered at 80250000 was 80375000; once admitted under ambient, next slot is +500 ms.
+    assert(ambSync.admit(80375000, true, false)); ambSync.encoded(2300);
+    assert(!ambSync.admit(80874999, true, false));
+    assert(ambSync.admit(80875000, true, false)); ambSync.encoded(2100);
+    // Input immediately pulls back to 32 fps.
+    ambSync.boost = {81500, 60};
+    assert(ambSync.admit(80906250, true, false));
+    std::cout << "PASS: exact pixels, malformed/repaired FEC, burst hysteresis, frame cadence, recovery bypass, idle recovery guard, bandwidth ceilings, remote rate control, data saver cadence, ambient throttle and FEC, scroll pacing, daily traffic\n";
 }

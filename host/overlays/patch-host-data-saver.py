@@ -47,8 +47,18 @@ patch('src/video.cpp', '''      auto status = disp->capture(push_captured_image_
 
       if (artificial_reinit''')
 
+# Optional capture damage hint (-1 = unknown, 0 = large, 1 = small local damage).
+patch('src/platform/common.h', '''    std::int32_t row_pitch {};''', '''    std::int32_t row_pitch {};
+    int deskport_damage_hint {-1};''')
+macos_display_path = root / 'src/platform/macos/display.mm'
+if macos_display_path.is_file() and 'src/deskport/macos/screen-video.h' in macos_display_path.read_text():
+    patch('src/platform/macos/display.mm', '''        img_out->pixel_pitch = img_out->row_pitch / img_out->width;''', '''        img_out->pixel_pitch = img_out->row_pitch / img_out->width;
+        img_out->deskport_damage_hint = DPSampleSmallDamageHint(sampleBuffer);''')
+
 patch('src/video.cpp', '''    deskport::KeyframeGate deskport_key_gate;''', '''    deskport::KeyframeGate deskport_key_gate;
     deskport::SaverGate deskport_saver_gate;
+    deskport::SaverAmbient deskport_ambient;
+    int deskport_last_damage_hint = -1;
     bool deskport_saver_pending = false;
     bool deskport_fast_refine = false;
     std::int64_t deskport_change_candidate_ms = -1;
@@ -89,14 +99,24 @@ patch('src/video.cpp', '''      if (encode(frame_nr++, *session, packets, channe
       const int deskport_bytes = deskport::encodedBytes(frame_nr - 1);
       auto *deskport_avcodec_session = dynamic_cast<avcodec_encode_session_t *>(session.get());
       if (deskport_change_candidate_ms >= 0) {
-        deskport_refinement.changed(deskport_change_candidate_ms, deskport_bytes);
+        const bool deskport_enc_interactive = deskport_change_candidate_ms < boost.untilMs;
+        const bool deskport_has_damage = deskport_last_damage_hint >= 0;
+        const bool deskport_small_damage = deskport_last_damage_hint == 1;
+        if (deskport_saving) {
+          deskport_ambient.encoded(deskport_enc_interactive, deskport_bytes, deskport_has_damage, deskport_small_damage);
+        }
+        const bool deskport_skip_refine = deskport_saving &&
+            deskport_ambient.suppressRefinement(deskport_enc_interactive, deskport_bytes, deskport_has_damage, deskport_small_damage);
+        if (!deskport_skip_refine) {
+          deskport_refinement.changed(deskport_change_candidate_ms, deskport_bytes);
+        }
         deskport_change_candidate_ms = -1;
         if (deskport_avcodec_session) {
           const auto deskport_encoded_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
               std::chrono::steady_clock::now().time_since_epoch()).count();
           deskport_avcodec_session->deskport_quality.noteEncoded(deskport_bytes, deskport_encoded_ms);
         }
-        deskport_fast_refine = deskport_saving &&
+        deskport_fast_refine = deskport_saving && !deskport_skip_refine &&
             deskport_bytes > deskport::kSaverConvergedBytes &&
             deskport_bytes <= deskport::saverFastRefineMaxBytes(deskport_applied_rate.kbps);
       } else {
@@ -113,6 +133,8 @@ patch('src/video.cpp', '''      if (encode(frame_nr++, *session, packets, channe
 # A recovery key frame refines like a large change.
 patch('src/video.cpp', '''        if (requested_idr_frame) deskport_last_change_ms = deskport_key_ms;''', '''        if (requested_idr_frame) {
           deskport_last_change_ms = deskport_key_ms;
+          deskport_ambient.reset();
+          deskport_last_damage_hint = -1;
           deskport_refinement.changed(deskport_key_ms);
           deskport_change_candidate_ms = deskport_key_ms;
         }''')
@@ -150,7 +172,12 @@ patch('src/video.cpp', '''          if (session->convert(*img)) {
           const auto deskport_saver_us = std::chrono::duration_cast<std::chrono::microseconds>(
               std::chrono::steady_clock::now() - smart_start).count();
           const bool deskport_interactive = deskport_captured_ms < boost.untilMs;
-          if (deskport_saving && !deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive)) {
+          deskport_last_damage_hint = img->deskport_damage_hint;
+          if (deskport_saving) {
+            deskport_ambient.captured(deskport_interactive, img->deskport_damage_hint >= 0, img->deskport_damage_hint == 1);
+          }
+          if (deskport_saving && !deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive,
+                                                            deskport_ambient.active(deskport_interactive))) {
             deskport_saver_pending = true;
             continue;
           }
@@ -159,7 +186,8 @@ patch('src/video.cpp', '''          if (session->convert(*img)) {
           break;
         } else if (deskport_saving && deskport_saver_pending &&
                    deskport_saver_gate.admit(std::chrono::duration_cast<std::chrono::microseconds>(
-                       std::chrono::steady_clock::now() - smart_start).count(), false, deskport_key_ms < boost.untilMs)) {
+                       std::chrono::steady_clock::now() - smart_start).count(), false, deskport_key_ms < boost.untilMs,
+                       deskport_ambient.active(deskport_key_ms < boost.untilMs))) {
           deskport_saver_pending = false; // the held picture goes out now
         } else if (deskport_saving && !deskport_saver_pending && deskport_fast_refine &&
                    std::chrono::steady_clock::now() - last_encoded >= std::chrono::milliseconds(deskport::kSaverFastRefineMs)) {
@@ -234,12 +262,102 @@ patch('src/video.cpp', '''        auto deadline = last_encoded + std::chrono::du
           const auto pending_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
               std::chrono::steady_clock::now().time_since_epoch()).count();
           deadline = std::min(deadline, smart_start + std::chrono::microseconds(
-              deskport_saver_gate.readyUs(pending_us, pending_ms < boost.untilMs)));
+              deskport_saver_gate.readyUs(pending_us, pending_ms < boost.untilMs,
+                                          deskport_ambient.active(pending_ms < boost.untilMs))));
         }
         if (deskport_saving && !deskport_saver_pending && deskport_fast_refine) {
           deadline = std::min(deadline, last_encoded + std::chrono::milliseconds(deskport::kSaverFastRefineMs));
         }
 ''')
+
+# Transmit the final padded data shard of each FEC block without trailing zero
+# bytes on the wire. Reed-Solomon parity was already encoded over the full
+# zero-padded blocksize, and moonlight-common-c's RtpVideoQueue zero-pads any
+# short data packet locally before RS reconstruction.
+patch('src/stream.cpp', '''          size_t next_shard_to_send = 0;''', '''          size_t next_shard_to_send = 0;
+          const size_t deskport_tail_rem = current_payload.size() % blocksize;
+          const bool deskport_unpadded_tail = deskport_tail_rem > sizeof(video_packet_raw_t) &&
+              deskport_tail_rem < size_t(blocksize) && shards.data_shards > 0;
+          const size_t deskport_tail_shard = deskport_unpadded_tail ? (shards.data_shards - 1) : size_t(-1);''')
+patch('src/stream.cpp', '''              session->video.cipher->encrypt(std::string_view {(char *) inspect, (size_t) blocksize}, prefix->tag, (uint8_t *) inspect, &iv);''', '''              const size_t deskport_shard_len = (deskport_unpadded_tail && size_t(x) == deskport_tail_shard)
+                  ? deskport_tail_rem : size_t(blocksize);
+              session->video.cipher->encrypt(std::string_view {(char *) inspect, deskport_shard_len}, prefix->tag, (uint8_t *) inspect, &iv);''')
+stream_src = (root / 'src/stream.cpp').read_text()
+if 'x + 1 == shards.size() ||\n                (deskport_unpadded_tail && size_t(x) == deskport_tail_shard)) {' not in stream_src:
+    if 'if (x - next_shard_to_send + 1 >= send_batch_size ||\n                x + 1 == shards.size()) {' in stream_src:
+        patch('src/stream.cpp', '''            if (x - next_shard_to_send + 1 >= send_batch_size ||
+                x + 1 == shards.size()) {''', '''            if (x - next_shard_to_send + 1 >= send_batch_size ||
+                x + 1 == shards.size() ||
+                (deskport_unpadded_tail && size_t(x) == deskport_tail_shard)) {''')
+    else:
+        patch('src/stream.cpp', '''            if (x - next_shard_to_send + 1 >= send_batch_size || x + 1 == shards.size()) {''', '''            if (x - next_shard_to_send + 1 >= send_batch_size || x + 1 == shards.size() ||
+                (deskport_unpadded_tail && size_t(x) == deskport_tail_shard)) {''')
+patch('src/stream.cpp', '''              size_t current_batch_size = x - next_shard_to_send + 1;
+              batch_info.block_offset = next_shard_to_send;
+              batch_info.block_count = current_batch_size;
+
+              frame_send_batch_latency_logger.first_point_now();
+              // Use a batched send if it's supported on this platform
+              if (!platf::send_batch(batch_info)) {
+                // Batched send is not available, so send each packet individually
+                BOOST_LOG(verbose) << "Falling back to unbatched send"sv;
+                for (auto y = 0; y < current_batch_size; y++) {
+                  auto send_info = platf::send_info_t {
+                    shards.prefix(next_shard_to_send + y),
+                    shards.prefixsize,
+                    shards.data(next_shard_to_send + y),
+                    shards.blocksize,
+                    (uintptr_t) sock.native_handle(),
+                    peer_address,
+                    session->video.peer.port(),
+                    session->localAddress,
+                  };
+
+                  platf::send(send_info);
+                }
+              }
+              frame_send_batch_latency_logger.second_point_now_and_log();''', '''              size_t current_batch_size = x - next_shard_to_send + 1;
+              const bool deskport_send_short_tail = deskport_unpadded_tail && size_t(x) == deskport_tail_shard;
+              const size_t deskport_full_batch = deskport_send_short_tail ? (current_batch_size - 1) : current_batch_size;
+
+              frame_send_batch_latency_logger.first_point_now();
+              if (deskport_full_batch > 0) {
+                batch_info.block_offset = next_shard_to_send;
+                batch_info.block_count = deskport_full_batch;
+                // Use a batched send if it's supported on this platform
+                if (!platf::send_batch(batch_info)) {
+                  // Batched send is not available, so send each packet individually
+                  BOOST_LOG(verbose) << "Falling back to unbatched send"sv;
+                  for (size_t y = 0; y < deskport_full_batch; y++) {
+                    auto send_info = platf::send_info_t {
+                      shards.prefix(next_shard_to_send + y),
+                      shards.prefixsize,
+                      shards.data(next_shard_to_send + y),
+                      shards.blocksize,
+                      (uintptr_t) sock.native_handle(),
+                      peer_address,
+                      session->video.peer.port(),
+                      session->localAddress,
+                    };
+
+                    platf::send(send_info);
+                  }
+                }
+              }
+              if (deskport_send_short_tail) {
+                auto send_info = platf::send_info_t {
+                  shards.prefix(x),
+                  shards.prefixsize,
+                  shards.data(x),
+                  deskport_tail_rem,
+                  (uintptr_t) sock.native_handle(),
+                  peer_address,
+                  session->video.peer.port(),
+                  session->localAddress,
+                };
+                platf::send(send_info);
+              }
+              frame_send_batch_latency_logger.second_point_now_and_log();''')
 
 # Keep Linux RADV Vulkan bounded VBR enabled in game mode too, and disable
 # PipeWire redundant-frame suppression while game mode requests continuous fps.

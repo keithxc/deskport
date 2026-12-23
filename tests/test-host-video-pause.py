@@ -69,7 +69,7 @@ namespace mail {
 constexpr auto shutdown = "shutdown", idr = "idr", invalidate_ref_frames = "invalidate";
 }
 namespace platf {
-struct img_t { int serial = -1; std::optional<Clock::time_point> frame_timestamp; };
+struct img_t { int serial = -1; int deskport_damage_hint = -1; std::optional<Clock::time_point> frame_timestamp; };
 struct encode_device_t {};
 struct display_t {
   int width = 64, height = 64;

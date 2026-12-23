@@ -10,6 +10,9 @@ extern "C" {
 CMSampleBufferRef DPCopyCaptureSampleForEncoder(CMSampleBufferRef sample) CF_RETURNS_RETAINED;
 // Process-local, asynchronous lifecycle check; never requests or converts a frame.
 void DPNudgeCaptureLifecycle(void);
+// Native ScreenCaptureKit dirty-rect hint: 1 = small local damage (<= 2.5% area),
+// 0 = larger damage, -1 = unavailable (e.g., first frame or missing metadata).
+int DPSampleSmallDamageHint(CMSampleBufferRef sample);
 #ifdef __cplusplus
 }
 #endif

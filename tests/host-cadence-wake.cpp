@@ -36,6 +36,7 @@ struct EncoderWait {
     bool deskport_saving = true, deskport_saver_pending = false, deskport_fast_refine = false, deskport_invalidation_wake = false;
     int frame_nr = 2;
     deskport::SaverGate deskport_saver_gate;
+    deskport::SaverAmbient deskport_ambient;
     deskport::ActivityBoost boost;
     std::atomic<bool> control_changed {false};
 

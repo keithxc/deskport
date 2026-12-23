@@ -347,7 +347,7 @@ with tempfile.TemporaryDirectory(prefix='deskport-picture-', dir=directory) as t
         begin = video.index('          if (auto *avcodec_session = dynamic_cast<avcodec_encode_session_t *>(session.get())) {')
         capture = video[begin:video.index('          frame_timestamp = img->frame_timestamp;', begin)]
         assert video.rfind('if (auto img = images->pop(', 0, begin) > video.index('void encode_run(')
-        assert video.index('avcodec_session->deskport_quality.captured();') < video.index('deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive)')
+        assert video.index('avcodec_session->deskport_quality.captured();') < video.index('deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive,')
         assert video.count('avcodec_session->deskport_quality.captured();') == 1
         assert 'deskport_quality.changed(' not in video and 'deskport_quality.relax(' not in video
         assert video.index('av_packet->pts = *identity;') < video.index('if (av_packet->pts == frame_nr) deskport_current_produced = true;') < video.index('av_packet->pts -= session.deskport_pts_shift;')

@@ -166,7 +166,8 @@ struct Runner {
   Event<bool>* idr_events = &idr;
   deskport::KeyframeGate deskport_key_gate;
   deskport::SaverRefinement deskport_refinement;
-  int deskport_last_rtt = 0;
+  deskport::SaverAmbient deskport_ambient;
+  int deskport_last_rtt = 0, deskport_last_damage_hint = -1;
   std::int64_t deskport_last_change_ms = -1, deskport_change_candidate_ms = -1, deskport_coalesced_log_ms = 0;
   std::uint64_t deskport_coalesced_logged = 0;
   void step() {

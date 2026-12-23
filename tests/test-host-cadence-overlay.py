@@ -97,8 +97,13 @@ for archive in ('sunshine-nix.tar.gz', 'sunshine.tar.gz'):
         assert video.count('if (deskport_saving && fps <= 1)') == 1
         assert video.count('else if (!deskport_saving && fps >= 15) max_frametime = std::chrono::duration<double, std::milli>(1000.0 / fps + 4.0);') == 1
         assert video.count('deskport::saverFrameRate(absolute_ms, deskport_refinement.active(absolute_ms), boost,') == 1
-        assert video.count('deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive)') == 1
+        assert video.count('deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive,') == 1
+        assert video.count('deskport::SaverAmbient deskport_ambient;') == 1
+        assert video.count('deskport_ambient.suppressRefinement(') == 1
         assert video.count('deskport_saver_pending = true;') == 1
+        assert stream.count('deskport_unpadded_tail') >= 4
+        assert stream.count('deskport_send_short_tail') >= 2
+        assert (target / 'src/platform/common.h').read_text().count('int deskport_damage_hint {-1};') == 1
         assert video.count('cadence.saver = deskport::liveSaver.load() == 1;') == 1
         assert video.count('cadence.game = !cadence.saver && (deskport::liveGame.load() == 1 || ctx->config.deskport_game);') == 1
         assert stream.count('deskport::saverMinParity(deskport::liveSaver.load() == 1,') == 1
