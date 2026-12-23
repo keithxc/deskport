@@ -17,8 +17,16 @@
 
 AdaptiveDisplay::AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
                                  QByteArray certificate, QByteArray key, int policy, QString resumeToken,
-                                 bool policyExplicit, bool autoMaximize)
-    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_PolicyExplicit(policyExplicit), m_AutoMaximize(autoMaximize), m_ResumeToken(resumeToken) {
+                                 bool policyExplicit, bool autoMaximize,
+                                 QSize initialSize, int initialScale, bool initialFullScreen)
+    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_PolicyExplicit(policyExplicit), m_AutoMaximize(autoMaximize), m_FullScreen(initialFullScreen), m_ResumeToken(resumeToken) {
+    if (initialSize.isValid() && initialSize == boundedSize(initialSize) && (initialScale == 1 || initialScale == 2)) {
+        m_Size = initialSize;
+        m_Scale = initialScale;
+        m_Pending = true;
+        m_Complete = false;
+        m_PipelineInitial = true;
+    }
     m_GraphIdentity = SessionGraph::identity(QSslCertificate(certificate));
     m_GraphToken = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_GraphReserved = SessionGraph::reserve(m_GraphIdentity, {m_GraphToken, address, port, peer, certificate, key});
@@ -179,7 +187,44 @@ void AdaptiveDisplay::run() {
     if (connected) SmallTcp::accepted(socket, m_Address, m_Port);
     bool policySupported = false, autoMaximizeSupported = false, videoPauseSupported = false;
     bool videoStateUnknown = !m_ResumeToken.isEmpty();
+    bool initialDisplayInFlight = false;
+    QSize initialDisplaySize;
+    int initialDisplayScale = 1;
     if (connected) {
+        // When an initial resize is already queued before connect, pipeline
+        // session-status + initialDisplay right after TLS finishes while the
+        // host's hello is already in flight. Callers without an initial size
+        // wait for hello first so legacy capability probes stay exact.
+        bool initialPending = false, initialFullScreen = false, initialAutoMaximize = false;
+        {
+            QMutexLocker lock(&m_Mutex);
+            initialPending = m_PipelineInitial && m_Pending;
+            initialDisplaySize = m_Size;
+            initialDisplayScale = m_Scale;
+            initialFullScreen = m_FullScreen;
+            initialAutoMaximize = m_AutoMaximize;
+        }
+        const bool pipelined = initialPending && initialDisplaySize.isValid();
+        if (pipelined) {
+            QJsonObject query{{"type", DP_MESSAGE_SESSION_STATUS}, {"sessionTakeover", DP_SESSION_TAKEOVER_VERSION},
+                              {"sessionTopology", DP_SESSION_TOPOLOGY_VERSION},
+                              {"videoPause", DP_VIDEO_PAUSE_VERSION},
+                              {"videoRate", DP_VIDEO_RATE_VERSION},
+                              {"sessionLifecycle", DP_SESSION_LIFECYCLE_VERSION},
+                              {"resumeToken", m_ResumeToken},
+                              {"initialDisplay", QJsonObject{
+                                  {"seq", 1},
+                                  {"width", initialDisplaySize.width()},
+                                  {"height", initialDisplaySize.height()},
+                                  {"scale", initialDisplayScale},
+                                  {"displayPolicy", m_Policy},
+                                  {"autoMaximize", initialAutoMaximize},
+                                  {"clientWindow", DP_CLIENT_WINDOW_VERSION},
+                                  {"clientFullScreen", initialFullScreen},
+                              }}};
+            send(query);
+        }
+
         const auto hello = receive();
         connected = hello["type"].toString() == "hello" && hello["meta"].toObject()["adaptiveDisplay"].toInt() == 1;
         { QMutexLocker lock(&m_Mutex); m_Lifecycle = hello["meta"].toObject()["sessionLifecycle"].toInt() == DP_SESSION_LIFECYCLE_VERSION; }
@@ -203,12 +248,14 @@ void AdaptiveDisplay::run() {
             connected = false;
         }
         if (connected && admission) {
-            QJsonObject query{{"type", DP_MESSAGE_SESSION_STATUS}, {"sessionTakeover", DP_SESSION_TAKEOVER_VERSION},
-                              {"sessionTopology", DP_SESSION_TOPOLOGY_VERSION}};
-            if (videoPauseSupported) query["videoPause"] = DP_VIDEO_PAUSE_VERSION;
-            if ([&] { QMutexLocker lock(&m_Mutex); return m_RateSupported; }()) query["videoRate"] = DP_VIDEO_RATE_VERSION;
-            if (m_Lifecycle) { query["sessionLifecycle"] = DP_SESSION_LIFECYCLE_VERSION; query["resumeToken"] = m_ResumeToken; }
-            send(query);
+            if (!pipelined) {
+                QJsonObject query{{"type", DP_MESSAGE_SESSION_STATUS}, {"sessionTakeover", DP_SESSION_TAKEOVER_VERSION},
+                                  {"sessionTopology", DP_SESSION_TOPOLOGY_VERSION}};
+                if (videoPauseSupported) query["videoPause"] = DP_VIDEO_PAUSE_VERSION;
+                if ([&] { QMutexLocker lock(&m_Mutex); return m_RateSupported; }()) query["videoRate"] = DP_VIDEO_RATE_VERSION;
+                if (m_Lifecycle) { query["sessionLifecycle"] = DP_SESSION_LIFECYCLE_VERSION; query["resumeToken"] = m_ResumeToken; }
+                send(query);
+            }
             auto state = receive();
             bool admitted = state["type"].toString() == DP_MESSAGE_SESSION_STATE && state["admitted"].toBool();
             if (!admitted && state["type"].toString() == DP_MESSAGE_SESSION_STATE && state["busy"].toBool() &&
@@ -241,6 +288,9 @@ void AdaptiveDisplay::run() {
                   m_Retryable = false;
               if (!admitted && m_TopologyError != "cancelled") m_TopologyError = state.value("code").toString(state.value("busy").toBool() ? "busy" : "unavailable");
             }
+            if (admitted && initialPending && state["initialDisplayStarted"].toBool()) {
+                initialDisplayInFlight = true;
+            }
             connected = connected && admitted;
         }
         if (connected && !policySupported && !m_PolicyExplicit && m_Policy == DP_CATALOG_POLICY_DEFAULT) {
@@ -252,7 +302,7 @@ void AdaptiveDisplay::run() {
             qWarning() << "The host does not support the selected virtual screen policy";
         }
     }
-    int sequence = 0, videoSequence = 0, rateSequence = 0, rateSent = 0;
+    int sequence = initialDisplayInFlight ? 1 : 0, videoSequence = 0, rateSequence = 0, rateSent = 0;
     bool rateSaverSent = false, rateGameSent = false;
     quint64 rateGenerationSent = 0;
     bool videoPaused = false;
@@ -263,12 +313,18 @@ void AdaptiveDisplay::run() {
         QSize size; int scale; bool pending, fullScreen, autoMaximize;
         { QMutexLocker lock(&m_Mutex); pending = m_Pending; size = m_Size; scale = m_Scale; fullScreen = m_FullScreen; autoMaximize = m_AutoMaximize; }
         if (pending) {
-            size=selectedSize(size);scale=selectedScale(scale);
-            QJsonObject request{{"type", DP_MESSAGE_DISPLAY_RESIZE}, {"seq", ++sequence}, {"width", size.width()}, {"height", size.height()}, {"scale", scale}};
-            if (policySupported) request["displayPolicy"] = m_Policy;
-            if (autoMaximizeSupported) request["autoMaximize"] = autoMaximize;
-            if (windowSupported) { request["clientWindow"] = DP_CLIENT_WINDOW_VERSION; request["clientFullScreen"] = fullScreen; }
-            send(request);
+            if (initialDisplayInFlight) {
+                initialDisplayInFlight = false;
+                size = initialDisplaySize;
+                scale = initialDisplayScale;
+            } else {
+                size=selectedSize(size);scale=selectedScale(scale);
+                QJsonObject request{{"type", DP_MESSAGE_DISPLAY_RESIZE}, {"seq", ++sequence}, {"width", size.width()}, {"height", size.height()}, {"scale", scale}};
+                if (policySupported) request["displayPolicy"] = m_Policy;
+                if (autoMaximizeSupported) request["autoMaximize"] = autoMaximize;
+                if (windowSupported) { request["clientWindow"] = DP_CLIENT_WINDOW_VERSION; request["clientFullScreen"] = fullScreen; }
+                send(request);
+            }
             auto reply = receive();
             connected = reply.value("type").toString() == DP_MESSAGE_DISPLAY_RESULT &&
                 dp_display_result_valid(sequence, reply.value("seq").toInt(),

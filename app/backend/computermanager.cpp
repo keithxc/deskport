@@ -17,6 +17,10 @@
 #include <QThreadPool>
 #include <QCoreApplication>
 #include <QDeadlineTimer>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QVariantList>
+#include <QVariantMap>
 
 #include <random>
 #include <vector>
@@ -93,13 +97,14 @@ QSharedPointer<NvComputer> PcMonitorThread::probeComputer(NvAddress address, con
     }
 
     QString serverInfo;
+    bool usedHttps = false;
     try {
-        serverInfo = http.getServerInfo(NvHTTP::NvLogLevel::NVLL_NONE, true);
+        serverInfo = http.getServerInfo(NvHTTP::NvLogLevel::NVLL_NONE, true, &usedHttps);
     } catch (...) {
         return {};
     }
 
-    auto newState = QSharedPointer<NvComputer>::create(http, serverInfo);
+    auto newState = QSharedPointer<NvComputer>::create(http, serverInfo, usedHttps);
 
     // Ensure the machine that responded is the one we intended to contact
     if (m_Computer->uuid != newState->uuid) {
@@ -1159,6 +1164,87 @@ QString ComputerManager::generatePinString()
 
 #include "computermanager.moc"
 
+namespace {
+QPointer<ComputerManager> g_PrimaryComputerManager;
+}
+
+ComputerManager* ComputerManager::primary()
+{
+    return g_PrimaryComputerManager.data();
+}
+
+void ComputerManager::setPrimary(ComputerManager* manager)
+{
+    g_PrimaryComputerManager = manager;
+}
+
+QJsonObject ComputerManager::sessionSnapshotForHost(const QString& hostId, const QString& address, const QString& appName)
+{
+    if (hostId.isEmpty() || address.isEmpty() || appName.isEmpty()) {
+        return {};
+    }
+    QReadLocker lock(&m_Lock);
+    NvComputer* host = nullptr;
+    for (auto candidate : m_KnownHosts) {
+        if (candidate->uuid.compare(hostId, Qt::CaseInsensitive) == 0) {
+            host = candidate;
+            break;
+        }
+    }
+    if (!host) {
+        return {};
+    }
+    QReadLocker hostLock(&host->lock);
+    if (host->state != NvComputer::CS_ONLINE ||
+        host->pairState != NvComputer::PS_PAIRED ||
+        host->currentGameId != 0 ||
+        host->activeHttpsPort == 0 ||
+        !host->isSupportedServerVersion ||
+        !host->deskportSessionSettingsVerified ||
+        host->appVersion.isEmpty() ||
+        host->activeAddress.address().compare(address, Qt::CaseInsensitive) != 0) {
+        return {};
+    }
+    bool foundApp = false;
+    QJsonArray apps;
+    for (const NvApp& app : host->appList) {
+        if (app.name.compare(appName, Qt::CaseInsensitive) == 0) {
+            foundApp = true;
+        }
+        apps.append(QJsonObject{
+            {"id", app.id},
+            {"name", app.name},
+            {"hdrSupported", app.hdrSupported},
+            {"isAppCollectorGame", app.isAppCollectorGame},
+        });
+    }
+    if (!foundApp) {
+        return {};
+    }
+    QJsonArray modes;
+    for (const NvDisplayMode& mode : host->displayModes) {
+        modes.append(QJsonObject{
+            {"width", mode.width},
+            {"height", mode.height},
+            {"refreshRate", mode.refreshRate},
+        });
+    }
+    return QJsonObject{
+        {"httpsPort", int(host->activeHttpsPort)},
+        {"currentGameId", host->currentGameId},
+        {"appVersion", host->appVersion},
+        {"gfeVersion", host->gfeVersion},
+        {"gpuModel", host->gpuModel},
+        {"serverCodecModeSupport", host->serverCodecModeSupport},
+        {"maxLumaPixelsHEVC", host->maxLumaPixelsHEVC},
+        {"isNvidiaServerSoftware", host->isNvidiaServerSoftware},
+        {"deskportSessionSettingsVerified", host->deskportSessionSettingsVerified},
+        {"deskportSessionSettings", host->deskportSessionSettings},
+        {"displayModes", modes},
+        {"apps", apps},
+    };
+}
+
 bool ComputerManager::addBoundHost(QVariantMap peer, bool explicitAdd, bool sessionSnapshot) {
     if (m_ReadOnly && !sessionSnapshot) return false;
     const QString uuid = peer.value("hostId").toString();
@@ -1181,6 +1267,48 @@ bool ComputerManager::addBoundHost(QVariantMap peer, bool explicitAdd, bool sess
         if (alternate.compare(address, Qt::CaseInsensitive) != 0 && validHost(alternate) && !alternates.contains(candidate))
             alternates.append(candidate);
     }
+    const QVariantMap online = sessionSnapshot ? peer.value("onlineSnapshot").toMap() : QVariantMap();
+    const int onlineHttpsPort = online.value("httpsPort").toInt();
+    const QString onlineAppVersion = online.value("appVersion").toString();
+    const QVariantList onlineApps = online.value("apps").toList();
+    const bool hasOnlineSnapshot = sessionSnapshot &&
+        onlineHttpsPort > 0 && onlineHttpsPort <= 65535 &&
+        !onlineAppVersion.isEmpty() && !onlineApps.isEmpty() &&
+        online.value("deskportSessionSettingsVerified").toBool();
+    auto applyOnlineSnapshot = [&](NvComputer* target) {
+        target->state = NvComputer::CS_ONLINE;
+        target->pairState = NvComputer::PS_PAIRED;
+        target->activeAddress = target->manualAddress;
+        target->activeHttpsPort = quint16(onlineHttpsPort);
+        target->currentGameId = online.value("currentGameId").toInt();
+        target->appVersion = onlineAppVersion;
+        target->gfeVersion = online.value("gfeVersion").toString();
+        target->gpuModel = online.value("gpuModel").toString();
+        target->serverCodecModeSupport = online.value("serverCodecModeSupport").toInt();
+        target->maxLumaPixelsHEVC = online.value("maxLumaPixelsHEVC").toInt();
+        target->isNvidiaServerSoftware = online.value("isNvidiaServerSoftware").toBool();
+        target->isSupportedServerVersion = true;
+        target->deskportSessionSettingsVerified = true;
+        target->deskportSessionSettings = online.value("deskportSessionSettings").toBool();
+        QVector<NvDisplayMode> modes;
+        for (const auto& entry : online.value("displayModes").toList()) {
+            const auto m = entry.toMap();
+            modes.append(NvDisplayMode{m.value("width").toInt(), m.value("height").toInt(), m.value("refreshRate").toInt()});
+        }
+        target->displayModes = modes;
+        QVector<NvApp> apps;
+        apps.reserve(onlineApps.size());
+        for (const auto& entry : onlineApps) {
+            const auto a = entry.toMap();
+            NvApp app;
+            app.id = a.value("id").toInt();
+            app.name = a.value("name").toString();
+            app.hdrSupported = a.value("hdrSupported").toBool();
+            app.isAppCollectorGame = a.value("isAppCollectorGame").toBool();
+            apps.append(app);
+        }
+        target->updateAppList(apps);
+    };
     NvComputer* host;
     {
         QWriteLocker lock(&m_Lock);
@@ -1200,6 +1328,7 @@ bool ComputerManager::addBoundHost(QVariantMap peer, bool explicitAdd, bool sess
                 host->localAddress = NvAddress();
                 host->remoteAddress = NvAddress();
                 host->ipv6Address = NvAddress();
+                if (hasOnlineSnapshot) applyOnlineSnapshot(host);
             } else {
                 // Forget a last-used endpoint the user removed; discovered ones stay.
                 const auto active = host->activeAddress;
@@ -1218,8 +1347,9 @@ bool ComputerManager::addBoundHost(QVariantMap peer, bool explicitAdd, bool sess
             host->state = NvComputer::CS_UNKNOWN; host->pairState = NvComputer::PS_UNKNOWN;
             host->isSupportedServerVersion = true; host->externalPort = quint16(port);
             host->activeHttpsPort = quint16(port - 5);
+            if (hasOnlineSnapshot) applyOnlineSnapshot(host);
             m_KnownHosts[uuid] = host;
-            startPollingComputer(host);
+            if (!hasOnlineSnapshot) startPollingComputer(host);
         }
     }
     { QWriteLocker hostLock(&host->lock);

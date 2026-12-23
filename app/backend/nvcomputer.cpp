@@ -74,6 +74,8 @@ NvComputer::NvComputer(QSettings& settings)
     this->pendingQuit = false;
     this->gpuModel = nullptr;
     this->isSupportedServerVersion = true;
+    this->deskportSessionSettingsVerified = false;
+    this->deskportSessionSettings = false;
     this->externalPort = this->remoteAddress.port();
     this->activeHttpsPort = 0;
 }
@@ -152,9 +154,11 @@ void NvComputer::sortAppList()
     });
 }
 
-NvComputer::NvComputer(NvHTTP& http, QString serverInfo)
+NvComputer::NvComputer(NvHTTP& http, QString serverInfo, bool verifiedHttps)
 {
     this->serverCert = http.serverCert();
+    this->deskportSessionSettingsVerified = verifiedHttps;
+    this->deskportSessionSettings = verifiedHttps && NvHTTP::getXmlString(serverInfo, "DeskPortSessionSettings") == "1";
     this->operatingSystem = NvHTTP::getXmlString(serverInfo, "DeskPortOS").left(80);
 
     this->hasCustomName = false;
@@ -394,23 +398,35 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
         copyOfActiveAddress = activeAddress;
     }
 
-    QTcpSocket s;
-    s.setProxy(QNetworkProxy::NoProxy);
+    QHostAddress localAddr;
+    QHostAddress peerAddr;
 #ifdef DESKPORT_ENABLE_TSNETKIT
     {
         QString mappedHost;
         uint16_t mappedPort = 0;
         if (TailscaleManager::resolveTcp(copyOfActiveAddress.address(), copyOfActiveAddress.port(), &mappedHost, &mappedPort)) {
-            s.connectToHost(mappedHost, mappedPort);
-            return s.waitForConnected(3000) ? ReachabilityType::RI_VPN : ReachabilityType::RI_UNKNOWN;
+            return ReachabilityType::RI_VPN;
         }
     }
 #endif
-    s.connectToHost(copyOfActiveAddress.address(), copyOfActiveAddress.port());
-    if (s.waitForConnected(3000)) {
-        Q_ASSERT(!s.localAddress().isNull());
-        Q_ASSERT(!s.peerAddress().isNull());
-
+    // A connected UDP socket resolves the OS route and local source interface
+    // in kernel space without spending a TCP round-trip over the network.
+    QUdpSocket probe;
+    probe.setProxy(QNetworkProxy::NoProxy);
+    probe.connectToHost(copyOfActiveAddress.address(), copyOfActiveAddress.port());
+    if (probe.waitForConnected(3000) && !probe.localAddress().isNull() && !probe.peerAddress().isNull()) {
+        localAddr = probe.localAddress();
+        peerAddr = probe.peerAddress();
+    } else {
+        QTcpSocket s;
+        s.setProxy(QNetworkProxy::NoProxy);
+        s.connectToHost(copyOfActiveAddress.address(), copyOfActiveAddress.port());
+        if (s.waitForConnected(3000)) {
+            localAddr = s.localAddress();
+            peerAddr = s.peerAddress();
+        }
+    }
+    if (!localAddr.isNull() && !peerAddr.isNull()) {
         for (const QNetworkInterface& nic : QNetworkInterface::allInterfaces()) {
             // Ensure the interface is up
             if ((nic.flags() & QNetworkInterface::IsUp) == 0) {
@@ -418,7 +434,7 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
             }
 
             for (const QNetworkAddressEntry& addr : nic.addressEntries()) {
-                if (addr.ip() == s.localAddress()) {
+                if (addr.ip() == localAddr) {
                     qInfo() << "Found matching interface:" << nic.humanReadableName() << nic.hardwareAddress() << nic.flags();
 
 #if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
@@ -473,7 +489,7 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
 
                     // Didn't meet any of our VPN heuristics. Let's see if the peer address is on-link.
                     Q_ASSERT(addr.prefixLength() >= 0);
-                    if (addr.prefixLength() >= 0 && s.localAddress().isInSubnet(s.peerAddress(), addr.prefixLength())) {
+                    if (addr.prefixLength() >= 0 && localAddr.isInSubnet(peerAddr, addr.prefixLength())) {
                         return ReachabilityType::RI_LAN;
                     }
 
@@ -483,7 +499,7 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
             }
         }
 
-        qWarning() << "No match found for address:" << s.localAddress();
+        qWarning() << "No match found for address:" << localAddr;
         return ReachabilityType::RI_UNKNOWN;
     }
     else {
@@ -602,6 +618,10 @@ bool NvComputer::update(const NvComputer& that)
     ASSIGN_IF_CHANGED(appVersion);
     ASSIGN_IF_CHANGED(isSupportedServerVersion);
     ASSIGN_IF_CHANGED(isNvidiaServerSoftware);
+    if (that.deskportSessionSettingsVerified) {
+        ASSIGN_IF_CHANGED(deskportSessionSettingsVerified);
+        ASSIGN_IF_CHANGED(deskportSessionSettings);
+    }
     ASSIGN_IF_CHANGED(maxLumaPixelsHEVC);
     ASSIGN_IF_CHANGED(gpuModel);
     ASSIGN_IF_CHANGED_AND_NONNULL(serverCert);

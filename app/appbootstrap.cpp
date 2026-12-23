@@ -351,7 +351,9 @@ void configurePlatformAndQmlTypes(QApplication& app, int& systemPropertiesType)
     qmlRegisterSingletonType<ComputerManager>("ComputerManager", 1, 0,
                                               "ComputerManager",
                                               [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
-                                                  return new ComputerManager(StreamingPreferences::get(qmlEngine));
+                                                  auto* manager = new ComputerManager(StreamingPreferences::get(qmlEngine));
+                                                  ComputerManager::setPrimary(manager);
+                                                  return manager;
                                               });
     qmlRegisterSingletonType<AutoUpdateChecker>("AutoUpdateChecker", 1, 0,
                                                 "AutoUpdateChecker",

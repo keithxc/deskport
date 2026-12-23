@@ -51,6 +51,37 @@ static unsigned restoreAttempt;
 static CFAbsoluteTime requestStarted;
 static unsigned readyGeneration;
 static BOOL displayRebuilt;
+static dispatch_source_t modeWaitTimer;
+static BOOL waitingForMode;
+static NSInteger waitingWidth, waitingHeight;
+static unsigned waitingToken, waitingAttempt;
+static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsigned attempt);
+static void cancelModeWaitTimer(void) {
+    waitingForMode = NO;
+    if (modeWaitTimer) {
+        dispatch_source_cancel(modeWaitTimer);
+        modeWaitTimer = nil;
+    }
+}
+static void scheduleWaitForMode(NSInteger width, NSInteger height, unsigned token, unsigned attempt, uint64_t delayMs) {
+    cancelModeWaitTimer();
+    waitingForMode = YES;
+    waitingWidth = width;
+    waitingHeight = height;
+    waitingToken = token;
+    waitingAttempt = attempt;
+    dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    modeWaitTimer = timer;
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delayMs * NSEC_PER_MSEC)),
+                              DISPATCH_TIME_FOREVER, 2 * NSEC_PER_MSEC);
+    dispatch_source_set_event_handler(timer, ^{
+        if (modeWaitTimer == timer) {
+            cancelModeWaitTimer();
+            waitForMode(width, height, token, attempt);
+        }
+    });
+    dispatch_resume(timer);
+}
 static void resetCaret(void) {
     lastCaret = nil;
     caretRefreshDue = 0;
@@ -208,7 +239,9 @@ static void persistDisplayMode(CGDirectDisplayID ident, CGDisplayModeRef mode) {
     if (result != kCGErrorSuccess) CGDisplaySetDisplayMode(ident, mode, NULL);
 }
 static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsigned attempt) {
+    cancelModeWaitTimer();
     if (token != generation) return;
+    const BOOL timedOut = attempt >= 120 || (requestStarted > 0 && (CFAbsoluteTimeGetCurrent() - requestStarted) >= 3.0);
     // Mirror membership can be restored asynchronously after applySettings.
     // Verify independence here before reporting a capture ID to Sunshine.
     CGDirectDisplayID source = mirrorSource(display.displayID);
@@ -220,13 +253,11 @@ static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsig
             if (result == kCGErrorSuccess) result = CGCompleteDisplayConfiguration(config, kCGConfigureForSession);
             else CGCancelDisplayConfiguration(config);
         }
-        if (result != kCGErrorSuccess || attempt >= 30) {
+        if (result != kCGErrorSuccess || timedOut) {
             if (rebuildDisplay(width, height, requestedScale, requestSequence, sessionActive, result)) return;
             respond(@{@"error": @"Could not separate the dedicated display"}); return;
         }
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            waitForMode(width, height, token, attempt + 1);
-        });
+        scheduleWaitForMode(width, height, token, attempt + 1, 25);
         return;
     }
     CGDirectDisplayID capture = display.displayID;
@@ -234,8 +265,8 @@ static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsig
     BOOL ready = current && CGDisplayIsActive(capture) &&
         CGDisplayModeGetPixelWidth(current) == width && CGDisplayModeGetPixelHeight(current) == height &&
         CGDisplayModeGetWidth(current) == width / requestedScale && CGDisplayModeGetHeight(current) == height / requestedScale;
-    if (attempt%10==0) fprintf(stderr,"DeskPort mode attempt=%u requested=%ldx%ld@%ld actual=%zux%zu/%zux%zu active=%d main=%u\n",attempt,(long)width,(long)height,(long)requestedScale,current?CGDisplayModeGetWidth(current):0,current?CGDisplayModeGetHeight(current):0,current?CGDisplayModeGetPixelWidth(current):0,current?CGDisplayModeGetPixelHeight(current):0,CGDisplayIsActive(capture),CGMainDisplayID());
-    if (attempt==10 && !ready) {
+    if (attempt%40==0) fprintf(stderr,"DeskPort mode attempt=%u requested=%ldx%ld@%ld actual=%zux%zu/%zux%zu active=%d main=%u\n",attempt,(long)width,(long)height,(long)requestedScale,current?CGDisplayModeGetWidth(current):0,current?CGDisplayModeGetHeight(current):0,current?CGDisplayModeGetPixelWidth(current):0,current?CGDisplayModeGetPixelHeight(current):0,CGDisplayIsActive(capture),CGMainDisplayID());
+    if (attempt==40 && !ready) {
         // Name what the virtual display offers when the requested mode is missing.
         CFArrayRef offered = CGDisplayCopyAllDisplayModes(capture,
             (__bridge CFDictionaryRef)@{(__bridge NSString *)kCGDisplayShowDuplicateLowResolutionModes: @YES});
@@ -263,7 +294,7 @@ static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsig
         }
     }
     if (ready && sessionActive && !sessionLayoutWarning && !sessionTopologyReady(display.displayID)) {
-        if (attempt >= 30 || !applySessionTopology(display.displayID)) {
+        if (timedOut || !applySessionTopology(display.displayID)) {
             // Local mirror/primary/disable failures must not discard a verified
             // independent workspace. Retain recovery and describe the deviation.
             sessionLayoutWarning=@"The client workspace is ready, but the local display layout could not be fully applied";
@@ -271,11 +302,9 @@ static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsig
         } else ready=NO;
     }
     if (ready && readyGeneration != token) {
-        // Confirm on another run-loop turn: mode/mirror changes are asynchronous.
+        // Confirm after a brief settle turn: mode/mirror changes are asynchronous.
         readyGeneration = token;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            waitForMode(width, height, token, attempt + 1);
-        });
+        scheduleWaitForMode(width, height, token, attempt + 1, 25);
         return;
     }
     if (!ready) readyGeneration = 0;
@@ -290,10 +319,8 @@ static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsig
             @"mirrored": @(sessionActive && sessionDisplayPolicy==DP_DISPLAY_PRIMARY_MIRROR && sessionTopologyReady(capture)), @"scale": @(requestedScale), @"width": @(width), @"height": @(height)} mutableCopy];
         if (sessionLayoutWarning) result[@"layoutWarning"]=sessionLayoutWarning;
         respond(result);
-    } else if (attempt < 30) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            waitForMode(width, height, token, attempt + 1);
-        });
+    } else if (!timedOut) {
+        scheduleWaitForMode(width, height, token, attempt + 1, 25);
     } else {
         if (lastWidth && !rollingBack) {
             rollingBack = YES; requestedScale = lastScale;
@@ -323,6 +350,7 @@ static void waitForMode(NSInteger width, NSInteger height, unsigned token, unsig
     }
 }
 static void configure(NSInteger width, NSInteger height, NSInteger scale, int sequence, BOOL session) {
+    cancelModeWaitTimer();
     fprintf(stderr,"DeskPort configure seq=%d session=%d %ldx%ld@%ld\n",sequence,session,(long)width,(long)height,(long)scale);
     requestSequence = sequence; requestedScale = scale; rollingBack = NO; sessionLayoutWarning=nil;
     requestStarted = CFAbsoluteTimeGetCurrent();
@@ -419,7 +447,7 @@ static void configure(NSInteger width, NSInteger height, NSInteger scale, int se
 static void finishHelper(void) {
     static BOOL stopping;
     if (stopping) return;
-    stopping=YES; setSessionActive(NO); ++generation;
+    stopping=YES; cancelModeWaitTimer(); setSessionActive(NO); ++generation;
     if (display) snapshotTopology(display.displayID);
     preserveTopologyJournal=YES;
     restoreTopology(display.displayID);
@@ -434,7 +462,20 @@ static void finishHelper(void) {
 }
 static void displayReconfigured(CGDirectDisplayID ident, CGDisplayChangeSummaryFlags flags, void *context) {
     // Subscribe to WindowServer changes so CoreGraphics refreshes its mode cache
-    // after mirror/layout transactions, including changes made by this process.
+    // after mirror/layout transactions, and wake pending mode verification
+    // immediately when a display reconfiguration finishes (never bypassing the
+    // final settle confirmation once readyGeneration == generation).
+    if ((flags & kCGDisplayBeginConfigurationFlag) != 0) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (waitingForMode && waitingToken == generation && readyGeneration != generation && display &&
+            (!ident || ident == display.displayID ||
+             (flags & (kCGDisplayAddFlag | kCGDisplaySetModeFlag | kCGDisplayDesktopShapeChangedFlag)))) {
+            const NSInteger w = waitingWidth, h = waitingHeight;
+            const unsigned tok = waitingToken, att = waitingAttempt;
+            cancelModeWaitTimer();
+            waitForMode(w, h, tok, att);
+        }
+    });
 }
 int main(int argc, const char *argv[]) {
     @autoreleasepool {

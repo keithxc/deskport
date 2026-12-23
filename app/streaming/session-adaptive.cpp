@@ -166,6 +166,54 @@ void Session::pumpTransitionWindow() {
     if (window->takeShortcutRequested() && m_ViewerRequested) requestShortcutToggle();
 }
 
+void Session::prestartAdaptiveDisplay() {
+    if (m_AdaptiveDisplay || m_AdaptiveResume || !CanvasBridge::enabled()) return;
+    QSize target;
+    int scale = 1;
+    if (!m_Preferences->adaptiveResolution) {
+        const auto fixed = DeskPortDisplay::adjusted(
+            {AdaptiveDisplay::boundedSize(QSize(m_Preferences->width, m_Preferences->height)), 1},
+            m_Preferences->desktopAdjustment);
+        m_DesktopTuningLimited = fixed.limited;
+        target = fixed.pixels;
+        scale = 1;
+    } else {
+        const QSize pixels = CanvasBridge::pixels();
+        if (pixels.isValid()) {
+            auto client = DeskPortDisplay::forClient(pixels, CanvasBridge::scale());
+            if (m_Preferences->dataSaver) client = DeskPortDisplay::forDataSaver(client);
+            const auto workspace = DeskPortDisplay::adjusted(client, m_Preferences->desktopAdjustment);
+            m_DesktopTuningLimited = workspace.limited;
+            target = workspace.pixels;
+            scale = workspace.scale;
+        }
+    }
+    const auto peers = PeerStore::read(InputTestProfile::data() + "/binding/peers.json")["peers"].toObject();
+    for (const auto& value : peers) {
+        const auto peer = value.toObject();
+        if (peer["hostId"].toString().compare(m_Computer->uuid, Qt::CaseInsensitive) ||
+            !peer["ready"].toBool() || !peer["granted"].toBool()) continue;
+        const QSslCertificate certificate(peer["clientCert"].toString().toUtf8());
+        const int port = peer["bindingPort"].toInt();
+        if (certificate.isNull() || port < 1 || port > 65535) break;
+        auto identity = IdentityManager::get();
+        // Queue initialSize before QThread::start() so the pipelined
+        // session-status message carries initialDisplay with zero race window.
+        m_AdaptiveDisplay = std::make_shared<AdaptiveDisplay>(m_Computer->activeAddress.address(), quint16(port),
+            certificate, identity->getCertificate(), identity->getPrivateKey(),
+            m_Preferences->displayPolicy, m_ResumeToken, m_Preferences->displayPolicyExplicit,
+            m_Preferences->autoMaximizeRemoteWindows, target, scale, CanvasBridge::fullscreen());
+        break;
+    }
+    if (!m_AdaptiveDisplay) return;
+    m_AdaptiveDisplay->setVideoPaused(false);
+    if (!m_AdaptiveDisplay->failed() && target.isValid() && target == AdaptiveDisplay::boundedSize(target) && (scale == 1 || scale == 2)) {
+        m_PrestartedAdaptiveTarget = target;
+        m_PrestartedAdaptiveScale = scale;
+        deskportResizeStage("mode-request", target.width(), target.height());
+    }
+}
+
 void Session::initializeAdaptiveDisplay(SDL_Window* window, const std::function<void(QSize)>& whileWaiting) {
     if (!m_AdaptiveDisplay) {
         const auto peers = PeerStore::read(InputTestProfile::data() + "/binding/peers.json")["peers"].toObject();
@@ -227,53 +275,75 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window, const std::function<
     if (!m_Preferences->adaptiveResolution) m_DesktopTuningLimited = fixed.limited;
     const QSize target = !m_Preferences->adaptiveResolution ? fixed.pixels : m_AdaptiveResume ? m_AdaptiveNextSize : workspace.pixels;
     m_AdaptiveNextSize = {};
-    deskportResizeStage("mode-request", target.width(), target.height());
-    m_AdaptiveDisplay->setFullScreen(m_IsFullScreen);
-    m_AdaptiveDisplay->setAutoMaximize(m_Preferences->autoMaximizeRemoteWindows);
-    const bool resizeStarted = m_AdaptiveDisplay->beginResize(target, m_AdaptiveScale);
+    auto progress = [this] {
+        if (m_RecoveryCancelled || (m_RecoveryDeadline && QDateTime::currentMSecsSinceEpoch() >= m_RecoveryDeadline))
+            m_AdaptiveDisplay->cancel(m_SystemSleep.load());
+        if (m_TransitionWindow) pumpTransitionWindow();
+        if (!m_ThreadedExec) QCoreApplication::processEvents(QEventLoop::AllEvents, 2);
+    };
+    auto confirmTakeover = [this, window] {
+        if (m_RecoveryDeadline || m_RecoveryCancelled) return false;
+        if (m_TransitionWindow && m_TransitionWindow->rendering()) {
+            // Ask inside the connecting window, in the app's own style. The
+            // host keeps the takeover offer for 30 seconds.
+            const auto viewer = m_TransitionWindow->window();
+            int points, pointsHeight; SDL_GetWindowSize(viewer, &points, &pointsHeight);
+            const qreal pixelRatio = points > 0 ? qreal(windowPixels(viewer).width()) / points : 1.0;
+            m_TransitionWindow->ask(tr("Host already in use"),
+                tr("Another device is connected to this host. Disconnect it and connect here?"),
+                tr("Cancel"), tr("Disconnect and connect"), qMax(pixelRatio, systemScaleForWindow(viewer)));
+            recallDesktopWindow(m_TransitionWindow->window());
+            const Uint32 deadline = SDL_GetTicks() + 30000;
+            int answer = -1;
+            while ((answer = m_TransitionWindow->takeAnswer()) < 0 && !m_TransitionWindow->cancelled() &&
+                   !m_RecoveryCancelled && !SDL_TICKS_PASSED(SDL_GetTicks(), deadline)) {
+                pumpTransitionWindow();
+                if (!m_ThreadedExec) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                SDL_Delay(10);
+            }
+            if (answer < 0) m_TransitionWindow->dismiss();
+            return answer == 1;
+        }
+        const auto title = tr("Host already in use").toUtf8();
+        const auto text = tr("Another device is connected to this host. Disconnect it and connect here?").toUtf8();
+        const auto cancel = tr("Cancel").toUtf8();
+        const auto takeover = tr("Disconnect and connect").toUtf8();
+        const SDL_MessageBoxButtonData buttons[] = {
+            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, cancel.constData()},
+            {0, 1, takeover.constData()}
+        };
+        SDL_MessageBoxData dialog{SDL_MESSAGEBOX_WARNING, window, title.constData(), text.constData(), 2, buttons, nullptr};
+        int selected = 0;
+        return SDL_ShowMessageBox(&dialog, &selected) == 0 && selected == 1;
+    };
+    const QSize prestartedTarget = m_PrestartedAdaptiveTarget;
+    const int prestartedScale = m_PrestartedAdaptiveScale;
+    m_PrestartedAdaptiveTarget = {};
+    m_PrestartedAdaptiveScale = 1;
+    bool resizeStarted = false;
+    if (prestartedTarget.isValid() && prestartedTarget == target && prestartedScale == m_AdaptiveScale) {
+        resizeStarted = true;
+    } else {
+        if (prestartedTarget.isValid()) {
+            if (!m_AdaptiveDisplay->finishResize(progress, confirmTakeover)) {
+                deskportResizeStage("mode-failed");
+                m_SessionAdmissionFailed = m_RecoveryDeadline || m_AdaptiveDisplay->admissionRequired();
+                m_SessionTopologyError = m_AdaptiveDisplay->topologyError();
+                if (m_RecoveryDeadline) scheduleNetworkRecovery();
+                if (!m_SystemSleep || !adaptiveRestartPending()) m_AdaptiveDisplay.reset();
+                qWarning() << "Using fixed-resolution streaming; adaptive display negotiation was unavailable";
+                return;
+            }
+        }
+        deskportResizeStage("mode-request", target.width(), target.height());
+        m_AdaptiveDisplay->setFullScreen(m_IsFullScreen);
+        m_AdaptiveDisplay->setAutoMaximize(m_Preferences->autoMaximizeRemoteWindows);
+        resizeStarted = m_AdaptiveDisplay->beginResize(target, m_AdaptiveScale);
+    }
     if (resizeStarted && whileWaiting) {
         whileWaiting(target);
     }
-    if (resizeStarted && m_AdaptiveDisplay->finishResize([this] {
-            if (m_RecoveryCancelled || (m_RecoveryDeadline && QDateTime::currentMSecsSinceEpoch() >= m_RecoveryDeadline))
-                m_AdaptiveDisplay->cancel(m_SystemSleep.load());
-            if (m_TransitionWindow) pumpTransitionWindow();
-            if (!m_ThreadedExec) QCoreApplication::processEvents(QEventLoop::AllEvents, 2);
-        }, [this, window] {
-            if (m_RecoveryDeadline || m_RecoveryCancelled) return false;
-            if (m_TransitionWindow && m_TransitionWindow->rendering()) {
-                // Ask inside the connecting window, in the app's own style. The
-                // host keeps the takeover offer for 30 seconds.
-                const auto viewer = m_TransitionWindow->window();
-                int points, pointsHeight; SDL_GetWindowSize(viewer, &points, &pointsHeight);
-                const qreal pixelRatio = points > 0 ? qreal(windowPixels(viewer).width()) / points : 1.0;
-                m_TransitionWindow->ask(tr("Host already in use"),
-                    tr("Another device is connected to this host. Disconnect it and connect here?"),
-                    tr("Cancel"), tr("Disconnect and connect"), qMax(pixelRatio, systemScaleForWindow(viewer)));
-                recallDesktopWindow(m_TransitionWindow->window());
-                const Uint32 deadline = SDL_GetTicks() + 30000;
-                int answer = -1;
-                while ((answer = m_TransitionWindow->takeAnswer()) < 0 && !m_TransitionWindow->cancelled() &&
-                       !m_RecoveryCancelled && !SDL_TICKS_PASSED(SDL_GetTicks(), deadline)) {
-                    pumpTransitionWindow();
-                    if (!m_ThreadedExec) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-                    SDL_Delay(10);
-                }
-                if (answer < 0) m_TransitionWindow->dismiss();
-                return answer == 1;
-            }
-            const auto title = tr("Host already in use").toUtf8();
-            const auto text = tr("Another device is connected to this host. Disconnect it and connect here?").toUtf8();
-            const auto cancel = tr("Cancel").toUtf8();
-            const auto takeover = tr("Disconnect and connect").toUtf8();
-            const SDL_MessageBoxButtonData buttons[] = {
-                {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, cancel.constData()},
-                {0, 1, takeover.constData()}
-            };
-            SDL_MessageBoxData dialog{SDL_MESSAGEBOX_WARNING, window, title.constData(), text.constData(), 2, buttons, nullptr};
-            int selected = 0;
-            return SDL_ShowMessageBox(&dialog, &selected) == 0 && selected == 1;
-        })) {
+    if (resizeStarted && m_AdaptiveDisplay->finishResize(progress, confirmTakeover)) {
         const auto selected=m_AdaptiveDisplay->negotiatedSize();
         m_AdaptiveScale=m_AdaptiveDisplay->selectedScale(m_AdaptiveScale);
         m_StreamConfig.width = selected.width(); m_StreamConfig.height = selected.height();

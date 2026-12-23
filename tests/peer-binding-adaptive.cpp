@@ -744,3 +744,60 @@ void PeerBinding::declinedOrDisconnectedRequestsNeverGrantAccess() {
         const QString stale=b.requestId(); a.cancel(); QTRY_VERIFY(!b.busy());
         b.approve(stale); QVERIFY(a.peers().isEmpty()); QVERIFY(b.peers().isEmpty());
 }
+
+void PeerBinding::adaptiveDisplayInitialDisplayPipelining() {
+        QTemporaryDir dir;
+        const auto aCert = credential("TEST_CERT_A"), bCert = credential("TEST_CERT_B");
+        const auto fp = QString::fromLatin1(QSslCertificate(aCert).digest(QCryptographicHash::Sha256).toHex());
+        QDir().mkpath(dir.path()+"/binding");
+        QVERIFY(PeerStore::write(dir.path()+"/binding/peers.json", {{"version", 1}, {"peers", QJsonObject{
+            {fp, QJsonObject{{"ready", true}, {"granted", true}}}}}}));
+        HostManager host(nullptr, dir.path()+"/host");
+        PeerManager server(&host, bCert, credential("TEST_KEY_B"), dir.path()+"/binding", 0, QHostAddress::LocalHost);
+        host.start(2560, 1440);
+        QTRY_VERIFY_WITH_TIMEOUT(host.adaptiveDisplayAvailable() && QFile::exists(dir.path()+"/host/management-ready"), 5000);
+        QSignalSpy resized(&host, &HostManager::displayResized);
+
+        // 1. Production PeerManager honors initialDisplay in one round-trip.
+        {
+            AdaptiveDisplay channel("127.0.0.1", server.port(), QSslCertificate(bCert), aCert, credential("TEST_KEY_A"),
+                                    DP_DISPLAY_PRIMARY_MIRROR, QString(), false, false, QSize(1920, 1080), 2, true);
+            auto result = std::async(std::launch::async, [&] { return channel.finishResize(); });
+            QElapsedTimer timer; timer.start();
+            while (result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready && timer.elapsed() < 8000) QTest::qWait(10);
+            QVERIFY(result.get());
+            QCOMPARE(channel.negotiatedSize(), QSize(1920, 1080));
+            QCOMPARE(resized.size(), 1);
+            QVERIFY(server.canReleaseClientFullscreen());
+        }
+        QTRY_VERIFY(!server.busy());
+
+        // 2. Older host ignoring initialDisplay (no initialDisplayStarted) falls
+        // back seamlessly to the separate display-resize round-trip.
+        {
+            ScriptedBindingHost legacy(bCert, credential("TEST_KEY_B"));
+            QVERIFY(legacy.listen(QHostAddress::LocalHost, 0));
+            AdaptiveDisplay channel("127.0.0.1", legacy.serverPort(), QSslCertificate(bCert), aCert, credential("TEST_KEY_A"),
+                                    DP_CATALOG_POLICY_DEFAULT, QString(), false, false, QSize(1600, 900), 1, false);
+            auto result = std::async(std::launch::async, [&] { return channel.finishResize(); });
+            QTRY_VERIFY_WITH_TIMEOUT(legacy.socket && legacy.socket->isEncrypted(), 5000);
+            legacy.send({{"type", "hello"}, {"meta", QJsonObject{
+                {"adaptiveDisplay", 1}, {"sessionTakeover", 1}, {"sessionTopology", 1}}}});
+            QTRY_VERIFY_WITH_TIMEOUT(!legacy.messages.isEmpty(), 5000);
+            const auto status = legacy.messages.takeFirst();
+            QCOMPARE(status["type"].toString(), QString("session-status"));
+            QVERIFY(status["initialDisplay"].isObject());
+            legacy.send({{"type", "session-state"}, {"admitted", true}});
+            QTRY_VERIFY_WITH_TIMEOUT(!legacy.messages.isEmpty(), 5000);
+            const auto req = legacy.messages.takeFirst();
+            QCOMPARE(req["type"].toString(), QString("display-resize"));
+            QCOMPARE(req["width"].toInt(), 1600);
+            QCOMPARE(req["height"].toInt(), 900);
+            legacy.send({{"type", "display-result"}, {"seq", req["seq"]}, {"width", 1600}, {"height", 900}});
+            QTRY_VERIFY_WITH_TIMEOUT(result.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready, 5000);
+            QVERIFY(result.get());
+            QCOMPARE(channel.negotiatedSize(), QSize(1600, 900));
+        }
+
+        host.stop(); QTRY_VERIFY_WITH_TIMEOUT(!host.changing(), 5000);
+}

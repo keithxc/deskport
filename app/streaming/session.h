@@ -155,6 +155,7 @@ private:
     DeskPortStream::SessionMediaSettings m_NegotiatedMediaSettings{true, true, false, true};
     // Whether the host accepted per-session audio/cadence at the last launch.
     bool m_HostSessionSettings = true;
+    bool m_HostRtspKeepAlive = false;
     void setViewerReady(bool ready) { if (m_ViewerReady.exchange(ready) != ready) emit viewerReadyChanged(); }
     ResizeSettler m_ResizeSettler;
     // Window state before a presentation hide. Wayland compositors can map a
@@ -177,12 +178,12 @@ private:
     QTimer* m_TransitionTimer = nullptr;
     // Services a retained window while no SDL owner is running.
     void pumpTransitionWindowBetweenSessions();
-    QSize m_AdaptiveNextSize, m_AdaptiveObservedSize;
+    QSize m_AdaptiveNextSize, m_AdaptiveObservedSize, m_PrestartedAdaptiveTarget;
     QByteArray m_WindowOutputs;
     QString m_LastWindowRecord;
     bool m_RestoredWindow = false;
     QRect m_AdaptiveGeometry;
-    int m_AdaptiveScale = 1, m_AdaptiveObservedScale = 1;
+    int m_AdaptiveScale = 1, m_AdaptiveObservedScale = 1, m_PrestartedAdaptiveScale = 1;
     bool m_ManualReconnect = false, m_ManualResume = false;
     bool m_AdaptiveResume = false, m_AdaptiveMaximized = false;
     struct ClientScreen { QString name; QPoint origin; QSize logicalSize; qreal scale; };
@@ -192,6 +193,7 @@ private:
     DeskPortDisplay::Workspace workspaceForWindow(SDL_Window* window, bool initialFullscreen = false) const;
     // The desktop's scale for the output showing the window, from Qt's screens.
     qreal systemScaleForWindow(SDL_Window* window) const;
+    void prestartAdaptiveDisplay();
     void initializeAdaptiveDisplay(SDL_Window* window, const std::function<void(QSize)>& whileWaiting = {});
     bool checkAdaptiveResize();
     void restoreAdaptiveWindow();

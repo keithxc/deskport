@@ -89,6 +89,7 @@ private:
     bool authorizationHostReady() const;
     void sessionRequest(Link* link, const QJsonObject& message);
     void sessionRequestVerified(Link* link, const QJsonObject& message);
+    bool startDisplayResize(Link* link, const QJsonObject& message, bool replyOnError);
     int m_TopologyOperations = 0;
     void acquireSession(Link* link, const QString& snapshot, bool takeover);
     void sessionError(Link* link, const QString& code);

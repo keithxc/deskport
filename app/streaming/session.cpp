@@ -132,6 +132,12 @@ Session::Session(NvComputer* computer, NvApp& app, StreamingPreferences *prefere
 bool Session::initialize()
 {
     m_DecoderProbes.clear();
+    m_PrestartedAdaptiveTarget = {};
+    m_PrestartedAdaptiveScale = 1;
+    // Overlap control-channel mTLS + initial virtual-display request with local
+    // SDL video and TransitionWindow startup when embedded canvas geometry is
+    // already known.
+    prestartAdaptiveDisplay();
 #ifdef Q_OS_DARWIN
     if (qEnvironmentVariableIntValue("I_WANT_BUGGY_FULLSCREEN") == 0) {
         // If we have a notch and the user specified one of the two native display modes
@@ -178,6 +184,7 @@ bool Session::initialize()
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "SDL_InitSubSystem(SDL_INIT_VIDEO) failed: %s",
                      SDL_GetError());
+        m_AdaptiveDisplay.reset();
         return false;
     }
 
@@ -202,13 +209,13 @@ bool Session::initialize()
         auto viewer = SDL_CreateWindow(title.constData(), x, y, width, height,
                                        flags | StreamUtils::getPlatformWindowFlags());
         if (!viewer) viewer = SDL_CreateWindow(title.constData(), x, y, width, height, flags);
-        if (!viewer) { SDL_QuitSubSystem(SDL_INIT_VIDEO); return false; }
+        if (!viewer) { m_AdaptiveDisplay.reset(); SDL_QuitSubSystem(SDL_INIT_VIDEO); return false; }
         CanvasBridge::registerWindow(viewer);
         setDeskPortWindowIcon(viewer);
         if (!CanvasBridge::enabled() && m_IsFullScreen && m_ViewerRequested) SDL_SetWindowFullscreen(viewer, m_FullScreenFlag);
         m_TransitionWindow = std::make_shared<TransitionWindow>(viewer, tr("Connecting to desktop…"));
         if (!m_TransitionWindow->rendering()) {
-            m_TransitionWindow.reset(); SDL_QuitSubSystem(SDL_INIT_VIDEO); return false;
+            m_TransitionWindow.reset(); m_AdaptiveDisplay.reset(); SDL_QuitSubSystem(SDL_INIT_VIDEO); return false;
         }
         if (m_ViewerRequested) recallDesktopWindow(viewer);
         setViewerReady(true);
@@ -234,7 +241,7 @@ bool Session::initialize()
         }
         deskportResizeStage("viewer-geometry-ready");
         if (m_TransitionWindow->cancelled()) {
-            m_TransitionWindow.reset(); SDL_QuitSubSystem(SDL_INIT_VIDEO); return false;
+            m_TransitionWindow.reset(); m_AdaptiveDisplay.reset(); SDL_QuitSubSystem(SDL_INIT_VIDEO); return false;
         }
     }
 
@@ -251,6 +258,7 @@ bool Session::initialize()
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                          "Failed to create window for hardware decode test: %s",
                          SDL_GetError());
+            m_AdaptiveDisplay.reset();
             SDL_QuitSubSystem(SDL_INIT_VIDEO);
             return false;
         }
@@ -1058,6 +1066,9 @@ bool Session::startConnectionAsync()
         for (int attempt = 0; ; ++attempt) {
             (void)attempt;
             try {
+                const int verifiedSessionSettings = m_Computer->deskportSessionSettingsVerified
+                    ? (m_Computer->deskportSessionSettings ? 1 : 0) : -1;
+                m_HostRtspKeepAlive = false;
                 http.startApp(resume ? "resume" : "launch",
                               m_Computer->isNvidiaServerSoftware,
                               m_App.id, &m_StreamConfig,
@@ -1069,7 +1080,7 @@ bool Session::startConnectionAsync()
                               m_RecoveryDeadline ? qBound(1, int(m_RecoveryDeadline - QDateTime::currentMSecsSinceEpoch()), ADAPTIVE_RESUME_TIMEOUT_MS) : m_AdaptiveResume ? ADAPTIVE_RESUME_TIMEOUT_MS : 0,
                               m_Preferences->remoteAudio, m_Preferences->remoteInput, m_Preferences->smartStreaming,
                               m_Preferences->dataSaver, m_RateCapKbps, &m_HostSessionSettings,
-                              m_Preferences->isGameMode());
+                              m_Preferences->isGameMode(), verifiedSessionSettings, &m_HostRtspKeepAlive);
                 const int launchMode = DeskPortStream::normalizeStreamingMode(m_Preferences->streamingMode, m_Preferences->dataSaver);
                 m_NegotiatedMediaSettings = DeskPortStream::sessionMediaSettingsForMode(
                     launchMode, m_Preferences->remoteAudio, m_Preferences->smartStreaming, m_Preferences->framePacing,
@@ -1149,6 +1160,7 @@ bool Session::startConnectionAsync()
         rtspSessionUrlStr = rtspSessionUrl.toLatin1();
         hostInfo.rtspSessionUrl = rtspSessionUrlStr.data();
     }
+    hostInfo.rtspKeepAlive = m_HostRtspKeepAlive;
 
     if (m_Preferences->packetSize != 0) {
         // Override default packet size and remote streaming detection

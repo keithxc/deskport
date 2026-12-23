@@ -40,7 +40,7 @@ public:
     // Caller is responsible for synchronizing read access to the other host
     NvComputer& operator=(const NvComputer &) = default;
 
-    explicit NvComputer(NvHTTP& http, QString serverInfo);
+    explicit NvComputer(NvHTTP& http, QString serverInfo, bool verifiedHttps = false);
 
     explicit NvComputer(QSettings& settings);
 
@@ -100,6 +100,8 @@ public:
     int serverCodecModeSupport;
     QString gpuModel;
     bool isSupportedServerVersion;
+    bool deskportSessionSettingsVerified = false;
+    bool deskportSessionSettings = false;
 
     // Persisted traits
     NvAddress localAddress;

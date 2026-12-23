@@ -17,6 +17,8 @@
 #include <QTimer>
 #include <QMutex>
 #include <QWaitCondition>
+#include <QJsonObject>
+#include <QPointer>
 #include <atomic>
 
 class ComputerManager;
@@ -282,6 +284,11 @@ public:
     explicit ComputerManager(StreamingPreferences* prefs, bool readOnly = false, const QString& targetHostId = QString());
 
     virtual ~ComputerManager();
+
+    static ComputerManager* primary();
+    static void setPrimary(ComputerManager* manager);
+    // Returns a verified online snapshot for fast worker startup, or empty if unavailable.
+    QJsonObject sessionSnapshotForHost(const QString& hostId, const QString& address, const QString& appName);
 
     Q_INVOKABLE void startPolling();
 

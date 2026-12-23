@@ -67,6 +67,72 @@ patch('src/platform/macos/display.mm', '''  bool needs_encoder_reenumeration() {
     // We don't track GPU state, so we will always reenumerate. Fortunately, it is fast on macOS.
     return true;
   }''')
+# Avoid unnecessary display capture resets during initial cold-boot encoder
+# probing on macOS: skip unsupported YUV444 / failed-codec sub-probes before
+# reset_display() tears down and recreates ScreenCaptureKit, and skip AV1
+# validation when FFmpeg has no av1_videotoolbox encoder registered.
+patch('src/video.cpp',
+      '      if (disp->is_codec_supported(encoder.av1.name, config_autoselect)) {',
+      '      if (avcodec_find_encoder_by_name(encoder.av1.name.c_str()) && disp->is_codec_supported(encoder.av1.name, config_autoselect)) {')
+patch('src/video.cpp', '''      auto test_yuv444 = [&](auto &flag_map, auto video_format) {
+        const config_t config = {1920, 1080, 60, 6000, 1000, 1, 0, 1, video_format, 0, 1};
+
+        reset_display(disp, encoder.platform_formats->dev_type, output_name, config);
+        if (!disp) {
+          return;
+        }
+        if (!flag_map[encoder_t::PASSED]) {
+          return;
+        }''', '''      auto test_yuv444 = [&](auto &flag_map, auto video_format) {
+        if (!flag_map[encoder_t::PASSED] || !(encoder.flags & YUV444_SUPPORT)) {
+          flag_map[encoder_t::YUV444] = false;
+          return;
+        }
+        const config_t config = {1920, 1080, 60, 6000, 1000, 1, 0, 1, video_format, 0, 1};
+
+        reset_display(disp, encoder.platform_formats->dev_type, output_name, config);
+        if (!disp) {
+          return;
+        }''')
+patch('src/video.cpp', '''      auto test_yuv420_hdr = [&](auto &flag_map, auto video_format) {
+        const config_t config = {1920, 1080, 60, 6000, 1000, 1, 0, 3, video_format, 1, 0};
+
+        reset_display(disp, encoder.platform_formats->dev_type, output_name, config);
+        if (!disp) {
+          return;
+        }
+        if (!flag_map[encoder_t::PASSED]) {
+          return;
+        }''', '''      auto test_yuv420_hdr = [&](auto &flag_map, auto video_format) {
+        if (!flag_map[encoder_t::PASSED]) {
+          return;
+        }
+        const config_t config = {1920, 1080, 60, 6000, 1000, 1, 0, 3, video_format, 1, 0};
+
+        reset_display(disp, encoder.platform_formats->dev_type, output_name, config);
+        if (!disp) {
+          return;
+        }''')
+patch('src/video.cpp', '''      auto test_yuv444_hdr = [&](auto &flag_map, auto video_format) {
+        const config_t config = {1920, 1080, 60, 6000, 1000, 1, 0, 3, video_format, 1, 1};
+
+        reset_display(disp, encoder.platform_formats->dev_type, output_name, config);
+        if (!disp) {
+          return;
+        }
+        if (!flag_map[encoder_t::PASSED]) {
+          return;
+        }''', '''      auto test_yuv444_hdr = [&](auto &flag_map, auto video_format) {
+        if (!flag_map[encoder_t::PASSED] || !(encoder.flags & YUV444_SUPPORT)) {
+          flag_map[encoder_t::DYNAMIC_RANGE_YUV444] = false;
+          return;
+        }
+        const config_t config = {1920, 1080, 60, 6000, 1000, 1, 0, 3, video_format, 1, 1};
+
+        reset_display(disp, encoder.platform_formats->dev_type, output_name, config);
+        if (!disp) {
+          return;
+        }''')
 patch('src/video.cpp', '      const auto devices {display_device::enumerate_devices()};', '''#ifdef __APPLE__
       if (std::getenv("DESKPORT_CAPTURE_DISPLAY_FILE")) return true;
 #endif

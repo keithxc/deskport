@@ -14,12 +14,14 @@ static char urlAddr[URLSAFESTRING_LEN];
 static bool useEnet;
 static char* controlStreamId;
 static bool encryptedRtspEnabled;
+static bool keepAliveRtspEnabled;
 
 static PPLT_CRYPTO_CONTEXT encryptionCtx;
 static PPLT_CRYPTO_CONTEXT decryptionCtx;
 static uint32_t encryptionSequenceNumber;
 
 static SOCKET sock = INVALID_SOCKET;
+static SOCKET persistentSock = INVALID_SOCKET;
 static ENetHost* client;
 static ENetPeer* peer;
 
@@ -503,6 +505,253 @@ Exit:
     return ret;
 }
 
+#define MAX_PERSISTENT_RTSP_PAYLOAD (256 * 1024)
+
+static bool connectPersistentRtspSocket(int* error) {
+    int connectRetries = 0;
+    *error = -1;
+
+    do {
+        persistentSock = connectTcpSocket(&RemoteAddr, AddrLen,
+                                          RtspConnectPortNumber ? RtspConnectPortNumber : RtspPortNumber,
+                                          RTSP_CONNECT_TIMEOUT_SEC);
+        if (persistentSock == INVALID_SOCKET) {
+            *error = LastSocketError();
+            if (*error == ECONNREFUSED) {
+                PltSleepMs(RTSP_RETRY_DELAY_MS);
+            }
+            else {
+                break;
+            }
+        }
+        else {
+            break;
+        }
+    } while (connectRetries++ < (RTSP_CONNECT_TIMEOUT_SEC * 1000) / RTSP_RETRY_DELAY_MS && !ConnectionInterrupted);
+
+    if (persistentSock == INVALID_SOCKET) {
+        return false;
+    }
+
+    enableNoDelay(persistentSock);
+
+    if (LocalAddr.ss_family == 0) {
+        SOCKADDR_LEN addrLen = (SOCKADDR_LEN)sizeof(LocalAddr);
+        if (getsockname(persistentSock, (struct sockaddr*)&LocalAddr, &addrLen) < 0) {
+            Limelog("Failed to get local address: %d\n", LastSocketError());
+            memset(&LocalAddr, 0, sizeof(LocalAddr));
+        }
+        else {
+            LC_ASSERT(addrLen == AddrLen);
+        }
+    }
+
+    return true;
+}
+
+static bool sendEncryptedRtspRequestPersistent(PRTSP_MESSAGE request, bool keepAlive, int* error) {
+    char* serializedMessage;
+    int messageLen;
+    SOCK_RET err;
+
+    *error = -1;
+    if (ConnectionInterrupted || persistentSock == INVALID_SOCKET) {
+        return false;
+    }
+
+    if (keepAlive && !addOption(request, "X-DP-Keep-Alive", "1")) {
+        return false;
+    }
+
+    serializedMessage = sealRtspMessage(request, &messageLen);
+    if (serializedMessage == NULL) {
+        return false;
+    }
+
+    err = sendMtuSafe(persistentSock, serializedMessage, messageLen);
+    free(serializedMessage);
+    if (err == SOCKET_ERROR) {
+        *error = LastSocketError();
+        Limelog("Failed to send persistent RTSP message: %d\n", *error);
+        return false;
+    }
+
+    return true;
+}
+
+static bool recvExactPersistent(char* buffer, int length, int* error) {
+    int offset = 0;
+
+    while (offset < length) {
+        struct pollfd pfd;
+        SOCK_RET err;
+
+        if (ConnectionInterrupted) {
+            *error = -1;
+            return false;
+        }
+
+        pfd.fd = persistentSock;
+        pfd.events = POLLIN;
+        err = pollSockets(&pfd, 1, RTSP_RECEIVE_TIMEOUT_SEC * 1000);
+        if (err == 0) {
+            *error = ETIMEDOUT;
+            Limelog("Persistent RTSP request timed out\n");
+            return false;
+        }
+        else if (err < 0) {
+            *error = LastSocketError();
+            Limelog("Failed to wait for persistent RTSP response: %d\n", *error);
+            return false;
+        }
+
+        err = recv(persistentSock, &buffer[offset], length - offset, 0);
+        if (err < 0) {
+            *error = LastSocketError();
+            Limelog("Failed to read persistent RTSP response: %d\n", *error);
+            return false;
+        }
+        else if (err == 0) {
+            *error = -1;
+            Limelog("Persistent RTSP socket closed unexpectedly\n");
+            return false;
+        }
+        offset += (int)err;
+    }
+
+    return true;
+}
+
+static bool recvEncryptedRtspResponsePersistent(PRTSP_MESSAGE response, int* error) {
+    ENC_RTSP_HEADER header;
+    uint32_t typeAndLen;
+    uint32_t payloadLen;
+    char* rawMessage;
+    bool ret;
+
+    *error = -1;
+    if (!recvExactPersistent((char*)&header, (int)sizeof(header), error)) {
+        return false;
+    }
+
+    typeAndLen = BE32(header.typeAndLength);
+    if (!(typeAndLen & ENCRYPTED_RTSP_BIT)) {
+        Limelog("Rejecting unencrypted persistent RTSP response\n");
+        return false;
+    }
+
+    payloadLen = typeAndLen & ~ENCRYPTED_RTSP_BIT;
+    if (payloadLen == 0 || payloadLen > MAX_PERSISTENT_RTSP_PAYLOAD) {
+        Limelog("Rejecting persistent RTSP response with invalid length: %u\n", payloadLen);
+        return false;
+    }
+
+    rawMessage = (char*)malloc(sizeof(header) + payloadLen);
+    if (rawMessage == NULL) {
+        return false;
+    }
+
+    memcpy(rawMessage, &header, sizeof(header));
+    if (!recvExactPersistent(rawMessage + sizeof(header), (int)payloadLen, error)) {
+        free(rawMessage);
+        return false;
+    }
+
+    ret = unsealRtspMessage(rawMessage, (int)(sizeof(header) + payloadLen), response);
+    free(rawMessage);
+    return ret;
+}
+
+static bool sendDescribePersistent(int* error) {
+    RTSP_MESSAGE request;
+    bool ret;
+
+    *error = -1;
+    ret = initializeRtspRequest(&request, "DESCRIBE", rtspTargetUrl);
+    if (ret) {
+        if (addOption(&request, "Accept", "application/sdp") &&
+            addOption(&request, "If-Modified-Since", "Thu, 01 Jan 1970 00:00:00 GMT")) {
+            ret = sendEncryptedRtspRequestPersistent(&request, true, error);
+        }
+        else {
+            ret = false;
+        }
+        freeMessage(&request);
+    }
+    return ret;
+}
+
+static bool sendSetupPersistent(char* target, int* error) {
+    RTSP_MESSAGE request;
+    bool ret;
+
+    *error = -1;
+    ret = initializeRtspRequest(&request, "SETUP", target);
+    if (ret) {
+        if (addOption(&request, "Transport", "unicast;X-GS-ClientPort=50000-50001") &&
+            addOption(&request, "If-Modified-Since", "Thu, 01 Jan 1970 00:00:00 GMT")) {
+            ret = sendEncryptedRtspRequestPersistent(&request, true, error);
+        }
+        else {
+            ret = false;
+        }
+        freeMessage(&request);
+    }
+    return ret;
+}
+
+static bool sendAnnouncePersistent(int* error) {
+    RTSP_MESSAGE request;
+    bool ret;
+    int payloadLength;
+    char payloadLengthStr[16];
+
+    *error = -1;
+    ret = initializeRtspRequest(&request, "ANNOUNCE", controlStreamId);
+    if (ret) {
+        ret = false;
+        if (!addOption(&request, "Session", sessionIdString) ||
+            !addOption(&request, "Content-type", "application/sdp")) {
+            goto FreeMessage;
+        }
+        request.payload = getSdpPayloadForStreamConfig(rtspClientVersion, &payloadLength);
+        if (request.payload == NULL) {
+            goto FreeMessage;
+        }
+        request.flags |= FLAG_ALLOCATED_PAYLOAD;
+        request.payloadLength = payloadLength;
+
+        snprintf(payloadLengthStr, sizeof(payloadLengthStr), "%d", payloadLength);
+        if (!addOption(&request, "Content-length", payloadLengthStr)) {
+            goto FreeMessage;
+        }
+        ret = sendEncryptedRtspRequestPersistent(&request, true, error);
+    FreeMessage:
+        freeMessage(&request);
+    }
+    return ret;
+}
+
+static bool sendPlayPersistent(int* error) {
+    RTSP_MESSAGE request;
+    bool ret;
+
+    *error = -1;
+    ret = initializeRtspRequest(&request, "PLAY", "/");
+    if (ret) {
+        if (addOption(&request, "Session", sessionIdString)) {
+            // PLAY is the final RTSP command; omit X-DP-Keep-Alive so the host
+            // shuts down the TCP socket cleanly after sending the response.
+            ret = sendEncryptedRtspRequestPersistent(&request, false, error);
+        }
+        else {
+            ret = false;
+        }
+        freeMessage(&request);
+    }
+    return ret;
+}
+
 static bool transactRtspMessage(PRTSP_MESSAGE request, PRTSP_MESSAGE response, bool expectingPayload, int* error) {
     if (ConnectionInterrupted) {
         *error = -1;
@@ -932,6 +1181,8 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
     controlStreamId = APP_VERSION_AT_LEAST(7, 1, 431) ? "streamid=control/13/0" : "streamid=control/1/0";
     AudioEncryptionEnabled = false;
     encryptedRtspEnabled = serverInfo->rtspSessionUrl && strstr(serverInfo->rtspSessionUrl, "rtspenc://");
+    keepAliveRtspEnabled = encryptedRtspEnabled && serverInfo->rtspKeepAlive && !useEnet && APP_VERSION_AT_LEAST(7, 1, 431);
+    persistentSock = INVALID_SOCKET;
     encryptionCtx = PltCreateCryptoContext();
     decryptionCtx = PltCreateCryptoContext();
 
@@ -1023,7 +1274,26 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         enet_host_flush(client);
     }
 
-    {
+    if (keepAliveRtspEnabled) {
+        int error = -1;
+        if (!connectPersistentRtspSocket(&error)) {
+            Limelog("Persistent RTSP connect failed: %d\n", error);
+            ret = error;
+            goto Exit;
+        }
+
+        // Burst 1 (1 RTT): pipeline DESCRIBE + SETUP(audio/video/control) over
+        // one TCP connection, skipping the no-op OPTIONS exchange.
+        if (!sendDescribePersistent(&error) ||
+            !sendSetupPersistent("streamid=audio/0/0", &error) ||
+            !sendSetupPersistent("streamid=video/0/0", &error) ||
+            !sendSetupPersistent(controlStreamId, &error)) {
+            Limelog("Persistent RTSP burst 1 send failed: %d\n", error);
+            ret = error;
+            goto Exit;
+        }
+    }
+    else {
         RTSP_MESSAGE response;
         int error = -1;
 
@@ -1047,7 +1317,8 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         RTSP_MESSAGE response;
         int error = -1;
 
-        if (!requestDescribe(&response, &error)) {
+        if (!(keepAliveRtspEnabled ? recvEncryptedRtspResponsePersistent(&response, &error)
+                                   : requestDescribe(&response, &error))) {
             Limelog("RTSP DESCRIBE request failed: %d\n", error);
             ret = error;
             goto Exit;
@@ -1144,9 +1415,10 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         int error = -1;
         char* strtokCtx = NULL;
 
-        if (!setupStream(&response,
-                         AppVersionQuad[0] >= 5 ? "streamid=audio/0/0" : "streamid=audio",
-                         &error)) {
+        if (!(keepAliveRtspEnabled ? recvEncryptedRtspResponsePersistent(&response, &error)
+                                   : setupStream(&response,
+                                                 AppVersionQuad[0] >= 5 ? "streamid=audio/0/0" : "streamid=audio",
+                                                 &error))) {
             Limelog("RTSP SETUP streamid=audio request failed: %d\n", error);
             ret = error;
             goto Exit;
@@ -1213,9 +1485,10 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         int error = -1;
         char* pingPayload;
 
-        if (!setupStream(&response,
-                         AppVersionQuad[0] >= 5 ? "streamid=video/0/0" : "streamid=video",
-                         &error)) {
+        if (!(keepAliveRtspEnabled ? recvEncryptedRtspResponsePersistent(&response, &error)
+                                   : setupStream(&response,
+                                                 AppVersionQuad[0] >= 5 ? "streamid=video/0/0" : "streamid=video",
+                                                 &error))) {
             Limelog("RTSP SETUP streamid=video request failed: %d\n", error);
             ret = error;
             goto Exit;
@@ -1255,9 +1528,10 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         int error = -1;
         char* connectData;
 
-        if (!setupStream(&response,
-                         controlStreamId,
-                         &error)) {
+        if (!(keepAliveRtspEnabled ? recvEncryptedRtspResponsePersistent(&response, &error)
+                                   : setupStream(&response,
+                                                 controlStreamId,
+                                                 &error))) {
             Limelog("RTSP SETUP streamid=control request failed: %d\n", error);
             ret = error;
             goto Exit;
@@ -1294,11 +1568,23 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         freeMessage(&response);
     }
 
+    if (keepAliveRtspEnabled) {
+        int error = -1;
+        // Burst 2 (1 RTT): pipeline ANNOUNCE (using the negotiated VideoPortNumber
+        // and sessionIdString from Burst 1) + PLAY on the same socket.
+        if (!sendAnnouncePersistent(&error) || !sendPlayPersistent(&error)) {
+            Limelog("Persistent RTSP burst 2 send failed: %d\n", error);
+            ret = error;
+            goto Exit;
+        }
+    }
+
     {
         RTSP_MESSAGE response;
         int error = -1;
 
-        if (!sendVideoAnnounce(&response, &error)) {
+        if (!(keepAliveRtspEnabled ? recvEncryptedRtspResponsePersistent(&response, &error)
+                                   : sendVideoAnnounce(&response, &error))) {
             Limelog("RTSP ANNOUNCE request failed: %d\n", error);
             ret = error;
             goto Exit;
@@ -1319,7 +1605,8 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
         RTSP_MESSAGE response;
         int error = -1;
 
-        if (!playStream(&response, "/", &error)) {
+        if (!(keepAliveRtspEnabled ? recvEncryptedRtspResponsePersistent(&response, &error)
+                                   : playStream(&response, "/", &error))) {
             Limelog("RTSP PLAY request failed: %d\n", error);
             ret = error;
             goto Exit;
@@ -1380,6 +1667,11 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
     ret = 0;
     
 Exit:
+    if (persistentSock != INVALID_SOCKET) {
+        closeSocket(persistentSock);
+        persistentSock = INVALID_SOCKET;
+    }
+
     // Cleanup the ENet stuff
     if (useEnet) {
         if (peer != NULL) {

@@ -515,6 +515,17 @@ void Pacer::renderFrame(AVFrame* frame)
     Uint32 beforeRender = SDL_GetTicks();
     m_VideoStats->totalPacerTime += beforeRender - frame->pkt_dts;
 
+    // Render first so the initial hardware frame is submitted to presentation
+    // before any snapshot worker begins a GPU-to-CPU transfer on it.
+    const int submittedWidth = frame->width, submittedHeight = frame->height;
+    m_VsyncRenderer->renderFrame(frame);
+    if (m_FirstPresentation && m_VsyncRenderer->lastFrameSubmitted()) {
+        // Renderer submission is observable here; physical scanout is not.
+        deskportResizeStage("first-render-submit", submittedWidth, submittedHeight);
+        m_FirstPresentation = false;
+        if (m_Callbacks.firstFrame) m_Callbacks.firstFrame();
+    }
+
     bool snapshotRequested = false;
     if (!m_SnapshotBusy) {
         const bool highResHw = frame->hw_frames_ctx != nullptr &&
@@ -529,16 +540,6 @@ void Pacer::renderFrame(AVFrame* frame)
         } else if (!m_Callbacks.firstFrame && StreamSnapshot::due(beforeRender, &snapshotRequested, intervalMs)) {
             captureSnapshot(frame, snapshotRequested);
         }
-    }
-
-    // Render it
-    const int submittedWidth = frame->width, submittedHeight = frame->height;
-    m_VsyncRenderer->renderFrame(frame);
-    if (m_FirstPresentation && m_VsyncRenderer->lastFrameSubmitted()) {
-        // Renderer submission is observable here; physical scanout is not.
-        deskportResizeStage("first-render-submit", submittedWidth, submittedHeight);
-        m_FirstPresentation = false;
-        if (m_Callbacks.firstFrame) m_Callbacks.firstFrame();
     }
     Uint32 afterRender = SDL_GetTicks();
 

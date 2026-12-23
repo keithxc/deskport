@@ -146,6 +146,9 @@ void MultiSessions::setShortcutEnabled(bool enabled, const QString& sequence) {
     m_ShortcutSequence = sequence;
     for (auto entry : m_Entries) send(entry, {{"command","shortcut"},{"enabled",enabled},{"sequence",sequence}});
 }
+void MultiSessions::setHostSnapshotProvider(std::function<QJsonObject(const QString&, const QString&, const QString&)> provider) {
+    m_HostSnapshotProvider = std::move(provider);
+}
 QStringList MultiSessions::ordered() const {
     // Devices the saved layout does not mention follow in connection order.
     return HostLayout::load().flattened(m_Order);
@@ -241,6 +244,10 @@ void MultiSessions::accept() {
                     QJsonObject peer;
                     for (const auto& key : {"hostId","name","hostPort","hostCert","os"}) peer[key]=source.value(key);
                     peer["address"]=(*owner)->address;
+                    if (m_HostSnapshotProvider) {
+                        const auto snapshot = m_HostSnapshotProvider((*owner)->id, (*owner)->address, (*owner)->app);
+                        if (!snapshot.isEmpty()) peer["onlineSnapshot"] = snapshot;
+                    }
                     QJsonObject initialize {{"command","initialize"},{"peer",peer},{"shortcutEnabled",m_ShortcutEnabled},
                                             {"shortcutSequence",m_ShortcutSequence}};
                     if (canvasEnabled()) initialize["canvas"] = m_CanvasState;

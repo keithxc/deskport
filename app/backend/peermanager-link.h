@@ -81,6 +81,7 @@ struct PeerManager::Link : QObject {
     bool sessionOptIn = false, sessionAdmitted = false;
     bool topologyPending = false, topologyQuery = false, topologyOptIn = false;
     QString sessionChallenge, sessionSnapshot, sessionLease;
+    QJsonObject pendingInitialDisplay;
     qint64 sessionDeadline = 0;
     quint64 sessionEpoch = 0;
     bool displayControl = false;

@@ -86,6 +86,34 @@ int main(int argc,char** argv) {
             const auto addrs = snapshotHost->uniqueAddresses();
             check(addrs.size() == 1 && addrs.first() == NvAddress("100.64.0.9", 48989),
                   "worker session snapshot clears stale local/remote/ipv6 endpoints");
+
+            // Shell onlineSnapshot fast-path: verified HTTPS state and app list
+            // transfer into the worker without requiring a fresh /serverinfo poll.
+            host->state = NvComputer::CS_ONLINE;
+            host->pairState = NvComputer::PS_PAIRED;
+            host->activeAddress = NvAddress("100.64.0.9", 48989);
+            host->activeHttpsPort = 48984;
+            host->currentGameId = 0;
+            host->appVersion = "7.1.431.-1";
+            host->gfeVersion = "3.23.0.74";
+            host->serverCodecModeSupport = 0x101;
+            host->isSupportedServerVersion = true;
+            host->deskportSessionSettingsVerified = true;
+            host->deskportSessionSettings = true;
+            NvApp desktop; desktop.id = 881448767; desktop.name = "Desktop";
+            host->appList = {desktop};
+            const auto snap = manager.sessionSnapshotForHost("fixture-device", "100.64.0.9", "Desktop");
+            check(!snap.isEmpty(), "shell produces verified onlineSnapshot for online host");
+            check(manager.sessionSnapshotForHost("fixture-device", "192.0.2.1", "Desktop").isEmpty(),
+                  "shell omits onlineSnapshot when address does not match activeAddress");
+            auto fastPeer = directPeer;
+            fastPeer["onlineSnapshot"] = snap.toVariantMap();
+            check(viewer.addBoundHost(fastPeer, false, true), "worker imports verified onlineSnapshot");
+            check(snapshotHost->state == NvComputer::CS_ONLINE && snapshotHost->pairState == NvComputer::PS_PAIRED &&
+                  snapshotHost->activeHttpsPort == 48984 && snapshotHost->deskportSessionSettingsVerified &&
+                  snapshotHost->deskportSessionSettings && snapshotHost->appList.size() == 1 &&
+                  snapshotHost->appList.first().name == "Desktop",
+                  "worker onlineSnapshot seeds CS_ONLINE, PS_PAIRED, HTTPS port, capabilities, and appList");
         }
         manager.deleteHostById("fixture-device");
         check(!viewer.addBoundHost(peer,true),"viewer cannot write bindings or clear deletion tombstones");

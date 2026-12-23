@@ -320,6 +320,10 @@ int main(int argc, char *argv[])
     if (resident && !controlServer.listen()) qWarning() << "Cannot open the local CLI endpoint:" << controlServer.errorString();
     qmlRegisterType<SessionCanvas>("DeskPort.Canvas", 1, 0, "SessionCanvas");
     MultiSessions managedSessions(&peerManager, IdentityManager::get()->getCertificate(), IdentityManager::get()->getPrivateKey());
+    managedSessions.setHostSnapshotProvider([](const QString& id, const QString& address, const QString& appName) {
+        auto* cm = ComputerManager::primary();
+        return cm ? cm->sessionSnapshotForHost(id, address, appName) : QJsonObject{};
+    });
     controlServer.setWindowOpener([&managedSessions](const QString& id, const QString& name, const QString& addr) { managedSessions.open(id, name, addr); return true; });
     GlobalShortcut globalShortcut;
     QObject::connect(&globalShortcut, &GlobalShortcut::fallbackAvailabilityChanged, &managedSessions, [&managedSessions, &globalShortcut](bool enabled) {

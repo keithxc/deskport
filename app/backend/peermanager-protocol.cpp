@@ -128,6 +128,54 @@ void PeerManager::send(Link* link, const QJsonObject& message) {
         link->socket->write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
     }
 }
+bool PeerManager::startDisplayResize(Link* link, const QJsonObject& message, bool replyOnError) {
+    const int policy = message.contains("displayPolicy") ? message["displayPolicy"].toInt(-1) : DP_DISPLAY_PRIMARY_MIRROR;
+    const int seq = message["seq"].toInt();
+    if (message.contains("autoMaximize") && !message["autoMaximize"].isBool()) {
+        if (replyOnError) {
+            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=topology-invalid");
+            send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Display size is invalid or the display is busy"}});
+        }
+        return false;
+    }
+    const bool autoMaximize = message.value("autoMaximize").toBool(false);
+    if ((!m_Host->displayPoliciesAvailable() && policy != 0) || !DPDisplayPolicyValid(policy) || (link->displayPolicy >= 0 && link->displayPolicy != policy)) {
+        if (replyOnError) {
+            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=policy-unsupported");
+            send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Invalid or changed session display policy"}});
+        }
+        return false;
+    }
+    if (seq <= 0 || link->displaySequence || !m_Host->resizeDisplay(message["width"].toInt(), message["height"].toInt(), message["scale"].toInt(), seq, policy, autoMaximize)) {
+        if (replyOnError) {
+            const QString reason = seq <= 0 ? QStringLiteral("topology-invalid") : link->displaySequence ? QStringLiteral("busy") :
+                m_Host->displayResizeRejection(message["width"].toInt(), message["height"].toInt(), message["scale"].toInt(), seq, policy);
+            // Keep the legacy wire reply; diagnostics retain only a fixed code,
+            // never helper output, peer addresses or other private error text.
+            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=" +
+                (reason.isEmpty() ? QStringLiteral("display-failed") : reason));
+            send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Display size is invalid or the display is busy"}});
+        }
+        return false;
+    }
+    link->clientWindow = message["clientWindow"].toInt() == DP_CLIENT_WINDOW_VERSION;
+    link->clientFullScreen = !message.contains("clientFullScreen") || message["clientFullScreen"].toBool();
+    link->displayPolicy = policy;
+    link->autoMaximize = autoMaximize;
+    link->displayControl = true;
+    const bool subscribeCaret = message["textCaret"].toBool();
+    if (!subscribeCaret || !link->caretUpdates) link->caretWasValid = false;
+    link->caretUpdates = subscribeCaret;
+    link->displaySequence = seq;
+    link->lastDisplayRequest = QDateTime::currentMSecsSinceEpoch();
+    if (m_DisplayLink != link) ++m_SessionEpoch;
+    m_DisplayLink = link;
+    emit changed();
+    if (m_Link == link) m_Link = nullptr;
+    emit changed();
+    return true;
+}
+
 void PeerManager::receive(Link* link, const QJsonObject& message) {
     const QString type = message["type"].toString();
     if (link->endpointRefresh) {
@@ -470,41 +518,8 @@ void PeerManager::receive(Link* link, const QJsonObject& message) {
             link->lastDisplayRequest = QDateTime::currentMSecsSinceEpoch();
             send(link, {{"type", DP_MESSAGE_DISPLAY_PONG}}); return;
         }
-        const int policy = message.contains("displayPolicy") ? message["displayPolicy"].toInt(-1) : DP_DISPLAY_PRIMARY_MIRROR;
-        const int seq = message["seq"].toInt();
-        if (message.contains("autoMaximize") && !message["autoMaximize"].isBool()) {
-            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=topology-invalid");
-            send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Display size is invalid or the display is busy"}}); return;
-        }
-        const bool autoMaximize = message.value("autoMaximize").toBool(false);
-        if ((!m_Host->displayPoliciesAvailable() && policy != 0) || !DPDisplayPolicyValid(policy) || (link->displayPolicy >= 0 && link->displayPolicy != policy)) {
-            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=policy-unsupported");
-            send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Invalid or changed session display policy"}}); return;
-        }
-        if (seq <= 0 || link->displaySequence || !m_Host->resizeDisplay(message["width"].toInt(), message["height"].toInt(), message["scale"].toInt(), seq, policy, autoMaximize)) {
-            const QString reason = seq <= 0 ? QStringLiteral("topology-invalid") : link->displaySequence ? QStringLiteral("busy") :
-                m_Host->displayResizeRejection(message["width"].toInt(), message["height"].toInt(), message["scale"].toInt(), seq, policy);
-            // Keep the legacy wire reply; diagnostics retain only a fixed code,
-            // never helper output, peer addresses or other private error text.
-            Diagnostics::instance().record("display", "DeskPort failure stage=virtual-display code=" +
-                (reason.isEmpty() ? QStringLiteral("display-failed") : reason));
-            send(link, {{"type", DP_MESSAGE_DISPLAY_RESULT}, {"seq", seq}, {"error", "Display size is invalid or the display is busy"}}); return;
-        }
-        link->clientWindow = message["clientWindow"].toInt() == DP_CLIENT_WINDOW_VERSION;
-        link->clientFullScreen = !message.contains("clientFullScreen") || message["clientFullScreen"].toBool();
-        link->displayPolicy = policy;
-        link->autoMaximize = autoMaximize;
-        link->displayControl = true;
-        const bool subscribeCaret = message["textCaret"].toBool();
-        if (!subscribeCaret || !link->caretUpdates) link->caretWasValid = false;
-        link->caretUpdates = subscribeCaret;
-        link->displaySequence = seq;
-        link->lastDisplayRequest = QDateTime::currentMSecsSinceEpoch();
-        if (m_DisplayLink != link) ++m_SessionEpoch;
-        m_DisplayLink = link;
-        emit changed();
-        if (m_Link == link) m_Link = nullptr;
-        emit changed(); return;
+        startDisplayResize(link, message, true);
+        return;
     }
     if (link->displayControl) { fail(link, tr("Unexpected display-control message")); return; }
     if (type == "hello" && !link->incoming && link->peer.isEmpty() && !link->accepted) {

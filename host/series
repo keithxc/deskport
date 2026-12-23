@@ -50,6 +50,7 @@ macos          copy    host/macos/scroll-pacer.h       third-party/libvirtualhid
 # Session ownership and settings.
 all            script  patch-host-session-settings.py  {src}
 all            script  patch-host-session-takeover.py  {src}
+all            script  patch-host-rtsp-keepalive.py    {src}
 
 # Linux display, keyboard and startup integration.
 linux          script  patch-host-linux-display.py   {src}

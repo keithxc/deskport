@@ -17,7 +17,8 @@ class AdaptiveDisplay : private QThread {
 public:
     AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
                     QByteArray certificate, QByteArray key, int policy = DP_CATALOG_POLICY_DEFAULT,
-                    QString resumeToken = {}, bool policyExplicit = false, bool autoMaximize = false);
+                    QString resumeToken = {}, bool policyExplicit = false, bool autoMaximize = false,
+                    QSize initialSize = {}, int initialScale = 1, bool initialFullScreen = false);
     ~AdaptiveDisplay();
     bool beginResize(const QSize& pixels, int scale);
     bool finishResize(const std::function<void()>& progress = {},
@@ -80,4 +81,5 @@ private:
     int m_RateCeiling = 0;
     bool m_RateSaver = false, m_RateGame = false;
     bool m_Pending = false, m_Complete = false, m_Result = false, m_Failed = false;
+    bool m_PipelineInitial = false;
 };

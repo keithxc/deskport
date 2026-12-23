@@ -524,6 +524,10 @@ typedef struct _SERVER_INFORMATION {
 
     // Specifies the 'ServerCodecModeSupport' from the /serverinfo response.
     int serverCodecModeSupport;
+
+    // Optional DeskPort extension: true when /launch or /resume advertised
+    // persistent encrypted RTSP keep-alive support.
+    bool rtspKeepAlive;
 } SERVER_INFORMATION, *PSERVER_INFORMATION;
 
 // Use this function to zero the server information when allocated on the stack or heap

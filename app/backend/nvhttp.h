@@ -121,7 +121,7 @@ public:
     getCurrentGame(QString serverInfo);
 
     QString
-    getServerInfo(NvLogLevel logLevel, bool fastFail = false);
+    getServerInfo(NvLogLevel logLevel, bool fastFail = false, bool* usedHttps = nullptr);
 
     static
     void
@@ -182,7 +182,8 @@ public:
              // through hostSessionSettings.
              int timeoutMs = 0, bool remoteAudio = true, bool remoteInput = true, bool smart = true,
              bool dataSaver = false, int rateCapKbps = 0, bool* hostSessionSettings = nullptr,
-             bool gameMode = false);
+             bool gameMode = false, int verifiedSessionSettings = -1,
+             bool* hostRtspKeepAlive = nullptr);
 
     QVector<NvApp>
     getAppList();

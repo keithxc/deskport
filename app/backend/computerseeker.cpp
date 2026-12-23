@@ -26,6 +26,11 @@ void ComputerSeeker::start(int timeout)
     bool known = false;
     for (NvComputer *computer : m_ComputerManager->getComputers()) {
         if (this->matchComputer(computer)) {
+            if (isOnline(computer)) {
+                m_TimeoutTimer->stop();
+                QTimer::singleShot(0, this, [this, computer] { emit computerFound(computer); });
+                return;
+            }
             known = true;
             break;
         }

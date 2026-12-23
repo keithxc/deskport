@@ -52,6 +52,8 @@ void PeerManager::sessionRequest(Link* link, const QJsonObject& message) {
     if (!takeover) link->videoPause = message["videoPause"].toInt() == DP_VIDEO_PAUSE_VERSION;
     if (!takeover) link->videoRate = message["videoRate"].toInt() == DP_VIDEO_RATE_VERSION;
     if (!takeover) link->topologyOptIn = message["sessionTopology"].toInt() == DP_SESSION_TOPOLOGY_VERSION;
+    link->pendingInitialDisplay = (!takeover && message["initialDisplay"].isObject())
+        ? message["initialDisplay"].toObject() : QJsonObject();
     // Old client-only mobile peers cannot be a host in a return path. Desktop
     // peers must register pending edges; otherwise concurrent cycles are unsafe.
     if (!link->topologyOptIn && peer["role"] != "client") { sessionError(link, "topology-unsupported"); return; }
@@ -107,6 +109,14 @@ void PeerManager::sessionRequestVerified(Link* link, const QJsonObject& message)
         link->lastDisplayRequest = QDateTime::currentMSecsSinceEpoch();
         QJsonObject response{{"type", DP_MESSAGE_SESSION_STATE}, {"busy", false}, {"admitted", true}};
         if (link->lifecycle) response["resumeToken"] = link->sessionLease;
+        const QJsonObject initialDisplay = link->pendingInitialDisplay;
+        link->pendingInitialDisplay = {};
+        if (!initialDisplay.isEmpty() && m_Host->adaptiveDisplayAvailable() &&
+            m_Host->displayModes().isEmpty() && initialDisplay["seq"].toInt() == 1 &&
+            !link->displaySequence && (!m_DisplayLink || m_DisplayLink == link) &&
+            startDisplayResize(link, initialDisplay, false)) {
+            response["initialDisplayStarted"] = true;
+        }
         send(link, response); return;
     }
     if (takeover) {
@@ -143,6 +153,7 @@ void PeerManager::sessionRequestVerified(Link* link, const QJsonObject& message)
             sessionError(link, "unavailable"); return;
         }
         if (m_SessionLink || m_DisplayLink || m_ClipboardLink || result["sessions"].toInt() > 0 || result["reserved"].toBool()) {
+            link->pendingInitialDisplay = {};
             link->sessionSnapshot = result["snapshot"].toString();
             link->sessionChallenge = QUuid::createUuid().toString(QUuid::WithoutBraces);
             link->sessionDeadline = QDateTime::currentMSecsSinceEpoch() + DP_SESSION_CONFIRMATION_TTL_MS;
@@ -195,6 +206,14 @@ void PeerManager::acquireSession(Link* link, const QString& snapshot, bool takeo
             QJsonObject response{{"type", takeover ? DP_MESSAGE_SESSION_RESULT : DP_MESSAGE_SESSION_STATE},
                                  {"busy", false}, {"admitted", true}};
             if (alive->lifecycle) response["resumeToken"] = alive->sessionLease;
+            const QJsonObject initialDisplay = alive->pendingInitialDisplay;
+            alive->pendingInitialDisplay = {};
+            if (!takeover && !initialDisplay.isEmpty() && m_Host->adaptiveDisplayAvailable() &&
+                m_Host->displayModes().isEmpty() && initialDisplay["seq"].toInt() == 1 &&
+                !alive->displaySequence && (!m_DisplayLink || m_DisplayLink == alive) &&
+                startDisplayResize(alive, initialDisplay, false)) {
+                response["initialDisplayStarted"] = true;
+            }
             send(alive, response);
             emit changed();
         };

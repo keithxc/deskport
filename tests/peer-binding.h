@@ -106,6 +106,7 @@ private slots:
     void videoRateNegotiation_data();
     void videoRateNegotiation();
     void adaptiveDisplayNegotiatesFiniteModes();
+    void adaptiveDisplayInitialDisplayPipelining();
     void workspaceUsesClientSystemScale();
     void fractionalWorkspacePreservesDetailAndUiSize();
     void adaptiveSizeBounds();

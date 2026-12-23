@@ -52,6 +52,7 @@ public:
     QStringList tuningLimited() const;
     void setDiagnosticsEnabled(bool enabled);
     void setShortcutEnabled(bool enabled, const QString& sequence = QStringLiteral("Meta+'"));
+    void setHostSnapshotProvider(std::function<QJsonObject(const QString& hostId, const QString& address, const QString& appName)> provider);
     Q_INVOKABLE void open(QString id, QString name, QString address, QString app = QStringLiteral("Desktop"));
     Q_INVOKABLE void select(QString id);
     Q_INVOKABLE void showDevices();
@@ -127,6 +128,7 @@ private:
     QJsonObject m_CanvasState {{"width",1120},{"height",704},{"scale",1.0}};
     QByteArray m_Certificate, m_Key;
     PeerManager* m_Peers;
+    std::function<QJsonObject(const QString&, const QString&, const QString&)> m_HostSnapshotProvider;
     QLocalServer m_Server, m_VideoServer;
     QMap<QString, Entry*> m_Entries;
     QStringList m_Order;

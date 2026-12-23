@@ -46,6 +46,9 @@ NvHTTP::NvHTTP(NvComputer* computer) :
 
 void NvHTTP::setServerCert(QSslCertificate serverCert)
 {
+    if (m_ServerCert != serverCert) {
+        m_Nam.clearAccessCache();
+    }
     m_ServerCert = serverCert;
 }
 
@@ -125,9 +128,12 @@ NvHTTP::getCurrentGame(QString serverInfo)
 }
 
 QString
-NvHTTP::getServerInfo(NvLogLevel logLevel, bool fastFail)
+NvHTTP::getServerInfo(NvLogLevel logLevel, bool fastFail, bool* usedHttps)
 {
     QString serverInfo;
+    if (usedHttps) {
+        *usedHttps = false;
+    }
 
     // Check if we have a pinned cert and HTTPS port for this host yet
     if (!m_ServerCert.isNull() && httpsPort() != 0)
@@ -143,6 +149,9 @@ NvHTTP::getServerInfo(NvLogLevel logLevel, bool fastFail)
                                                 logLevel);
             // Throws if the request failed
             verifyResponseStatus(serverInfo);
+            if (usedHttps) {
+                *usedHttps = true;
+            }
         }
         catch (const GfeHttpResponseException& e)
         {
@@ -183,7 +192,7 @@ NvHTTP::getServerInfo(NvLogLevel logLevel, bool fastFail)
         // If we just needed to determine the HTTPS port, we'll try again over
         // HTTPS now that we have the port number
         if (!m_ServerCert.isNull()) {
-            return getServerInfo(logLevel, fastFail);
+            return getServerInfo(logLevel, fastFail, usedHttps);
         }
     }
 
@@ -201,14 +210,27 @@ NvHTTP::startApp(QString verb,
                  bool persistGameControllersOnDisconnect,
                  QString& rtspSessionUrl,
                  int timeoutMs, bool remoteAudio, bool remoteInput, bool smart, bool dataSaver, int rateCapKbps,
-                 bool* hostSessionSettings, bool gameMode)
+                 bool* hostSessionSettings, bool gameMode, int verifiedSessionSettings,
+                 bool* hostRtspKeepAlive)
 {
-    if (httpsPort() == 0) getServerInfo(NVLL_NONE);
-    // Capability decisions must come from the pinned endpoint, never the
-    // discovery path's unauthenticated HTTP fallback.
-    const auto info = openConnectionToString(m_BaseUrlHttps, "serverinfo", QString(), REQUEST_TIMEOUT_MS, NVLL_NONE);
-    verifyResponseStatus(info);
-    const bool sessionSettings = getXmlString(info, "DeskPortSessionSettings") == "1";
+    if (hostRtspKeepAlive) {
+        *hostRtspKeepAlive = false;
+    }
+    if (httpsPort() == 0) {
+        verifiedSessionSettings = -1;
+        getServerInfo(NVLL_NONE);
+    }
+    bool sessionSettings = false;
+    if (verifiedSessionSettings >= 0) {
+        // Capability was already verified over a pinned HTTPS /serverinfo exchange.
+        sessionSettings = verifiedSessionSettings != 0;
+    } else {
+        // Capability decisions must come from the pinned endpoint, never the
+        // discovery path's unauthenticated HTTP fallback.
+        const auto info = openConnectionToString(m_BaseUrlHttps, "serverinfo", QString(), REQUEST_TIMEOUT_MS, NVLL_NONE);
+        verifyResponseStatus(info);
+        sessionSettings = getXmlString(info, "DeskPortSessionSettings") == "1";
+    }
     if (!sessionSettings && (!remoteAudio || !remoteInput)) {
         throw GfeHttpResponseException(400, tr("This host does not support per-session audio capture or view-only control. Update the DeskPort host, then reconnect."));
     }
@@ -261,6 +283,9 @@ NvHTTP::startApp(QString verb,
     verifyResponseStatus(response);
 
     rtspSessionUrl = getXmlString(response, "sessionUrl0");
+    if (hostRtspKeepAlive) {
+        *hostRtspKeepAlive = getXmlString(response, "DeskPortRtspKeepAlive") == "1";
+    }
 }
 
 void
@@ -581,7 +606,12 @@ NvHTTP::openConnection(QUrl baseUrl,
         if (!reply->isFinished()) loop.exec(QEventLoop::ExcludeUserInputEvents);
         if (!reply->isFinished()) reply->abort();
         disconnect(sslObservation);
-        m_Nam.clearAccessCache();
+        // Preserve HTTP keep-alive and TLS session resumption on successful
+        // direct requests; only flush the cache after a transient SmallTcp
+        // tunnel or a failed request.
+        if (small || reply->error() != QNetworkReply::NoError) {
+            m_Nam.clearAccessCache();
+        }
         m_Nam.setProxy(QNetworkProxy::NoProxy);
         if (small && reply->error() == QNetworkReply::NoError) SmallTcp::remember(pathKey);
         else if (small) SmallTcp::forget(pathKey);
