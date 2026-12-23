@@ -46,6 +46,8 @@ macos          copy    host/macos/color-conversion.m   src/deskport/macos/
 macos          copy    host/macos/admitted-display.h   src/deskport/macos/
 macos          copy    host/macos/admitted-display.h   third-party/libvirtualhid/src/platform/macos/deskport-admitted-display.h
 macos          copy    host/macos/scroll-pacer.h       third-party/libvirtualhid/src/platform/macos/deskport-scroll-pacer.h
+macos          copy    host/macos/virtualhid-protocol.h third-party/libvirtualhid/src/platform/macos/deskport-virtualhid-protocol.h
+macos          copy    host/macos/virtualhid-client.h   third-party/libvirtualhid/src/platform/macos/deskport-virtualhid-client.h
 
 # Session ownership and settings.
 all            script  patch-host-session-settings.py  {src}
@@ -96,7 +98,10 @@ all            script  patch-host-remote-rate.py  {src}
 all            script  patch-host-data-saver.py   {src}
 all            script  patch-host-video-pause.py  {src}
 all            script  patch-host-rate-api.py     {src}
+all            copy    host/common/audiogate.h    src/deskport/common/
+all            script  patch-host-audio-silence.py  {src}
 macos          script  patch-host-input-process.py  {src}
+macos          script  patch-host-macos-virtualhid.py  {src}
 
 # Browser access: WebRTC transport over the existing capture and encoders.
 all            script  patch-host-browser.py  {src}  {repo}/host/browser
