@@ -613,9 +613,10 @@ int main() {
     assert(deskport::saverMinParity(true,0,100000,0)==0 && deskport::saverMinParity(true,0,100000,95000)==0);
 
     // Data saver ambient micro-animation throttling (Strategy A): hands-off
-    // small updates (<= 4 KB or small dirty-rect damage) step down from 8 fps
-    // to 2 fps and skip duplicate sharpening, while input or large changes wake
-    // immediately back to 32 fps / 8 fps.
+    // small encoded updates (<= 4 KB to enter, <= 6 KB hysteresis to stay)
+    // step down from 8 fps to 2 fps and skip duplicate sharpening, even when
+    // GPU-composited apps (Electron/Chromium) report large OS dirty rects.
+    // Input or a genuinely large encoded frame (> 6 KB) wakes immediately.
     deskport::SaverAmbient ambient;
     assert(!ambient.active(false));
     ambient.encoded(false, 2200, true, true);
@@ -626,20 +627,29 @@ int main() {
     ambient.encoded(false, 1800, true, true);
     assert(ambient.active(false));
     assert(!ambient.active(true)); // input always bypasses ambient
-    // Large dirty-rect hint breaks ambient throttling BEFORE encode.
+    // GPU-composited full-window surface swap (large dirty rect, small encoded
+    // frame) must NOT veto ambient throttling; user input still resets immediately.
     ambient.captured(false, true, false);
-    assert(!ambient.active(false));
-    // Without native dirty-rect hints (Linux/Windows), 3 consecutive <= 4 KB
-    // frames enter ambient mode and suppress false sharpening from frame 2.
-    ambient.encoded(false, 2500);
-    assert(!ambient.active(false) && !ambient.suppressRefinement(false, 2500));
-    ambient.encoded(false, 3200);
-    assert(!ambient.active(false) && ambient.suppressRefinement(false, 3200));
-    ambient.encoded(false, 2800);
     assert(ambient.active(false));
-    // Large encoded frame (> 4 KB) exits ambient and allows sharpening again.
-    ambient.encoded(false, 16000);
-    assert(!ambient.active(false) && !ambient.suppressRefinement(false, 16000));
+    ambient.encoded(false, 4800, true, false); // within 6 KB hysteresis while active
+    assert(ambient.active(false) && ambient.suppressRefinement(false, 4800, true, false));
+    ambient.captured(true, true, false);
+    assert(!ambient.active(false));
+    // Electron/Chromium path from cold start: large dirty rect + <= 4 KB frames
+    // still enter ambient mode on frame 3 and suppress false sharpening from frame 2.
+    ambient.encoded(false, 2500, true, false);
+    assert(!ambient.active(false) && !ambient.suppressRefinement(false, 2500, true, false));
+    ambient.encoded(false, 3200, true, false);
+    assert(!ambient.active(false) && ambient.suppressRefinement(false, 3200, true, false));
+    ambient.encoded(false, 2800, true, false);
+    assert(ambient.active(false));
+    // Large encoded frame (> 6 KB) exits ambient and allows sharpening again.
+    ambient.encoded(false, 16000, true, false);
+    assert(!ambient.active(false) && !ambient.suppressRefinement(false, 16000, true, false));
+    // Even if an OS dirty-rect hint claims small damage, a large encoded frame
+    // must still exit ambient mode and allow sharpening.
+    ambient.encoded(false, 16000, true, true);
+    assert(!ambient.active(false) && !ambient.suppressRefinement(false, 16000, true, true));
     // SaverGate ambient slot is 500 ms (2 fps), pulled forward immediately by
     // a large change (125 ms) or user input (31.25 ms).
     deskport::SaverGate ambGate;

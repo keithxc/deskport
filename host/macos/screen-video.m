@@ -454,17 +454,18 @@ CMSampleBufferRef DPCopyCaptureSampleForEncoder(CMSampleBufferRef sample) {
         [self finish];
         return;
     }
-    // Tag localized damage (<= 2.5% of contentRect area) without touching pixels
-    // so Data Saver can throttle hands-off micro-animations (clocks, spinners)
-    // while immediately waking on larger updates. Skip the first frame (!latest).
+    // Tag localized damage (<= 2.5% of output pixel area) without touching pixels
+    // so Data Saver can treat genuinely tiny native updates (clock ticks, native
+    // carets) as small damage. SCStreamFrameInfoDirtyRects uses output pixel
+    // coordinates while SCStreamFrameInfoContentRect uses display points.
+    // Skip the first frame (!latest).
     if (self.latest) {
-        CGRect contentRect = CGRectZero;
-        NSDictionary *contentDict = attachments.firstObject[SCStreamFrameInfoContentRect];
+        CVPixelBufferRef pixels = CMSampleBufferGetImageBuffer(sample);
         NSArray *dirty = attachments.firstObject[SCStreamFrameInfoDirtyRects];
-        if ([contentDict isKindOfClass:[NSDictionary class]] &&
-            CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)contentDict, &contentRect) &&
-            contentRect.size.width > 0 && contentRect.size.height > 0 &&
-            [dirty isKindOfClass:[NSArray class]]) {
+        const double pixelArea = pixels
+            ? (double)CVPixelBufferGetWidth(pixels) * (double)CVPixelBufferGetHeight(pixels)
+            : 0.0;
+        if (pixelArea > 0.0 && [dirty isKindOfClass:[NSArray class]]) {
             double dirtyArea = 0.0;
             BOOL valid = YES;
             for (id item in dirty) {
@@ -479,8 +480,7 @@ CMSampleBufferRef DPCopyCaptureSampleForEncoder(CMSampleBufferRef sample) {
                 }
             }
             if (valid) {
-                const double contentArea = contentRect.size.width * contentRect.size.height;
-                const BOOL smallDamage = (dirtyArea / contentArea) <= 0.025;
+                const BOOL smallDamage = (dirtyArea / pixelArea) <= 0.025;
                 CMSetAttachment(converted, (__bridge CFStringRef)DPAttachmentSmallDamageKey,
                                 smallDamage ? kCFBooleanTrue : kCFBooleanFalse,
                                 kCMAttachmentMode_ShouldNotPropagate);

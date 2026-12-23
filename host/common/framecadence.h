@@ -24,8 +24,11 @@ constexpr std::int64_t kSaverIdleMs = 5000;
 // Background micro-animations (clock ticks, blinking cursors, small IDE spinners)
 // while the user is not interacting step down from kSaverContentFps (8 fps) to
 // kSaverAmbientFps (2 fps) and skip duplicate sharpening passes. Any input or
-// non-small damage/frame exits ambient throttling immediately.
+// non-small encoded frame exits ambient throttling immediately. Hysteresis
+// (kSaverAmbientExitBytes) prevents flapping when a 500 ms ambient frame
+// combines a spinner step with a 1 Hz clock tick.
 constexpr int kSaverAmbientMaxBytes = 4096;
+constexpr int kSaverAmbientExitBytes = 6144;
 constexpr int kSaverAmbientSmallFrames = 3;
 // Like zero-hertz screen sharing, repeat after changes before entering idle.
 // Packet size is only a convergence heuristic, not a decoder quality report:
@@ -81,23 +84,28 @@ struct EncodedFrame { std::int64_t frame = -1; int bytes = -1; };
 inline thread_local EncodedFrame lastEncodedFrame;
 inline int encodedBytes(std::int64_t frame) { return lastEncodedFrame.frame == frame ? lastEncodedFrame.bytes : -1; }
 // Tracks consecutive small hands-off changes (clock ticks, blinking cursors,
-// small IDE spinners). Active user input or any non-small damage/frame resets
+// small IDE spinners). Active user input or any non-small encoded frame resets
 // the streak immediately so responsiveness and text sharpening stay intact.
+// GPU-composited apps (e.g. Electron/Chromium) often swap their entire window
+// surface for a tiny spinner, so OS dirty rects report large damage even when
+// the encoder emits a tiny frame; trust encoded byte size when known rather
+// than letting a large dirty-rect hint veto ambient throttling.
 class SaverAmbient {
 public:
-    void captured(bool interactive, bool hasDamageHint, bool smallDamage) {
-        if (interactive || (hasDamageHint && !smallDamage)) {
-            smallStreak = 0;
-            return;
-        }
+    void captured(bool interactive, bool hasDamageHint = false, bool smallDamage = false) {
+        (void)hasDamageHint;
+        (void)smallDamage;
+        if (interactive) smallStreak = 0;
     }
     void encoded(bool interactive, int bytes, bool hasDamageHint = false, bool smallDamage = false) {
-        if (interactive || (hasDamageHint && !smallDamage)) {
+        if (interactive) {
             smallStreak = 0;
             return;
         }
-        const bool small = (hasDamageHint && smallDamage) ||
-                           (bytes >= 0 && bytes <= kSaverAmbientMaxBytes);
+        const int limit = smallStreak >= kSaverAmbientSmallFrames
+            ? kSaverAmbientExitBytes
+            : kSaverAmbientMaxBytes;
+        const bool small = bytes >= 0 ? (bytes <= limit) : (hasDamageHint && smallDamage);
         if (small) {
             if (smallStreak < kSaverAmbientSmallFrames) ++smallStreak;
         } else {
@@ -109,7 +117,9 @@ public:
         return !interactive && smallStreak >= kSaverAmbientSmallFrames;
     }
     bool suppressRefinement(bool interactive, int bytes, bool hasDamageHint = false, bool smallDamage = false) const {
-        if (interactive || bytes < 0 || bytes > kSaverAmbientMaxBytes) return false;
+        if (interactive || bytes < 0) return false;
+        if (smallStreak >= kSaverAmbientSmallFrames) return bytes <= kSaverAmbientExitBytes;
+        if (bytes > kSaverAmbientMaxBytes) return false;
         if (hasDamageHint && smallDamage) return true;
         return smallStreak >= 2;
     }
