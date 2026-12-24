@@ -88,20 +88,23 @@ void CanvasBridge::input(const QJsonObject& event) {
             if (finger < 0 || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(dx) || !std::isfinite(dy) ||
                 !std::isfinite(pressure) || x < 0 || x > 1 || y < 0 || y > 1 ||
                 dx < -1 || dx > 1 || dy < -1 || dy > 1 || pressure < 0 || pressure > 1) return;
-            if (event.value("phase").toString() == "move" && !pendingInput.isEmpty() &&
-                pendingInput.back().value("type").toString() == "touch" &&
-                pendingInput.back().value("phase").toString() == "move" &&
-                pendingInput.back().value("id").toInt(-1) == finger) {
-                auto& tail = pendingInput.back();
-                tail["x"] = x;
-                tail["y"] = y;
-                tail["dx"] = qBound(-1.0, tail.value("dx").toDouble() + dx, 1.0);
-                tail["dy"] = qBound(-1.0, tail.value("dy").toDouble() + dy, 1.0);
-                tail["pressure"] = pressure;
-                if (event.contains("major")) tail["major"] = event.value("major");
-                if (event.contains("minor")) tail["minor"] = event.value("minor");
-                if (event.contains("rotation")) tail["rotation"] = event.value("rotation");
-                notify = true;
+            if (event.value("phase").toString() == "move") {
+                for (qsizetype idx = pendingInput.size() - 1; idx >= 0; --idx) {
+                    auto& candidate = pendingInput[idx];
+                    if (candidate.value("type").toString() != "touch" ||
+                        candidate.value("phase").toString() != "move") break;
+                    if (candidate.value("id").toInt(-1) != finger) continue;
+                    candidate["x"] = x;
+                    candidate["y"] = y;
+                    candidate["dx"] = qBound(-1.0, candidate.value("dx").toDouble() + dx, 1.0);
+                    candidate["dy"] = qBound(-1.0, candidate.value("dy").toDouble() + dy, 1.0);
+                    candidate["pressure"] = pressure;
+                    if (event.contains("major")) candidate["major"] = event.value("major");
+                    if (event.contains("minor")) candidate["minor"] = event.value("minor");
+                    if (event.contains("rotation")) candidate["rotation"] = event.value("rotation");
+                    notify = true;
+                    break;
+                }
             }
         } else if (eventType == "pen") {
             const auto phase = event.value("phase").toString();
@@ -231,10 +234,9 @@ void CanvasBridgeDetail::dispatchInputBatch(SDL_Window* window, const QQueue<QJs
             else if (phase == "move") event.type = SDL_FINGERMOTION;
             else if (phase == "up") event.type = SDL_FINGERUP;
             else continue;
-            if (size_t(finger) < MaxTouchSlots) {
+            if (phase != "up" && size_t(finger) < MaxTouchSlots) {
                 QMutexLocker lock(&stateMutex);
-                if (phase == "up") touchMeta[size_t(finger)] = {};
-                else touchMeta[size_t(finger)] = {boundedUnit(value, "major"), boundedUnit(value, "minor"), boundedRotation(value)};
+                touchMeta[size_t(finger)] = {boundedUnit(value, "major"), boundedUnit(value, "minor"), boundedRotation(value)};
             }
             event.tfinger.touchId = CanvasBridge::SyntheticTouchId; event.tfinger.fingerId = finger + 1;
             event.tfinger.timestamp = SDL_GetTicks();

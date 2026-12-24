@@ -1276,6 +1276,12 @@ bool Session::startConnectionAsync()
         return false;
     }
 
+    const uint32_t hostFlags = LiGetHostFeatureFlags();
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                "Host feature flags: 0x%x (native pen/touch=%d)",
+                hostFlags,
+                (hostFlags & LI_FF_PEN_TOUCH_EVENTS) ? 1 : 0);
+
     emit connectionStarted();
     return true;
 }

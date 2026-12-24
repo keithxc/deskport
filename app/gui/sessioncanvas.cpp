@@ -76,10 +76,16 @@ SessionCanvas::SessionCanvas(QQuickItem* parent) : QQuickItem(parent), m_Inhibit
         if (isVisible() && m_Presentation) m_Presentation->resized();
     });
     const auto attachWindow = [this](QQuickWindow* window) {
-        if (m_RootWindow) m_RootWindow->removeEventFilter(this);
+        if (m_RootWindow) {
+            m_RootWindow->removeEventFilter(this);
+            disconnect(m_RootWindow, &QWindow::activeChanged, this, &SessionCanvas::refresh);
+        }
         m_RootWindow = window;
         m_LocalWindowDrag = window && window->property("deskportLocalWindowDrag").toBool();
-        if (window) window->installEventFilter(this);
+        if (window) {
+            window->installEventFilter(this);
+            connect(window, &QWindow::activeChanged, this, &SessionCanvas::refresh, Qt::UniqueConnection);
+        }
         if (m_Presentation) m_Presentation->detach();
         m_Inhibitor.setWindow(nullptr);
         delete m_TransitionCover; m_TransitionCover = nullptr;
@@ -135,7 +141,10 @@ SessionCanvas::~SessionCanvas() {
     // already been destroyed. Disconnect callbacks before entering it.
     disconnect(this, nullptr, this, nullptr);
     m_Timer.stop(); m_ResizeTimer.stop();
-    if (m_RootWindow) m_RootWindow->removeEventFilter(this);
+    if (m_RootWindow) {
+        m_RootWindow->removeEventFilter(this);
+        disconnect(m_RootWindow, &QWindow::activeChanged, this, &SessionCanvas::refresh);
+    }
     m_Pointer.reset();
     if (m_Presentation) m_Presentation->detach();
     m_Inhibitor.setEnabled(false);
@@ -361,9 +370,21 @@ void SessionCanvas::keyReleaseEvent(QKeyEvent* event) {
         (!m_Presentation->ready() || property("transitionWaiting").toBool())) { event->accept(); return; }
     key(event, false);
 }
+void SessionCanvas::activateCanvas() {
+    forceActiveFocus();
+    // On Wayland m_Surface is a wl_subsurface, so activation belongs to the
+    // top-level shell window rather than the embedded child surface.
+    if (QGuiApplication::platformName().startsWith("wayland")) {
+        if (m_RootWindow) m_RootWindow->requestActivate();
+    } else if (m_Surface) {
+        m_Surface->requestActivate();
+    } else if (m_RootWindow) {
+        m_RootWindow->requestActivate();
+    }
+}
 void SessionCanvas::mouse(QMouseEvent* event, bool down, bool isButton) {
     if (m_LocalWindowDrag || event->source() != Qt::MouseEventNotSynthesized) { event->accept(); return; }
-    if (down) { forceActiveFocus(); if (m_Surface) m_Surface->requestActivate(); }
+    if (down) activateCanvas();
     if (isButton && button(event->button())) {
         const int mask = SDL_BUTTON(button(event->button()));
         if (down) m_Buttons |= mask; else m_Buttons &= ~mask;

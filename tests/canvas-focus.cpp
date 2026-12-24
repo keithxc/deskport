@@ -156,8 +156,12 @@ private slots:
             QPointingDevice::PointerType::Finger, QInputDevice::Capability::Position, 5, 0);
         // The public QEventPoint constructor sets scene/global coordinates but
         // leaves the receiver-local position at zero. Platform delivery fills it.
+        // Wayland touchscreens lack Area and Pressure capabilities while QtWayland
+        // fills a synthetic 8x8 pixel area; SessionCanvas must omit synthetic area
+        // and default active contact pressure to 1.0 instead of 0.0.
         auto point = QMutableEventPoint::withTimeStamp(1, 7, QEventPoint::State::Pressed,
                                                        QPointF(160, 240), QPointF(160, 240), QPointF(160, 240));
+        QMutableEventPoint::setEllipseDiameters(point, QSizeF(8, 8));
         QTouchEvent down(QEvent::TouchBegin, &touchscreen, Qt::NoModifier, {point});
         QCoreApplication::sendEvent(surface, &down);
         QVERIFY(down.isAccepted());
@@ -168,6 +172,9 @@ private slots:
         QCOMPARE(touch.value("id").toInt(), 0);
         QCOMPARE(touch.value("x").toDouble(), 0.25);
         QCOMPARE(touch.value("y").toDouble(), 0.5);
+        QCOMPARE(touch.value("pressure").toDouble(), 1.0);
+        QVERIFY(!touch.contains("major"));
+        QVERIFY(!touch.contains("minor"));
         // Ever-increasing platform IDs map to small stable slots.
         auto second = QMutableEventPoint::withTimeStamp(2, 700000, QEventPoint::State::Pressed,
                                                         QPointF(320, 240), QPointF(320, 240), QPointF(320, 240));
@@ -177,6 +184,32 @@ private slots:
         QCoreApplication::sendEvent(surface, &another);
         QCOMPARE(input.size(), 2);
         QCOMPARE(input.last().first().toJsonObject().value("id").toInt(), 1);
+        // TouchEnd releases any orphaned active contacts omitted from the final event.
+        auto secondUp = QMutableEventPoint::withTimeStamp(3, 700000, QEventPoint::State::Released,
+                                                          QPointF(320, 240), QPointF(320, 240), QPointF(320, 240));
+        QTouchEvent endOrphan(QEvent::TouchEnd, &touchscreen, Qt::NoModifier, {secondUp});
+        QCoreApplication::sendEvent(surface, &endOrphan);
+        QCOMPARE(input.size(), 4);
+        QCOMPARE(input[2].first().toJsonObject().value("phase").toString(), QStringLiteral("up"));
+        QCOMPARE(input[2].first().toJsonObject().value("id").toInt(), 1);
+        QCOMPARE(input[2].first().toJsonObject().value("pressure").toDouble(), 0.0);
+        QCOMPARE(input[3].first().toJsonObject().value("phase").toString(), QStringLiteral("up"));
+        QCOMPARE(input[3].first().toJsonObject().value("id").toInt(), 0);
+        QCOMPARE(input[3].first().toJsonObject().value("pressure").toDouble(), 0.0);
+        // A fresh TouchBegin with stale contacts cancels them before starting anew.
+        auto staleDown = QMutableEventPoint::withTimeStamp(4, 11, QEventPoint::State::Pressed,
+                                                           QPointF(160, 240), QPointF(160, 240), QPointF(160, 240));
+        QTouchEvent firstSeq(QEvent::TouchBegin, &touchscreen, Qt::NoModifier, {staleDown});
+        QCoreApplication::sendEvent(surface, &firstSeq);
+        const int beforeReset = input.size();
+        auto freshDown = QMutableEventPoint::withTimeStamp(5, 12, QEventPoint::State::Pressed,
+                                                           QPointF(240, 240), QPointF(240, 240), QPointF(240, 240));
+        QTouchEvent secondSeq(QEvent::TouchBegin, &touchscreen, Qt::NoModifier, {freshDown});
+        QCoreApplication::sendEvent(surface, &secondSeq);
+        QCOMPARE(input.size(), beforeReset + 2);
+        QCOMPARE(input[beforeReset].first().toJsonObject().value("type").toString(), QStringLiteral("touch-cancel"));
+        QCOMPARE(input[beforeReset + 1].first().toJsonObject().value("phase").toString(), QStringLiteral("down"));
+        QCOMPARE(input[beforeReset + 1].first().toJsonObject().value("id").toInt(), 0);
         QTouchEvent cancel(QEvent::TouchCancel, &touchscreen);
         QCoreApplication::sendEvent(surface, &cancel);
         QCOMPARE(input.last().first().toJsonObject().value("type").toString(), QStringLiteral("touch-cancel"));

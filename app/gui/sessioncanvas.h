@@ -58,6 +58,7 @@ protected:
     void touchEvent(QTouchEvent* event) override;
 private:
     void refresh();
+    void activateCanvas();
     void key(QKeyEvent* event, bool down);
     void mouse(QMouseEvent* event, bool down, bool button);
     void tablet(QTabletEvent* event);

@@ -89,7 +89,7 @@ void SessionCanvas::tablet(QTabletEvent* event) {
     QString phase;
     const bool tipDown = event->buttons().testFlag(Qt::LeftButton) || event->pressure() > 0.0;
     if (event->type() == QEvent::TabletPress) {
-        forceActiveFocus(); if (m_Surface) m_Surface->requestActivate();
+        activateCanvas();
         m_Hovered = true; refresh();
         m_PenDown = true; m_PenHovering = true;
         phase = QStringLiteral("down");
@@ -99,7 +99,7 @@ void SessionCanvas::tablet(QTabletEvent* event) {
     } else if (event->type() == QEvent::TabletMove) {
         if (m_PenDown || tipDown) {
             if (!m_PenDown) {
-                forceActiveFocus(); if (m_Surface) m_Surface->requestActivate();
+                activateCanvas();
                 m_Hovered = true; refresh();
                 m_PenDown = true; m_PenHovering = true;
                 phase = QStringLiteral("down");
@@ -148,10 +148,15 @@ void SessionCanvas::touchEvent(QTouchEvent* event) {
         m_Touches.clear(); m_PendingTouches.clear(); event->accept(); return;
     }
     if (event->type() == QEvent::TouchBegin) {
-        forceActiveFocus(); if (m_Surface) m_Surface->requestActivate();
+        if (!m_Touches.isEmpty()) emit input({{"type", "touch-cancel"}});
+        m_Touches.clear(); m_PendingTouches.clear();
+        activateCanvas();
         m_Hovered = true; refresh();
     }
-    const bool hasRotation = event->pointingDevice()->capabilities().testFlag(QInputDevice::Capability::Rotation);
+    const auto caps = event->pointingDevice()->capabilities();
+    const bool hasArea = caps.testFlag(QInputDevice::Capability::Area);
+    const bool hasPressure = caps.testFlag(QInputDevice::Capability::Pressure);
+    const bool hasRotation = caps.testFlag(QInputDevice::Capability::Rotation);
     for (const auto& point : event->points()) {
         const auto state = point.state();
         if (state == QEventPoint::State::Stationary) continue;
@@ -173,21 +178,33 @@ void SessionCanvas::touchEvent(QTouchEvent* event) {
             touch = m_Touches.insert(point.id(), {slot, current});
         } else if (touch == m_Touches.end()) continue;
         const auto previous = touch->position;
+        const double pressure = (phase == "up") ? 0.0
+            : (hasPressure && point.pressure() > 0.0 ? qBound(0.0, double(point.pressure()), 1.0) : 1.0);
         QJsonObject payload{{"type", "touch"}, {"phase", phase}, {"id", touch->slot},
                             {"x", current.x()}, {"y", current.y()}, {"dx", current.x() - previous.x()},
-                            {"dy", current.y() - previous.y()}, {"pressure", qBound(0.0, double(point.pressure()), 1.0)}};
-        const QSizeF ellipse = point.ellipseDiameters();
-        if (std::isfinite(ellipse.width()) && std::isfinite(ellipse.height()) && (ellipse.width() > 0.0 || ellipse.height() > 0.0)) {
-            const double normW = qBound(0.0, ellipse.width() / width(), 1.0);
-            const double normH = qBound(0.0, ellipse.height() / height(), 1.0);
-            payload["major"] = qMax(normW, normH);
-            payload["minor"] = qMin(normW, normH);
+                            {"dy", current.y() - previous.y()}, {"pressure", pressure}};
+        if (hasArea) {
+            const QSizeF ellipse = point.ellipseDiameters();
+            if (std::isfinite(ellipse.width()) && std::isfinite(ellipse.height()) && (ellipse.width() > 0.0 || ellipse.height() > 0.0)) {
+                const double normW = qBound(0.0, ellipse.width() / width(), 1.0);
+                const double normH = qBound(0.0, ellipse.height() / height(), 1.0);
+                payload["major"] = qMax(normW, normH);
+                payload["minor"] = qMin(normW, normH);
+            }
         }
         if (hasRotation && std::isfinite(point.rotation())) {
             payload["rotation"] = normalizeDegrees(point.rotation());
         }
         touchInput(payload);
         if (phase == "up") m_Touches.erase(touch); else touch->position = current;
+    }
+    if (event->type() == QEvent::TouchEnd && !m_Touches.isEmpty()) {
+        for (auto it = m_Touches.cbegin(); it != m_Touches.cend(); ++it) {
+            touchInput({{"type", "touch"}, {"phase", "up"}, {"id", it->slot},
+                        {"x", it->position.x()}, {"y", it->position.y()},
+                        {"dx", 0.0}, {"dy", 0.0}, {"pressure", 0.0}});
+        }
+        m_Touches.clear();
     }
     event->accept();
 }

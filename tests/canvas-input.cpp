@@ -145,6 +145,21 @@ int main(int argc, char** argv) {
         assert(std::fabs(geom.areaMajor - 0.06f) < 1e-5f && std::fabs(geom.areaMinor - 0.03f) < 1e-5f);
         assert(geom.rotation == 145);
     }
+    // Interleaved multi-finger moves coalesce per-finger without crossing up/down barriers,
+    // and a same-batch tap preserves touchGeometry until the down event is polled.
+    CanvasBridge::input({{"type","touch"},{"phase","move"},{"id",0},{"x",0.12},{"y",0.12},{"dx",0.02},{"dy",0.02},{"pressure",1.0}});
+    CanvasBridge::input({{"type","touch"},{"phase","move"},{"id",1},{"x",0.22},{"y",0.22},{"dx",0.02},{"dy",0.02},{"pressure",1.0}});
+    CanvasBridge::input({{"type","touch"},{"phase","move"},{"id",0},{"x",0.15},{"y",0.16},{"dx",0.03},{"dy",0.04},{"pressure",1.0}});
+    CanvasBridge::input({{"type","touch"},{"phase","move"},{"id",1},{"x",0.26},{"y",0.27},{"dx",0.04},{"dy",0.05},{"pressure",1.0}});
+    CanvasBridge::input({{"type","touch"},{"phase","up"},{"id",12},{"x",0.35},{"y",0.55},{"dx",0.0},{"dy",0.0},{"pressure",0.0}});
+    CanvasBridge::synchronize(window); received = events();
+    assert(received.size() == 3);
+    assert(received[0].type == SDL_FINGERMOTION && received[0].tfinger.fingerId == 1 &&
+           std::fabs(received[0].tfinger.x - 0.15f) < 1e-5f && std::fabs(received[0].tfinger.dx - 0.05f) < 1e-5f);
+    assert(received[1].type == SDL_FINGERMOTION && received[1].tfinger.fingerId == 2 &&
+           std::fabs(received[1].tfinger.x - 0.26f) < 1e-5f && std::fabs(received[1].tfinger.dy - 0.07f) < 1e-5f);
+    assert(received[2].type == SDL_FINGERUP && received[2].tfinger.fingerId == 13);
+    assert(std::fabs(CanvasBridge::touchGeometry(13).areaMajor - 0.06f) < 1e-5f);
     CanvasBridge::input({{"type","touch-cancel"}});
     CanvasBridge::synchronize(window); received = events();
     assert(received.size() == 1 && CanvasBridge::isTouchCancel(received[0]));
