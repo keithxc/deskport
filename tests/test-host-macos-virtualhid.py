@@ -65,6 +65,7 @@ def test_overlay(work: Path) -> None:
     assert 'kCGTabletEventRotation' in patched_hid
     assert '0x25C7' in patched_hid
     assert 'static_cast<CGMouseButton>(3)' in patched_hid
+    assert 'tracker_.clear();' in patched_hid
     assert 'capabilities_.supports_touchscreen = true;' in patched_hid
     assert 'capabilities_.supports_gamepad = true;' in patched_hid
     assert 'capabilities_.supports_pen_tablet = true;' in patched_hid
@@ -206,6 +207,82 @@ int main() {{
   const std::uint16_t ex = static_cast<std::uint16_t>((*edge_rep)[3]) | (static_cast<std::uint16_t>((*edge_rep)[4]) << 8);
   const std::uint16_t ey = static_cast<std::uint16_t>((*edge_rep)[5]) | (static_cast<std::uint16_t>((*edge_rep)[6]) << 8);
   assert(ex == 0 && ey == 32767);
+  static_cast<void>(tracker.release(42, false, 95));
+
+  // 2b. Sustained 120+ single-finger and multi-finger tap cycles must keep every
+  // HID Contact Identifier in [1, kMaxHidContactId] and strictly < 30 (BackBoard MAX_PATH_COUNT).
+  static_assert(kMaxHidContactId >= kMaxTouchContacts && kMaxHidContactId < 30);
+  tracker.clear();
+  assert(tracker.activeCount() == 0);
+  std::uint8_t prev_single_id = 0;
+  for (int tap = 0; tap < 120; ++tap) {{
+    TouchSlotUpdate down;
+    down.client_id = 1000 + tap;
+    down.x = 0.25F;
+    down.y = 0.50F;
+    down.touching = true;
+    auto down_rep = tracker.place(down, static_cast<std::uint16_t>(100 + tap * 2));
+    assert(down_rep.has_value());
+    assert((*down_rep)[101] == 1);
+    const std::uint8_t hid_id = (*down_rep)[2];
+    assert(hid_id >= 1 && hid_id <= kMaxHidContactId && hid_id < 30);
+    if (tap == 0) {{
+      assert(hid_id == 1);
+    }} else {{
+      assert(hid_id != prev_single_id);
+    }}
+    prev_single_id = hid_id;
+    auto up_rep = tracker.release(down.client_id, false, static_cast<std::uint16_t>(101 + tap * 2));
+    assert(up_rep.has_value());
+    assert((*up_rep)[101] == 1 && (*up_rep)[2] == hid_id);
+    assert(tracker.activeCount() == 0);
+  }}
+  for (int round = 0; round < 40; ++round) {{
+    std::array<std::uint8_t, 4> seen {{}};
+    for (int f = 0; f < 4; ++f) {{
+      TouchSlotUpdate u;
+      u.client_id = 5000 + round * 10 + f;
+      u.x = 0.1F * static_cast<float>(f + 1);
+      u.y = 0.4F;
+      u.touching = true;
+      auto rep = tracker.place(u, static_cast<std::uint16_t>(1000 + round * 10 + f));
+      assert(rep.has_value());
+      const std::uint8_t count = (*rep)[101];
+      assert(count == static_cast<std::uint8_t>(f + 1));
+      for (std::uint8_t s = 0; s < count; ++s) {{
+        const std::uint8_t id = (*rep)[1 + s * kTouchSlotBytes + 1];
+        assert(id >= 1 && id <= kMaxHidContactId && id < 30);
+        for (std::uint8_t prev = 0; prev < s; ++prev) {{
+          assert((*rep)[1 + prev * kTouchSlotBytes + 1] != id);
+        }}
+      }}
+      seen[f] = (*rep)[1 + f * kTouchSlotBytes + 1];
+    }}
+    for (int f = 0; f < 4; ++f) {{
+      auto up = tracker.release(5000 + round * 10 + f, false, static_cast<std::uint16_t>(1005 + round * 10 + f));
+      assert(up.has_value());
+      const std::uint8_t count = (*up)[101];
+      for (std::uint8_t s = 0; s < count; ++s) {{
+        const std::uint8_t id = (*up)[1 + s * kTouchSlotBytes + 1];
+        assert(id >= 1 && id <= kMaxHidContactId && id < 30);
+      }}
+      (void)seen[f];
+    }}
+    assert(tracker.activeCount() == 0);
+  }}
+  // clear() must reset active slots and next_hid_id_ back to 1.
+  tracker.clear();
+  {{
+    TouchSlotUpdate reset_tap;
+    reset_tap.client_id = 9999;
+    reset_tap.x = 0.5F;
+    reset_tap.y = 0.5F;
+    reset_tap.touching = true;
+    auto rep = tracker.place(reset_tap, 2000);
+    assert(rep.has_value() && (*rep)[2] == 1);
+    tracker.clear();
+    assert(tracker.activeCount() == 0);
+  }}
 
   // 3. DualShock 4 USB report packing (stick Y inversion + buttons) and output report parsing.
   auto ds4 = lvh::profiles::dualshock4_usb();
@@ -283,12 +360,20 @@ def test_touchscreen_descriptor() -> None:
     """Parse kTouchscreenDescriptor from virtualhid-helper.swift and verify no HID global-item leaks."""
     src = HELPER_SWIFT.read_text()
 
+    max_id_match = re.search(r'private let kMaxHidContactId:\s*UInt8\s*=\s*(\d+)', src)
+    assert max_id_match, 'missing kMaxHidContactId in virtualhid-helper.swift'
+    max_hid_id = int(max_id_match.group(1))
+    assert 10 <= max_hid_id < 30, f'kMaxHidContactId must be in [10, 29], got {max_hid_id}'
+    proto_match = re.search(r'constexpr std::uint8_t kMaxHidContactId\s*=\s*(\d+);', PROTOCOL_H.read_text())
+    assert proto_match and int(proto_match.group(1)) == max_hid_id, 'kMaxHidContactId header/Swift mismatch'
+
     def extract_bytes(pattern: str) -> list[int]:
         match = re.search(pattern, src, re.S)
         assert match, f'missing descriptor block: {pattern}'
         body = match.group(1)
         body = re.sub(r'//.*', '', body)
         body = body.replace('UInt8(kMaxTouchContacts)', '10')
+        body = body.replace('kMaxHidContactId', str(max_hid_id))
         tokens = re.findall(r'0x[0-9A-Fa-f]+|\b\d+\b', body)
         return [int(tok, 0) for tok in tokens]
 
@@ -413,11 +498,12 @@ def test_touchscreen_descriptor() -> None:
             assert (f['usage_page'], f['usage']) == (0x0D, expected_usage)
             assert (f['unit'], f['unit_exp'], f['phys_min'], f['phys_max']) == (0, 0, 0, 0), f
             assert (f['log_min'], f['log_max'], f['size']) == (0, 1, 1), f
-        # Contact Identifier must be dimensionless 0..127 with physical bounds reset.
+        # Contact Identifier must be dimensionless 0..kMaxHidContactId (< 30) with physical bounds reset.
         cid = chunk[3]
         assert (cid['usage_page'], cid['usage']) == (0x0D, 0x51)
         assert (cid['unit'], cid['unit_exp'], cid['phys_min'], cid['phys_max']) == (0, 0, 0, 0), cid
-        assert (cid['log_min'], cid['log_max'], cid['size']) == (0, 127, 8), cid
+        assert (cid['log_min'], cid['log_max'], cid['size']) == (0, max_hid_id, 8), cid
+        assert cid['log_max'] < 30, cid
         # X/Y in cm (10^-2), Width/Height in cm (10^-2).
         fx, fy, fw, fh = chunk[4], chunk[5], chunk[6], chunk[7]
         assert (fx['usage_page'], fx['usage'], fx['unit'], fx['unit_exp'], fx['phys_max']) == (0x01, 0x30, 0x11, -2, 3200)

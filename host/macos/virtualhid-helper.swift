@@ -22,6 +22,8 @@ enum MessageType: UInt8 {
 private let kHeaderBytes = 5
 private let kMaxPayloadBytes = 4096
 private let kMaxTouchContacts = 10
+// Must match kMaxHidContactId in host/macos/virtualhid-protocol.h (strictly < 30 for BackBoard MAX_PATH_COUNT).
+private let kMaxHidContactId: UInt8 = 24
 private let kTouchReportBytes = 104
 private let kMaxGamepads = 4
 private let kDualShock4InputReportBytes = 64
@@ -58,7 +60,7 @@ private func makeFingerCollection() -> [UInt8] {
         0x75, 0x08,        //   Report Size (8)
         0x95, 0x01,        //   Report Count (1)
         0x15, 0x00,        //   Logical Minimum (0)
-        0x25, 0x7F,        //   Logical Maximum (127)
+        0x25, kMaxHidContactId, //   Logical Maximum (24; strictly < BackBoard MAX_PATH_COUNT = 30)
         0x81, 0x02,        //   Input (Data, Var, Abs)
         0x05, 0x01,        //   Usage Page (Generic Desktop)
         0x55, 0x0E,        //   Unit Exponent (-2)

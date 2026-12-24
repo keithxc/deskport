@@ -19,6 +19,12 @@ namespace deskport::virtual_hid {
 constexpr std::size_t kHeaderBytes = 5;
 constexpr std::size_t kMaxPayloadBytes = 4096;
 constexpr std::size_t kMaxTouchContacts = 10;
+// macOS WindowServer/BackBoard indexes its touch path table directly by HID
+// Contact Identifier with MAX_PATH_COUNT = 30 (IDs >= 30 are dropped). Keep
+// allocated IDs strictly below 30 while leaving headroom over 10 simultaneous
+// contacts so rapid adjacent taps do not reuse the immediately preceding ID.
+constexpr std::uint8_t kMaxHidContactId = 24;
+static_assert(kMaxHidContactId >= kMaxTouchContacts && kMaxHidContactId < 30);
 constexpr std::size_t kTouchSlotBytes = 10;
 // Report ID (1) + 10 * finger slot (100) + contact count (1) + scan time (2).
 constexpr std::size_t kTouchReportBytes = 1 + kMaxTouchContacts * kTouchSlotBytes + 1 + 2;
@@ -216,6 +222,7 @@ public:
     for (auto &slot : slots_) {
       slot = {};
     }
+    next_hid_id_ = 1;
   }
 
 private:
@@ -320,8 +327,8 @@ private:
     for (auto &slot : slots_) {
       if (!slot.active) {
         std::uint8_t id = next_hid_id_;
-        for (int tries = 0; tries < 127; ++tries) {
-          if (id == 0 || id > 127) {
+        for (int tries = 0; tries < static_cast<int>(kMaxHidContactId); ++tries) {
+          if (id == 0 || id > kMaxHidContactId) {
             id = 1;
           }
           if (!hidIdInUse(id)) {
@@ -329,7 +336,7 @@ private:
           }
           ++id;
         }
-        next_hid_id_ = (id >= 127) ? 1 : static_cast<std::uint8_t>(id + 1);
+        next_hid_id_ = (id >= kMaxHidContactId) ? 1 : static_cast<std::uint8_t>(id + 1);
         slot.active = true;
         slot.client_id = client_id;
         slot.hid_id = id;
