@@ -9,6 +9,7 @@
 #include "cli/connectcommand.h"
 #include "cli/hostcontrol.h"
 #include "cli/hostsetup.h"
+#include "mcp/mcpcommand.h"
 #include "settings/streamingpreferences.h"
 #include <QAbstractNativeEventFilter>
 #include <QApplication>
@@ -111,7 +112,8 @@ std::optional<int> runEarlyCliIfRequested(int argc, char** argv, const QStringLi
     const bool hostHelp = commandArguments.value(1) == "host" &&
         (hostOptions.contains("--help") || hostOptions.contains("-h"));
     if (basicQuery || hostHelp || DeskPortCli::isControlCommand(commandArguments) ||
-        DeskPortCli::isSetupCommand(commandArguments) || DeskPortCli::isConnectCommand(commandArguments)) {
+        DeskPortCli::isSetupCommand(commandArguments) || DeskPortCli::isConnectCommand(commandArguments) ||
+        DeskPortMcp::isMcpCommand(commandArguments)) {
 #ifdef Q_OS_WIN
         const HANDLE cliIn = GetStdHandle(STD_INPUT_HANDLE), cliOut = GetStdHandle(STD_OUTPUT_HANDLE), cliErr = GetStdHandle(STD_ERROR_HANDLE);
         if (AttachConsole(ATTACH_PARENT_PROCESS)) {
@@ -136,6 +138,7 @@ std::optional<int> runEarlyCliIfRequested(int argc, char** argv, const QStringLi
         if (DeskPortCli::isControlCommand(commandArguments)) return DeskPortCli::runControlCommand(commandArguments);
         if (DeskPortCli::isSetupCommand(commandArguments)) return DeskPortCli::runSetupCommand(commandArguments);
         if (DeskPortCli::isConnectCommand(commandArguments)) return DeskPortCli::runConnectCommand(commandArguments);
+        if (DeskPortMcp::isMcpCommand(commandArguments)) return DeskPortMcp::runMcpCommand(commandArguments);
         GlobalCommandLineParser parser;
         parser.parse(cli.arguments());
         return 0;

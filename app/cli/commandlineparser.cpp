@@ -20,6 +20,7 @@ GlobalCommandLineParser::ParseResult GlobalCommandLineParser::parse(const QStrin
         "Available actions:\n"
         "  key             Generate a single-use terminal connect key (SSH safe)\n"
         "  connect         Open a remote desktop in your terminal or native window\n"
+        "  mcp             Run a stdio MCP server for headless AI remote desktop control\n"
         "  status          Show the local DeskPort host status (SSH safe)\n"
         "  sharing         Start or stop local desktop sharing\n"
         "  devices         List, approve, reject or remove bound devices\n"

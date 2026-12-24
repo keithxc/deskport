@@ -181,6 +181,19 @@ Custom link schemes may require an app chooser or in-app scanner; a successful
 CLI/decode test does not establish physical-camera or streaming acceptance.
 See the shared [invitation contract](../shared/deskport-core/protocol/PAIRING_INVITES.md).
 
+## Control a remote desktop from AI agents (MCP)
+
+```sh
+deskport mcp
+deskport mcp --host work-mac --data-saver
+```
+
+`deskport mcp` runs a stdio Model Context Protocol (MCP) server inside the same
+binary with no GUI window, exposing screenshot capture (with automatic Tab wake
+on sleeping black displays), pointer/keyboard input, and encrypted clipboard
+sync over previously paired DeskPort hosts or single-use `dpk1` keys. See
+[MCP Server](MCP.md) for client configuration and the full tool schema.
+
 ## Connect without installing a client
 
 `deskport web info` prints the browser HTTPS URL, its QR code, and the permanent
