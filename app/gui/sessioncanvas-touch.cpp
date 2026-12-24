@@ -58,6 +58,16 @@ void SessionCanvas::ensureTouchFeedbackDisabled() {
     m_TouchFeedbackDisabled = true;
 }
 
+void SessionCanvas::appTabletProximity(QTabletEvent* event) {
+    if (!event) return;
+    if (event->type() == QEvent::TabletEnterProximity) {
+        if (event->pointerType() == QPointingDevice::PointerType::Eraser) m_PenTool = QStringLiteral("eraser");
+        else if (event->pointerType() == QPointingDevice::PointerType::Pen || m_PenTool.isEmpty()) m_PenTool = QStringLiteral("pen");
+    } else if (event->type() == QEvent::TabletLeaveProximity) {
+        releasePen(false);
+    }
+}
+
 void SessionCanvas::releasePen(bool cancel) {
     if (!m_PenDown && !m_PenHovering) return;
     const bool wasDown = m_PenDown;

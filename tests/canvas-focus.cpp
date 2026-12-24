@@ -436,6 +436,68 @@ private slots:
             }
         }
     }
+    void appLevelTabletProximityLeaveReleasesHoverOnce() {
+        QQuickWindow window;
+        SessionPresentation presentation;
+        presentation.setProperty("readyForTest", true);
+        SessionCanvas canvas(window.contentItem());
+        canvas.setSize({640, 480});
+        canvas.setPresentation(&presentation);
+        QSignalSpy viewport(&canvas, &SessionCanvas::viewportChanged);
+        window.show(); window.requestActivate(); canvas.forceActiveFocus();
+        QTRY_VERIFY(window.isActive() && canvas.hasActiveFocus());
+        QTRY_VERIFY(!viewport.isEmpty() && viewport.last()[0].toJsonObject()["focused"].toBool());
+        auto surface = window.findChild<QWindow*>("canvasVideoSurface");
+        QVERIFY(surface);
+
+        QPointingDevice stylus(
+            QStringLiteral("Test Stylus"), 101,
+            QInputDevice::DeviceType::Stylus,
+            QPointingDevice::PointerType::Pen,
+            QInputDevice::Capability::Position | QInputDevice::Capability::Pressure |
+            QInputDevice::Capability::XTilt | QInputDevice::Capability::YTilt,
+            1, 3);
+        QPointingDevice eraser(
+            QStringLiteral("Test Eraser"), 102,
+            QInputDevice::DeviceType::Stylus,
+            QPointingDevice::PointerType::Eraser,
+            QInputDevice::Capability::Position | QInputDevice::Capability::Pressure,
+            1, 3);
+        QSignalSpy input(&canvas, &SessionCanvas::input);
+
+        // App-level leave when pen was never over canvas must emit nothing.
+        QTabletEvent idleLeave(QEvent::TabletLeaveProximity, &stylus, QPointF(100, 100), QPointF(100, 100),
+                               0.0, 0.0f, 0.0f, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+        QCoreApplication::sendEvent(qApp, &idleLeave);
+        QCOMPARE(input.size(), 0);
+
+        // App-level enter updates eraser tool without fabricating hover before surface sees motion.
+        QTabletEvent eraserEnter(QEvent::TabletEnterProximity, &eraser, QPointF(120, 120), QPointF(120, 120),
+                                 0.0, 0.0f, 0.0f, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+        QCoreApplication::sendEvent(qApp, &eraserEnter);
+        QCOMPARE(input.size(), 0);
+
+        // Hover on surface followed by app-level TabletLeaveProximity emits hover-leave once.
+        QTabletEvent hover(QEvent::TabletMove, &eraser, QPointF(160, 120), QPointF(160, 120),
+                           0.0, 0.0f, 0.0f, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+        QCoreApplication::sendEvent(surface, &hover);
+        QCOMPARE(input.size(), 1);
+        QCOMPARE(input[0][0].toJsonObject()["phase"].toString(), QStringLiteral("hover"));
+        QCOMPARE(input[0][0].toJsonObject()["tool"].toString(), QStringLiteral("eraser"));
+
+        QTabletEvent appLeave(QEvent::TabletLeaveProximity, &eraser, QPointF(160, 120), QPointF(160, 120),
+                              0.0, 0.0f, 0.0f, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+        QCoreApplication::sendEvent(qApp, &appLeave);
+        QCOMPARE(input.size(), 2);
+        QCOMPARE(input[1][0].toJsonObject()["phase"].toString(), QStringLiteral("hover-leave"));
+        QCOMPARE(input[1][0].toJsonObject()["tool"].toString(), QStringLiteral("eraser"));
+
+        // Duplicate leave on surface must be a no-op.
+        QTabletEvent surfaceLeave(QEvent::TabletLeaveProximity, &eraser, QPointF(160, 120), QPointF(160, 120),
+                                  0.0, 0.0f, 0.0f, 0.0, 0.0, 0.0, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+        QCoreApplication::sendEvent(surface, &surfaceLeave);
+        QCOMPARE(input.size(), 2);
+    }
 };
 QTEST_MAIN(CanvasFocusTest)
 #include "canvas-focus.moc"

@@ -207,6 +207,7 @@ private:
     std::function<void(std::function<void()>)> m_EndBrowser;
     QByteArray m_Buffer;
     QString m_LinuxOutputName;
+    QStringList m_LinuxGnomeOutputSpec;
     bool m_LinuxGnome = false;
     bool m_LinuxGnomePolicies = false;
     bool m_LinuxHyprland = false;

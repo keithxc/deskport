@@ -223,6 +223,35 @@ int main(int argc, char** argv) {
     assert(LinuxTouchMapping::validOutputName("DeskPort-1"));
     assert(!LinuxTouchMapping::validOutputName("DeskPort-pending"));
     assert(!LinuxTouchMapping::validOutputName("bad output;rm"));
+    // Verify GNOME Mutter relocatable GSettings serialization and injection safety.
+    assert(LinuxTouchMapping::validGnomeOutputSpec({"MetaVendor", "Virtual remote monitor", "0x00000001"}));
+    assert(LinuxTouchMapping::validGnomeOutputSpec({"MetaVendor", "Virtual remote monitor", ""}));
+    assert(!LinuxTouchMapping::validGnomeOutputSpec({"MetaVendor", "Virtual remote monitor"}));
+    assert(!LinuxTouchMapping::validGnomeOutputSpec({"", "Virtual remote monitor", "1"}));
+    assert(!LinuxTouchMapping::validGnomeOutputSpec({"MetaVendor", "Bad\nMonitor", "1"}));
+    assert(LinuxTouchMapping::gnomeOutputVariant({"MetaVendor", "Virtual remote monitor", "0x00000001"}) ==
+           "['MetaVendor', 'Virtual remote monitor', '0x00000001']");
+    assert(LinuxTouchMapping::gnomeOutputVariant({"O'Brien", "Mon\\1", "s'1"}) ==
+           "['O\\'Brien', 'Mon\\\\1', 's\\'1']");
+    assert(LinuxTouchMapping::gnomeSetOutputArgs(
+               LinuxTouchMapping::kGnomeTouchSchema,
+               LinuxTouchMapping::kGnomeTouchPath,
+               "['MetaVendor', 'Virtual remote monitor', '0x01']") ==
+           QStringList({"set",
+                        "org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/1209:0004/",
+                        "output",
+                        "['MetaVendor', 'Virtual remote monitor', '0x01']"}));
+    assert(LinuxTouchMapping::gnomeResetOutputArgs(
+               LinuxTouchMapping::kGnomeTabletSchema,
+               LinuxTouchMapping::kGnomeTabletPath) ==
+           QStringList({"reset",
+                        "org.gnome.desktop.peripherals.tablet:/org/gnome/desktop/peripherals/tablets/1209:0006/",
+                        "output"}));
+    assert(LinuxTouchMapping::gnomeTabletMappingArgs(true) ==
+           QStringList({"set",
+                        "org.gnome.desktop.peripherals.tablet:/org/gnome/desktop/peripherals/tablets/1209:0006/",
+                        "mapping",
+                        "absolute"}));
     CanvasBridge::question("Title", "Body", "Cancel", "Continue");
     auto id = quint64(CanvasBridge::description()["question"].toObject()["id"].toDouble());
     CanvasBridge::answer(id + 1, 1); assert(CanvasBridge::takeAnswer() == -1);

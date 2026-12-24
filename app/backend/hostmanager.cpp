@@ -539,6 +539,7 @@ void HostManager::beginStop(const QString &status) {
     m_WindowsCaptureOutput.clear();
 #endif
 #ifdef Q_OS_LINUX
+    m_LinuxGnomeOutputSpec.clear();
     if (m_LinuxTouchMapper) m_LinuxTouchMapper->clear();
 #endif
     m_DisplaySequence = 0; m_QueuedDisplayRequest = {}; ++m_DisplayGeneration;

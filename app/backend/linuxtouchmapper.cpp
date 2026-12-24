@@ -20,13 +20,17 @@ LinuxTouchMapper::~LinuxTouchMapper() {
     clear();
 }
 
-void LinuxTouchMapper::configure(Backend backend, const QString& outputName) {
+void LinuxTouchMapper::configure(Backend backend, const QString& outputName, const QStringList& monitorSpec) {
     if (m_Isolated) return;
     const QString nextOutput = LinuxTouchMapping::validOutputName(outputName) ? outputName : QString();
-    if (m_Backend == backend && m_OutputName == nextOutput) return;
+    const QStringList nextGnomeSpec = LinuxTouchMapping::validGnomeOutputSpec(monitorSpec) ? monitorSpec : QStringList();
+    if (m_Backend == backend && m_OutputName == nextOutput && m_GnomeOutputSpec == nextGnomeSpec) return;
 
     if (m_Backend == Backend::Hyprland && (backend != Backend::Hyprland || nextOutput.isEmpty()) && !m_OutputName.isEmpty()) {
         applyHyprland(QString());
+    }
+    if (m_Backend == Backend::Gnome && (backend != Backend::Gnome || nextGnomeSpec.isEmpty()) && !m_GnomeOutputSpec.isEmpty()) {
+        applyGnome(QStringList());
     }
     if (m_Backend == Backend::X11 && (backend != Backend::X11 || nextOutput.isEmpty())) {
         m_X11Debounce.stop();
@@ -35,6 +39,7 @@ void LinuxTouchMapper::configure(Backend backend, const QString& outputName) {
 
     m_Backend = backend;
     m_OutputName = nextOutput;
+    m_GnomeOutputSpec = nextGnomeSpec;
 
 #ifdef Q_OS_LINUX
     if (m_Backend == Backend::KWin) {
@@ -50,6 +55,8 @@ void LinuxTouchMapper::configure(Backend backend, const QString& outputName) {
         applyKWinAll();
     } else if (m_Backend == Backend::Hyprland) {
         if (!m_OutputName.isEmpty()) applyHyprland(m_OutputName);
+    } else if (m_Backend == Backend::Gnome) {
+        if (!m_GnomeOutputSpec.isEmpty()) applyGnome(m_GnomeOutputSpec);
     } else if (m_Backend == Backend::X11) {
         if (!m_OutputName.isEmpty()) {
             if (!m_InputWatcher.directories().contains(QStringLiteral("/dev/input"))) {
@@ -64,8 +71,9 @@ void LinuxTouchMapper::configure(Backend backend, const QString& outputName) {
 void LinuxTouchMapper::clear() {
     if (m_Isolated) return;
     const Backend previous = m_Backend;
-    const bool hadOutput = !m_OutputName.isEmpty();
+    const bool hadOutput = !m_OutputName.isEmpty() || !m_GnomeOutputSpec.isEmpty();
     m_OutputName.clear();
+    m_GnomeOutputSpec.clear();
     m_X11Debounce.stop();
     if (!m_InputWatcher.directories().isEmpty()) m_InputWatcher.removePaths(m_InputWatcher.directories());
     if (!hadOutput) {
@@ -75,6 +83,7 @@ void LinuxTouchMapper::clear() {
 #ifdef Q_OS_LINUX
     if (previous == Backend::KWin) applyKWinAll();
     else if (previous == Backend::Hyprland) applyHyprland(QString());
+    else if (previous == Backend::Gnome) applyGnome(QStringList());
 #else
     Q_UNUSED(previous);
 #endif
@@ -169,6 +178,29 @@ void LinuxTouchMapper::applyX11() {
     for (const auto& deviceName : LinuxTouchMapping::deviceNamesForSeat(seat)) {
         runDetached(executable, LinuxTouchMapping::xinputBindArgs(deviceName, m_OutputName));
     }
+#endif
+}
+
+void LinuxTouchMapper::applyGnome(const QStringList& monitorSpec) {
+#ifdef Q_OS_LINUX
+    const QString executable = QStandardPaths::findExecutable(QStringLiteral("gsettings"));
+    if (executable.isEmpty()) return;
+    if (monitorSpec.isEmpty()) {
+        runDetached(executable, LinuxTouchMapping::gnomeResetOutputArgs(
+            LinuxTouchMapping::kGnomeTouchSchema, LinuxTouchMapping::kGnomeTouchPath));
+        runDetached(executable, LinuxTouchMapping::gnomeResetOutputArgs(
+            LinuxTouchMapping::kGnomeTabletSchema, LinuxTouchMapping::kGnomeTabletPath));
+        return;
+    }
+    const QString variant = LinuxTouchMapping::gnomeOutputVariant(monitorSpec);
+    if (variant.isEmpty()) return;
+    runDetached(executable, LinuxTouchMapping::gnomeSetOutputArgs(
+        LinuxTouchMapping::kGnomeTouchSchema, LinuxTouchMapping::kGnomeTouchPath, variant));
+    runDetached(executable, LinuxTouchMapping::gnomeSetOutputArgs(
+        LinuxTouchMapping::kGnomeTabletSchema, LinuxTouchMapping::kGnomeTabletPath, variant));
+    runDetached(executable, LinuxTouchMapping::gnomeTabletMappingArgs(true));
+#else
+    Q_UNUSED(monitorSpec);
 #endif
 }
 

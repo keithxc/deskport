@@ -383,7 +383,8 @@ void HostManager::syncLinuxTouchOutput() {
     if (m_LinuxHyprland) backend = LinuxTouchMapper::Backend::Hyprland;
     else if (m_LinuxX11) backend = LinuxTouchMapper::Backend::X11;
     else if (m_LinuxGnome) backend = LinuxTouchMapper::Backend::Gnome;
-    m_LinuxTouchMapper->configure(backend, m_LinuxOutputName);
+    m_LinuxTouchMapper->configure(backend, m_LinuxOutputName,
+        backend == LinuxTouchMapper::Backend::Gnome ? m_LinuxGnomeOutputSpec : QStringList());
 #endif
 }
 
@@ -465,9 +466,17 @@ void HostManager::handleDisplayOutput() {
                         m_LinuxPipewireNode = quint32(object.value("pipewireNode").toDouble());
                         if (object.contains("pipewireNode")) m_LinuxGnome = true;
                         m_LinuxPipewireSerial = object["pipewireSerial"].toString();
+                        if (object.contains("monitorVendor") && object.contains("monitorProduct")) {
+                            m_LinuxGnomeOutputSpec = {
+                                object["monitorVendor"].toString(),
+                                object["monitorProduct"].toString(),
+                                object["monitorSerial"].toString(),
+                            };
+                        }
                     }
                     if (object.contains("active") && !object["active"].toBool()) {
                         m_DisplayWidth = m_DisplayHeight = 0;
+                        m_LinuxGnomeOutputSpec.clear();
                         QFile::remove(m_Directory + "/virtual-display.json");
                         syncLinuxTouchOutput();
                     } else {
@@ -561,6 +570,15 @@ void HostManager::handleDisplayOutput() {
             if (object.contains("pipewireNode")) m_LinuxGnome = true;
             m_LinuxGnomePolicies = m_LinuxGnome && object["displayPolicy"].toInt() == 1;
             m_LinuxPipewireSerial = object["pipewireSerial"].toString();
+            if (object.contains("monitorVendor") && object.contains("monitorProduct")) {
+                m_LinuxGnomeOutputSpec = {
+                    object["monitorVendor"].toString(),
+                    object["monitorProduct"].toString(),
+                    object["monitorSerial"].toString(),
+                };
+            } else {
+                m_LinuxGnomeOutputSpec.clear();
+            }
             if (m_LinuxOutputName.isEmpty() || m_LinuxOutputName.size() > 128 ||
                 m_LinuxOutputName.contains(QRegularExpression("[^A-Za-z0-9_-]"))) {
                 beginStop(tr("Invalid virtual display identity")); return;

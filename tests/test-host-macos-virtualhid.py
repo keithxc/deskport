@@ -62,6 +62,9 @@ def test_overlay(work: Path) -> None:
     assert 'class MacosGamepad final' in patched_hid
     assert 'class MacosPenTablet final' in patched_hid
     assert 'entered_via_hover_' in patched_hid
+    assert 'kCGTabletEventRotation' in patched_hid
+    assert '0x25C7' in patched_hid
+    assert 'static_cast<CGMouseButton>(3)' in patched_hid
     assert 'capabilities_.supports_touchscreen = true;' in patched_hid
     assert 'capabilities_.supports_gamepad = true;' in patched_hid
     assert 'capabilities_.supports_pen_tablet = true;' in patched_hid

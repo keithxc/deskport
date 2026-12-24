@@ -60,6 +60,9 @@ linux          script  patch-host-linux-keyboard.py  {src}
 linux          script  patch-host-linux-touch.py     {src}
 linux          script  patch-host-linux-startup.py   {src}
 
+# Cross-platform pen fidelity (rotation, proximity-out, eraser inversion, barrel buttons).
+macos,windows,linux-portable  script  patch-host-pen-fidelity.py  {src}
+
 # Encoder policy, input activity and frame cadence.
 all            copy    host/common/inputactivity.h  src/deskport/common/
 all            copy    host/common/framecadence.h   src/deskport/common/

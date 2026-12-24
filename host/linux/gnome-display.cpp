@@ -293,7 +293,17 @@ public:
         }
         return setScale(scale, width, height);
     }
-    QJsonObject identity() const { return {{"displayId", 1}, {"outputName", connector}, {"pipewireNode", double(node)}, {"pipewireSerial", QString::number(serial.load())}, {"backend", "mutter"}, {"displayPolicy", 1}}; }
+    QJsonObject identity() const {
+        QJsonObject result{{"displayId", 1}, {"outputName", connector}, {"pipewireNode", double(node)},
+                           {"pipewireSerial", QString::number(serial.load())}, {"backend", "mutter"}, {"displayPolicy", 1}};
+        const auto owned = baseline["ownedSpec"].toArray();
+        if (owned.size() == 4) {
+            result["monitorVendor"] = owned[1].toString();
+            result["monitorProduct"] = owned[2].toString();
+            result["monitorSerial"] = owned[3].toString();
+        }
+        return result;
+    }
     QString recoveryJournal() const { return journalPath; }
     QString localLayoutWarning() const { return layoutWarning; }
     QString lastError() const { return error.isEmpty() ? "Mutter virtual display initialization failed" : error; }

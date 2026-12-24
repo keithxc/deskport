@@ -23,10 +23,16 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PATCH = ROOT / 'host/overlays/patch-host-linux-touch.py'
+PEN_FIDELITY_PATCH = ROOT / 'host/overlays/patch-host-pen-fidelity.py'
 NIX_COMMON = 'src/platform/linux/input/inputtino_common.h'
 NIX_TOUCH = 'src/platform/linux/input/inputtino_touch.cpp'
 NIX_PEN = 'src/platform/linux/input/inputtino_pen.cpp'
+NIX_INPUT_HPP = 'third-party/inputtino/include/inputtino/input.hpp'
+NIX_PENTABLET_CPP = 'third-party/inputtino/src/uinput/pentablet.cpp'
 PORTABLE_INPUT = 'src/platform/virtualhid_input.cpp'
+PORTABLE_TYPES = 'third-party/libvirtualhid/src/include/libvirtualhid/types.hpp'
+PORTABLE_WIN = 'third-party/libvirtualhid/src/platform/windows/windows_backend.cpp'
+PORTABLE_UHID = 'third-party/libvirtualhid/src/platform/linux/uhid_backend.cpp'
 PROFILES = 'third-party/libvirtualhid/src/core/profiles.cpp'
 
 
@@ -66,32 +72,48 @@ def test_nix(work):
         NIX_COMMON, NIX_TOUCH, NIX_PEN,
         'src/platform/linux/input/inputtino_touch.h',
         'src/platform/linux/input/inputtino_pen.h',
-        'third-party/inputtino/include/inputtino/input.hpp',
+        NIX_INPUT_HPP,
+        NIX_PENTABLET_CPP,
         'third-party/inputtino/include/inputtino/result.hpp',
     ])
     orig_common = (work / NIX_COMMON).read_text()
     orig_touch = (work / NIX_TOUCH).read_text()
     orig_pen = (work / NIX_PEN).read_text()
+    orig_hpp = (work / NIX_INPUT_HPP).read_text()
+    orig_pt = (work / NIX_PENTABLET_CPP).read_text()
 
     subprocess.run([sys.executable, str(PATCH), str(work)], check=True)
     patched_common = (work / NIX_COMMON).read_text()
     patched_touch = (work / NIX_TOUCH).read_text()
     patched_pen = (work / NIX_PEN).read_text()
+    patched_hpp = (work / NIX_INPUT_HPP).read_text()
+    patched_pt = (work / NIX_PENTABLET_CPP).read_text()
     assert patched_common != orig_common
     assert patched_touch != orig_touch
     assert patched_pen != orig_pen
+    assert patched_hpp != orig_hpp
+    assert patched_pt != orig_pt
+    assert 'ABS_Z' in patched_pt and 'BTN_TOUCH' in patched_pt
+    assert 'int rotation = -1' in patched_hpp
+    assert '.vendor_id = 0x1209' in patched_common
+    assert '.product_id = 0x0004' in patched_common
+    assert '.product_id = 0x0006' in patched_common
 
     # Idempotency check.
     subprocess.run([sys.executable, str(PATCH), str(work)], check=True)
     assert (work / NIX_COMMON).read_text() == patched_common
     assert (work / NIX_TOUCH).read_text() == patched_touch
     assert (work / NIX_PEN).read_text() == patched_pen
+    assert (work / NIX_INPUT_HPP).read_text() == patched_hpp
+    assert (work / NIX_PENTABLET_CPP).read_text() == patched_pt
 
     # Drift check on touch anchor.
     drift = orig_touch.replace('// TODO: LI_TOUCH_EVENT_CANCEL_ALL', '// drifted')
     (work / NIX_COMMON).write_text(orig_common)
     (work / NIX_TOUCH).write_text(drift)
     (work / NIX_PEN).write_text(orig_pen)
+    (work / NIX_INPUT_HPP).write_text(orig_hpp)
+    (work / NIX_PENTABLET_CPP).write_text(orig_pt)
     res = subprocess.run([sys.executable, str(PATCH), str(work)], capture_output=True, text=True)
     assert res.returncode != 0 and 'anchor mismatch' in res.stderr
 
@@ -99,6 +121,8 @@ def test_nix(work):
     (work / NIX_COMMON).write_text(patched_common)
     (work / NIX_TOUCH).write_text(patched_touch)
     (work / NIX_PEN).write_text(patched_pen)
+    (work / NIX_INPUT_HPP).write_text(patched_hpp)
+    (work / NIX_PENTABLET_CPP).write_text(patched_pt)
 
     assert 'inputtino_name_for_seat("DeskPort Touch"sv)' in patched_common
     assert 'inputtino_name_for_seat("DeskPort Pen"sv)' in patched_common
@@ -167,8 +191,10 @@ struct Keyboard { static Result<Keyboard> create(DeviceDefinition) { return Keyb
 struct XboxOneJoypad {}; struct SwitchJoypad {}; struct PS5Joypad {};
 struct TouchScreen {
   std::string created_name;
+  uint16_t vendor_id = 0;
+  uint16_t product_id = 0;
   std::set<int> pressed;
-  static Result<TouchScreen> create(DeviceDefinition d) { TouchScreen t; t.created_name = d.name; return t; }
+  static Result<TouchScreen> create(DeviceDefinition d) { TouchScreen t; t.created_name = d.name; t.vendor_id = d.vendor_id; t.product_id = d.product_id; return t; }
   void place_finger(int id, float, float, float, int) { pressed.insert(id); }
   void release_finger(int id) { pressed.erase(id); }
 };
@@ -176,12 +202,15 @@ struct PenTablet {
   enum TOOL_TYPE { PEN, ERASER, SAME_AS_BEFORE };
   enum BTN_TYPE { PRIMARY, SECONDARY, TERTIARY };
   std::string created_name;
+  uint16_t vendor_id = 0;
+  uint16_t product_id = 0;
   bool btn[3] = {false, false, false};
   float last_pressure = 0.0f;
   float last_distance = 0.0f;
-  static Result<PenTablet> create(DeviceDefinition d) { PenTablet p; p.created_name = d.name; return p; }
+  int last_rotation = -1;
+  static Result<PenTablet> create(DeviceDefinition d) { PenTablet p; p.created_name = d.name; p.vendor_id = d.vendor_id; p.product_id = d.product_id; return p; }
   void set_btn(BTN_TYPE b, bool v) { btn[b] = v; }
-  void place_tool(TOOL_TYPE, float, float, float p, float d, float, float) { last_pressure = p; last_distance = d; }
+  void place_tool(TOOL_TYPE, float, float, float p, float d, float, float, int rot = -1) { last_pressure = p; last_distance = d; last_rotation = rot; }
 };
 }
 ''',
@@ -201,7 +230,9 @@ int main() {
   {
     platf::client_input_raw_t raw(dummy);
     assert((*raw.touch).created_name == "DeskPort Touch");
+    assert((*raw.touch).vendor_id == 0x1209 && (*raw.touch).product_id == 0x0004);
     assert((*raw.pen).created_name == "DeskPort Pen");
+    assert((*raw.pen).vendor_id == 0x1209 && (*raw.pen).product_id == 0x0006);
 
     // Multi-touch down (3 fingers) + CANCEL_ALL releases every active contact.
     for (uint32_t id : {1u, 2u, 3u}) {
@@ -212,13 +243,15 @@ int main() {
     assert((*raw.touch).pressed.empty());
     assert(raw.active_touches.empty());
 
-    // Pen down with primary barrel button pressed, then CANCEL clears button & pressure.
-    platf::pen::update(&raw, port, {LI_TOUCH_EVENT_DOWN, LI_TOOL_TYPE_PEN, LI_PEN_BUTTON_PRIMARY, 15, 90, 0.5f, 0.5f, 0.7f, 0, 0});
+    // Pen down with primary barrel button + rotation, then CANCEL clears button and signals proximity-out (-1, -1).
+    platf::pen::update(&raw, port, {LI_TOUCH_EVENT_DOWN, LI_TOOL_TYPE_PEN, LI_PEN_BUTTON_PRIMARY, 15, 270, 0.5f, 0.5f, 0.7f, 0, 0});
     assert((*raw.pen).btn[inputtino::PenTablet::PRIMARY]);
-    assert((*raw.pen).last_pressure > 0.5f);
+    assert((*raw.pen).last_pressure > 0.5f && (*raw.pen).last_rotation == 270);
+    platf::pen::update(&raw, port, {LI_TOUCH_EVENT_HOVER, LI_TOOL_TYPE_PEN, 0, 20, 90, 0.5f, 0.5f, 0.25f, 0, 0});
+    assert((*raw.pen).last_pressure < 0.0f && (*raw.pen).last_distance > 0.2f && (*raw.pen).last_rotation == 90);
     platf::pen::update(&raw, port, {LI_TOUCH_EVENT_CANCEL, LI_TOOL_TYPE_PEN, LI_PEN_BUTTON_PRIMARY, LI_TILT_UNKNOWN, LI_ROT_UNKNOWN, 0.5f, 0.5f, 0.7f, 0, 0});
     assert(!(*raw.pen).btn[inputtino::PenTablet::PRIMARY]);
-    assert((*raw.pen).last_pressure < 0.0f && (*raw.pen).last_distance == 0.0f);
+    assert((*raw.pen).last_pressure < 0.0f && (*raw.pen).last_distance < 0.0f && (*raw.pen).last_rotation == -1);
 
     // Seat suffix formatting stays aligned with DeskPort Keyboard.
     platf::inputtino_seat::seat = "seat1";
@@ -241,8 +274,8 @@ int main() {
 def test_portable(work):
     extract('sunshine.json', work, [
         PORTABLE_INPUT, PROFILES,
+        PORTABLE_TYPES, PORTABLE_WIN, PORTABLE_UHID,
         'third-party/libvirtualhid/src/include/libvirtualhid/profiles.hpp',
-        'third-party/libvirtualhid/src/include/libvirtualhid/types.hpp',
     ])
     orig = (work / PORTABLE_INPUT).read_text()
     subprocess.run([sys.executable, str(PATCH), str(work)], check=True)
@@ -250,6 +283,40 @@ def test_portable(work):
     assert patched != orig
     subprocess.run([sys.executable, str(PATCH), str(work)], check=True)
     assert (work / PORTABLE_INPUT).read_text() == patched
+
+    # Apply cross-platform pen fidelity overlay (types, virtualhid_input, windows_backend, uhid_backend).
+    orig_types = (work / PORTABLE_TYPES).read_text()
+    orig_win = (work / PORTABLE_WIN).read_text()
+    orig_uhid = (work / PORTABLE_UHID).read_text()
+    subprocess.run([sys.executable, str(PEN_FIDELITY_PATCH), str(work)], check=True)
+    patched_types = (work / PORTABLE_TYPES).read_text()
+    patched_win = (work / PORTABLE_WIN).read_text()
+    patched_uhid = (work / PORTABLE_UHID).read_text()
+    patched_input = (work / PORTABLE_INPUT).read_text()
+    assert 'std::int32_t rotation = -1;' in patched_types
+    assert 'state.rotation = rotation != LI_ROT_UNKNOWN' in patched_input
+    assert 'pen.eventType == LI_TOUCH_EVENT_CANCEL || pen.eventType == LI_TOUCH_EVENT_CANCEL_ALL' in patched_input
+    assert 'PEN_MASK_ROTATION' in patched_win and 'PEN_FLAG_INVERTED | PEN_FLAG_ERASER' in patched_win
+    assert 'barrel_buttons_' in patched_win and 'barrel_pressed_' not in patched_win
+    assert 'ABS_Z' in patched_uhid and 'PointerTransition::leave || state.transition == PointerTransition::cancel' in patched_uhid
+
+    # Idempotency check for pen fidelity overlay.
+    subprocess.run([sys.executable, str(PEN_FIDELITY_PATCH), str(work)], check=True)
+    assert (work / PORTABLE_TYPES).read_text() == patched_types
+    assert (work / PORTABLE_WIN).read_text() == patched_win
+    assert (work / PORTABLE_UHID).read_text() == patched_uhid
+    assert (work / PORTABLE_INPUT).read_text() == patched_input
+
+    # Drift check for pen fidelity overlay.
+    drift_work = work / 'drift-pen'
+    drift_work.mkdir()
+    for rel, text in [(PORTABLE_TYPES, orig_types.replace('float tilt_y = 0.0F;', 'float drifted_tilt = 0.0F;')),
+                      (PORTABLE_INPUT, orig), (PORTABLE_WIN, orig_win), (PORTABLE_UHID, orig_uhid)]:
+        p = drift_work / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    drift_res = subprocess.run([sys.executable, str(PEN_FIDELITY_PATCH), str(drift_work)], capture_output=True, text=True)
+    assert drift_res.returncode != 0 and 'anchor mismatch' in drift_res.stderr
 
     block = section(patched, '  client_context_t::client_context_t(input_context_t &input):',
                     '  std::unique_ptr<lvh::Runtime> create_runtime(')

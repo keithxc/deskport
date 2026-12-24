@@ -17,8 +17,25 @@
 #include <QTabletEvent>
 #include <SDL.h>
 #include <cmath>
+#include <functional>
+#include <utility>
 
 namespace {
+class AppTabletProximityFilter final : public QObject {
+public:
+    explicit AppTabletProximityFilter(std::function<void(QTabletEvent*)> callback, QObject* parent = nullptr)
+        : QObject(parent), m_Callback(std::move(callback)) {}
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (watched == qApp &&
+            (event->type() == QEvent::TabletEnterProximity || event->type() == QEvent::TabletLeaveProximity)) {
+            m_Callback(static_cast<QTabletEvent*>(event));
+        }
+        return false;
+    }
+private:
+    std::function<void(QTabletEvent*)> m_Callback;
+};
+
 SDL_Keycode symbol(int key) {
     if (key >= Qt::Key_A && key <= Qt::Key_Z) return SDLK_a + key - Qt::Key_A;
     if (key >= Qt::Key_Space && key <= Qt::Key_AsciiTilde) return key;
@@ -134,12 +151,17 @@ SessionCanvas::SessionCanvas(QQuickItem* parent) : QQuickItem(parent), m_Inhibit
     });
     connect(this, &SessionCanvas::captureRequestedChanged, this, &SessionCanvas::refresh);
     connect(&m_Timer, &QTimer::timeout, this, &SessionCanvas::refresh);
+    if (qApp) {
+        m_ProximityFilter = new AppTabletProximityFilter([this](QTabletEvent* e) { appTabletProximity(e); }, this);
+        qApp->installEventFilter(m_ProximityFilter);
+    }
     m_Timer.start(16);
 }
 SessionCanvas::~SessionCanvas() {
     // QQuickItem's destructor emits windowChanged after our members have
     // already been destroyed. Disconnect callbacks before entering it.
     disconnect(this, nullptr, this, nullptr);
+    if (m_ProximityFilter && qApp) qApp->removeEventFilter(m_ProximityFilter);
     m_Timer.stop(); m_ResizeTimer.stop();
     if (m_RootWindow) {
         m_RootWindow->removeEventFilter(this);

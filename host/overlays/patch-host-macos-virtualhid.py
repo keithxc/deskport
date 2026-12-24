@@ -293,6 +293,7 @@ backend_classes = '''
         };
         const double tilt_x = std::isfinite(tool.tilt_x) ? std::clamp(static_cast<double>(tool.tilt_x) / 90.0, -1.0, 1.0) : 0.0;
         const double tilt_y = std::isfinite(tool.tilt_y) ? std::clamp(static_cast<double>(tool.tilt_y) / 90.0, -1.0, 1.0) : 0.0;
+        const std::int32_t rotation = tool.rotation >= 0 ? (tool.rotation % 360) : -1;
 
         int next_pointer_type = pointer_type_;
         if (tool.tool == PenToolType::eraser) {
@@ -303,7 +304,7 @@ backend_classes = '''
 
         if (tool.transition == PointerTransition::leave || tool.transition == PointerTransition::cancel) {
           if (touching_) {
-            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, drag_click_count_);
+            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, rotation, drag_click_count_);
             touching_ = false;
           }
           if (in_proximity_) {
@@ -311,6 +312,9 @@ backend_classes = '''
             in_proximity_ = false;
           }
           last_location_ = location;
+          last_tilt_x_ = tilt_x;
+          last_tilt_y_ = tilt_y;
+          last_rotation_ = rotation;
           has_location_ = true;
           return OperationStatus::success();
         }
@@ -322,7 +326,7 @@ backend_classes = '''
           in_proximity_ = true;
         } else if (next_pointer_type != pointer_type_) {
           if (touching_) {
-            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, drag_click_count_);
+            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, rotation, drag_click_count_);
             touching_ = false;
           }
           post_proximity(false, pointer_type_);
@@ -333,7 +337,7 @@ backend_classes = '''
 
         if (tool.transition == PointerTransition::release) {
           if (touching_) {
-            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, drag_click_count_);
+            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, rotation, drag_click_count_);
             touching_ = false;
           }
           // Non-hover clients (e.g. touch-to-pen or iPads without Pencil Hover)
@@ -344,6 +348,9 @@ backend_classes = '''
             in_proximity_ = false;
           }
           last_location_ = location;
+          last_tilt_x_ = tilt_x;
+          last_tilt_y_ = tilt_y;
+          last_rotation_ = rotation;
           has_location_ = true;
           return OperationStatus::success();
         }
@@ -359,19 +366,22 @@ backend_classes = '''
             last_down_time_ = now;
             drag_click_count_ = click_count;
             touching_ = true;
-            post_pen_mouse(kCGEventLeftMouseDown, kCGMouseButtonLeft, location, pressure, tilt_x, tilt_y, click_count);
+            post_pen_mouse(kCGEventLeftMouseDown, kCGMouseButtonLeft, location, pressure, tilt_x, tilt_y, rotation, click_count);
           } else {
-            post_pen_mouse(kCGEventLeftMouseDragged, kCGMouseButtonLeft, location, pressure, tilt_x, tilt_y, drag_click_count_);
+            post_pen_mouse(kCGEventLeftMouseDragged, kCGMouseButtonLeft, location, pressure, tilt_x, tilt_y, rotation, drag_click_count_);
           }
         } else {
           if (touching_) {
-            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, drag_click_count_);
+            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, rotation, drag_click_count_);
             touching_ = false;
           }
-          post_pen_mouse(kCGEventMouseMoved, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, 0);
+          post_pen_mouse(kCGEventMouseMoved, kCGMouseButtonLeft, location, 0.0, tilt_x, tilt_y, rotation, 0);
         }
 
         last_location_ = location;
+        last_tilt_x_ = tilt_x;
+        last_tilt_y_ = tilt_y;
+        last_rotation_ = rotation;
         has_location_ = true;
         return OperationStatus::success();
       }
@@ -404,7 +414,10 @@ backend_classes = '''
             break;
           case PenButton::tertiary:
             mask_bit = 0x08U;
-            return OperationStatus::success();
+            cg_button = static_cast<CGMouseButton>(3);
+            down_type = kCGEventOtherMouseDown;
+            up_type = kCGEventOtherMouseUp;
+            break;
         }
 
         if (pressed) {
@@ -414,7 +427,7 @@ backend_classes = '''
         }
 
         if (has_location_) {
-          post_pen_mouse(pressed ? down_type : up_type, cg_button, last_location_, touching_ ? 0.5 : 0.0, 0.0, 0.0, 1);
+          post_pen_mouse(pressed ? down_type : up_type, cg_button, last_location_, touching_ ? 0.5 : 0.0, last_tilt_x_, last_tilt_y_, last_rotation_, 1);
         }
         return OperationStatus::success();
       }
@@ -427,14 +440,17 @@ backend_classes = '''
         open_ = false;
         if (state_->source && has_location_) {
           if (touching_) {
-            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, last_location_, 0.0, 0.0, 0.0, drag_click_count_);
+            post_pen_mouse(kCGEventLeftMouseUp, kCGMouseButtonLeft, last_location_, 0.0, 0.0, 0.0, -1, drag_click_count_);
             touching_ = false;
           }
           if (barrel_buttons_ & 0x02U) {
-            post_pen_mouse(kCGEventRightMouseUp, kCGMouseButtonRight, last_location_, 0.0, 0.0, 0.0, 1);
+            post_pen_mouse(kCGEventRightMouseUp, kCGMouseButtonRight, last_location_, 0.0, 0.0, 0.0, -1, 1);
           }
           if (barrel_buttons_ & 0x04U) {
-            post_pen_mouse(kCGEventOtherMouseUp, kCGMouseButtonCenter, last_location_, 0.0, 0.0, 0.0, 1);
+            post_pen_mouse(kCGEventOtherMouseUp, kCGMouseButtonCenter, last_location_, 0.0, 0.0, 0.0, -1, 1);
+          }
+          if (barrel_buttons_ & 0x08U) {
+            post_pen_mouse(kCGEventOtherMouseUp, static_cast<CGMouseButton>(3), last_location_, 0.0, 0.0, 0.0, -1, 1);
           }
           barrel_buttons_ = 0;
           if (in_proximity_) {
@@ -459,7 +475,8 @@ backend_classes = '''
         CGEventSetIntegerValueField(event, kCGTabletProximityEventVendorID, 0x4450);
         CGEventSetIntegerValueField(event, kCGTabletProximityEventTabletID, 1);
         CGEventSetIntegerValueField(event, kCGTabletProximityEventPointerID, pointer_type);
-        CGEventSetIntegerValueField(event, kCGTabletProximityEventCapabilityMask, 0x003D);
+        // DeviceID | AbsX | AbsY | Buttons | TiltX | TiltY | Pressure | Rotation (IOLLEvent.h).
+        CGEventSetIntegerValueField(event, kCGTabletProximityEventCapabilityMask, 0x25C7);
         CGEventPost(kCGHIDEventTap, event);
         CFRelease(event);
       }
@@ -471,6 +488,7 @@ backend_classes = '''
         double pressure,
         double tilt_x,
         double tilt_y,
+        std::int32_t rotation,
         int click_count
       ) const {
         const auto event = CGEventCreateMouseEvent(state_->source, type, location, button);
@@ -484,6 +502,9 @@ backend_classes = '''
         CGEventSetDoubleValueField(event, kCGTabletEventPointPressure, pressure);
         CGEventSetDoubleValueField(event, kCGTabletEventTiltX, tilt_x);
         CGEventSetDoubleValueField(event, kCGTabletEventTiltY, tilt_y);
+        if (rotation >= 0) {
+          CGEventSetDoubleValueField(event, kCGTabletEventRotation, static_cast<double>(rotation % 360));
+        }
         CGEventSetIntegerValueField(event, kCGTabletEventDeviceID, 1);
         CGEventSetIntegerValueField(event, kCGTabletEventPointButtons, static_cast<std::int64_t>(button_mask));
         {
@@ -503,6 +524,9 @@ backend_classes = '''
       int pointer_type_ = 1;
       std::uint32_t barrel_buttons_ = 0;
       CGPoint last_location_ {};
+      double last_tilt_x_ = 0.0;
+      double last_tilt_y_ = 0.0;
+      std::int32_t last_rotation_ = -1;
       bool has_location_ = false;
       int drag_click_count_ = 1;
       std::chrono::steady_clock::time_point last_down_time_ {};

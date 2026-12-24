@@ -62,12 +62,14 @@ private:
     void key(QKeyEvent* event, bool down);
     void mouse(QMouseEvent* event, bool down, bool button);
     void tablet(QTabletEvent* event);
+    void appTabletProximity(QTabletEvent* event);
     void releasePen(bool cancel);
     void ensureTouchFeedbackDisabled();
     QPoint position(const QPointF& value) const;
     QPointer<SessionPresentation> m_Presentation;
     QWindow* m_Surface = nullptr;
     CanvasTransitionCover* m_TransitionCover = nullptr;
+    QObject* m_ProximityFilter = nullptr;
     bool m_CoverRaised = false;
     QPointer<QQuickWindow> m_RootWindow;
     bool m_LocalWindowDrag = false;
