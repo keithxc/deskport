@@ -11,6 +11,8 @@ static std::vector<SDL_Event> events(bool dropWake = true) {
     std::vector<SDL_Event> result; SDL_Event event;
     while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT) > 0) {
         if (dropWake && CanvasBridge::isWakeEvent(event)) continue;
+        // sdl2-compat synthesizes SDL_MULTIGESTURE alongside multi-finger motion.
+        if (event.type == SDL_MULTIGESTURE) continue;
         CanvasBridge::decodeTextEvent(event);
         CanvasBridge::decodeWheelEvent(event);
         result.push_back(event);
