@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import stat
 import subprocess
@@ -275,6 +276,159 @@ int main() {{
     subprocess.run([str(binary)], check=True)
 
 
+def test_touchscreen_descriptor() -> None:
+    """Parse kTouchscreenDescriptor from virtualhid-helper.swift and verify no HID global-item leaks."""
+    src = HELPER_SWIFT.read_text()
+
+    def extract_bytes(pattern: str) -> list[int]:
+        match = re.search(pattern, src, re.S)
+        assert match, f'missing descriptor block: {pattern}'
+        body = match.group(1)
+        body = re.sub(r'//.*', '', body)
+        body = body.replace('UInt8(kMaxTouchContacts)', '10')
+        tokens = re.findall(r'0x[0-9A-Fa-f]+|\b\d+\b', body)
+        return [int(tok, 0) for tok in tokens]
+
+    finger = extract_bytes(r'private func makeFingerCollection\(\) -> \[UInt8\] \{\s*return \[(.*?)\]\s*\}')
+    head = extract_bytes(r'private let kTouchscreenDescriptor: Data = \{\s*var bytes: \[UInt8\] = \[(.*?)\]')
+    tail = extract_bytes(r'bytes\.append\(contentsOf: \[(.*?)\]\)\s*return Data\(bytes\)')
+
+    raw = head + finger * 10 + tail
+
+    # Parse USB HID 1.11 short items and track global + local state.
+    g = {
+        'usage_page': 0,
+        'log_min': 0,
+        'log_max': 0,
+        'phys_min': 0,
+        'phys_max': 0,
+        'unit_exp': 0,
+        'unit': 0,
+        'report_size': 0,
+        'report_id': 0,
+        'report_count': 0,
+    }
+    usages: list[int] = []
+    depth = 0
+    fields: list[dict] = []
+    input_bits: dict[int, int] = {}
+    feature_bits: dict[int, int] = {}
+
+    def signed(val: int, nbytes: int) -> int:
+        if nbytes == 0:
+            return 0
+        bits = nbytes * 8
+        if val & (1 << (bits - 1)):
+            return val - (1 << bits)
+        return val
+
+    i = 0
+    while i < len(raw):
+        prefix = raw[i]
+        assert prefix != 0xFE, 'unexpected long HID item'
+        size_code = prefix & 0x03
+        nbytes = 4 if size_code == 3 else size_code
+        item_type = (prefix >> 2) & 0x03
+        tag = (prefix >> 4) & 0x0F
+        val = int.from_bytes(raw[i + 1:i + 1 + nbytes], 'little')
+        i += 1 + nbytes
+
+        if item_type == 1:  # Global
+            if tag == 0x0:
+                g['usage_page'] = val
+            elif tag == 0x1:
+                g['log_min'] = signed(val, nbytes)
+            elif tag == 0x2:
+                g['log_max'] = signed(val, nbytes)
+            elif tag == 0x3:
+                g['phys_min'] = signed(val, nbytes)
+            elif tag == 0x4:
+                g['phys_max'] = signed(val, nbytes)
+            elif tag == 0x5:
+                exp = val & 0x0F
+                g['unit_exp'] = exp - 16 if exp >= 8 else exp
+            elif tag == 0x6:
+                g['unit'] = val
+            elif tag == 0x7:
+                g['report_size'] = val
+            elif tag == 0x8:
+                g['report_id'] = val
+            elif tag == 0x9:
+                g['report_count'] = val
+            else:
+                raise AssertionError(f'unexpected global tag 0x{tag:x}')
+        elif item_type == 2:  # Local
+            if tag == 0x0:
+                usages.append(val)
+        elif item_type == 0:  # Main
+            if tag == 0xA:
+                depth += 1
+            elif tag == 0xC:
+                depth -= 1
+                assert depth >= 0
+            elif tag in (0x8, 0xB):  # Input / Feature
+                kind = 'input' if tag == 0x8 else 'feature'
+                bits = g['report_size'] * g['report_count']
+                if kind == 'input':
+                    input_bits[g['report_id']] = input_bits.get(g['report_id'], 0) + bits
+                else:
+                    feature_bits[g['report_id']] = feature_bits.get(g['report_id'], 0) + bits
+                is_const = bool(val & 0x01)
+                if not is_const:
+                    for idx in range(g['report_count']):
+                        usage = usages[idx] if idx < len(usages) else usages[-1]
+                        fields.append({
+                            'kind': kind,
+                            'report_id': g['report_id'],
+                            'usage_page': g['usage_page'],
+                            'usage': usage,
+                            'log_min': g['log_min'],
+                            'log_max': g['log_max'],
+                            'phys_min': g['phys_min'],
+                            'phys_max': g['phys_max'],
+                            'unit_exp': g['unit_exp'],
+                            'unit': g['unit'],
+                            'size': g['report_size'],
+                        })
+            usages.clear()
+
+    assert depth == 0, f'unbalanced HID collections: depth={depth}'
+    # Input Report ID 1: 103 payload bytes + 1 Report ID byte = 104 bytes.
+    assert input_bits == {1: 103 * 8}, f'unexpected input bits: {input_bits}'
+    # Feature Report ID 2: 1 payload byte + 1 Report ID byte = 2 bytes.
+    assert feature_bits == {2: 8}, f'unexpected feature bits: {feature_bits}'
+
+    # 8 non-const fields per finger * 10 fingers + Contact Count + Scan Time + Contact Count Max.
+    assert len(fields) == 10 * 8 + 3, f'unexpected field count: {len(fields)}'
+    finger0 = fields[0:8]
+    for slot in range(10):
+        chunk = fields[slot * 8:(slot + 1) * 8]
+        assert chunk == finger0, f'HID global item leaked into finger slot {slot}: {chunk}'
+        # Tip Switch, In Range, Confidence must be dimensionless 0..1 with physical bounds reset.
+        for bit_idx, expected_usage in ((0, 0x42), (1, 0x32), (2, 0x47)):
+            f = chunk[bit_idx]
+            assert (f['usage_page'], f['usage']) == (0x0D, expected_usage)
+            assert (f['unit'], f['unit_exp'], f['phys_min'], f['phys_max']) == (0, 0, 0, 0), f
+            assert (f['log_min'], f['log_max'], f['size']) == (0, 1, 1), f
+        # Contact Identifier must be dimensionless 0..127 with physical bounds reset.
+        cid = chunk[3]
+        assert (cid['usage_page'], cid['usage']) == (0x0D, 0x51)
+        assert (cid['unit'], cid['unit_exp'], cid['phys_min'], cid['phys_max']) == (0, 0, 0, 0), cid
+        assert (cid['log_min'], cid['log_max'], cid['size']) == (0, 127, 8), cid
+        # X/Y in cm (10^-2), Width/Height in cm (10^-2).
+        fx, fy, fw, fh = chunk[4], chunk[5], chunk[6], chunk[7]
+        assert (fx['usage_page'], fx['usage'], fx['unit'], fx['unit_exp'], fx['phys_max']) == (0x01, 0x30, 0x11, -2, 3200)
+        assert (fy['usage_page'], fy['usage'], fy['unit'], fy['unit_exp'], fy['phys_max']) == (0x01, 0x31, 0x11, -2, 2000)
+        assert (fw['usage_page'], fw['usage'], fw['unit'], fw['unit_exp'], fw['phys_max']) == (0x0D, 0x48, 0x11, -2, 1023)
+        assert (fh['usage_page'], fh['usage'], fh['unit'], fh['unit_exp'], fh['phys_max']) == (0x0D, 0x49, 0x11, -2, 1023)
+
+    cc, st, ccm = fields[80], fields[81], fields[82]
+    assert (cc['usage_page'], cc['usage'], cc['unit'], cc['unit_exp'], cc['phys_min'], cc['phys_max']) == (0x0D, 0x54, 0, 0, 0, 10), cc
+    assert (st['usage_page'], st['usage'], st['unit'], st['unit_exp'], st['phys_min'], st['phys_max']) == (0x0D, 0x56, 0x1001, -4, 0, 65535), st
+    assert (ccm['kind'], ccm['report_id'], ccm['usage_page'], ccm['usage']) == ('feature', 2, 0x0D, 0x55), ccm
+    assert (ccm['unit'], ccm['unit_exp'], ccm['phys_min'], ccm['phys_max']) == (0, 0, 0, 10), ccm
+
+
 def test_swift_helper() -> None:
     if sys.platform != 'darwin':
         return
@@ -296,9 +450,11 @@ def main() -> None:
         work = Path(temporary)
         test_overlay(work / 'overlay')
         test_protocol_and_reports(work / 'protocol')
+    test_touchscreen_descriptor()
     test_swift_helper()
     print('PASS: macOS VirtualHID overlay, protocol framing, 10-contact tracker, '
-          'DS4 USB report/rumble packing, helper availability, and Swift CoreHID helper check')
+          'touchscreen HID descriptor, DS4 USB report/rumble packing, helper availability, '
+          'and Swift CoreHID helper check')
 
 
 if __name__ == '__main__':

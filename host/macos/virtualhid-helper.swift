@@ -37,6 +37,11 @@ private func logError(_ message: String) {
 
 private func makeFingerCollection() -> [UInt8] {
     return [
+        0x05, 0x0D,        // Usage Page (Digitizers)
+        0x55, 0x00,        // Unit Exponent (0)
+        0x65, 0x00,        // Unit (None)
+        0x35, 0x00,        // Physical Minimum (0)
+        0x45, 0x00,        // Physical Maximum (0)
         0x09, 0x22,        // Usage (Finger)
         0xA1, 0x02,        // Collection (Logical)
         0x09, 0x42,        //   Usage (Tip Switch)
@@ -111,6 +116,7 @@ private let kTouchscreenDescriptor: Data = {
         0x09, 0x55,        //   Usage (Contact Count Maximum)
         0x55, 0x00, 0x65, 0x00,
         0x15, 0x00, 0x25, UInt8(kMaxTouchContacts),
+        0x35, 0x00, 0x45, UInt8(kMaxTouchContacts),
         0x75, 0x08, 0x95, 0x01,
         0xB1, 0x02,        //   Feature (Data, Var, Abs)
         0xC0,
