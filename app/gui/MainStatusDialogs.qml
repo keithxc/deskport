@@ -6,7 +6,9 @@ import AutoUpdateChecker 1.0
 
 Item {
     id: statusDialogs
-    anchors.fill: parent
+    // Dialogs attach to Overlay.overlay; keep this holder zero-sized so it
+    // never sits above MainTopBar or SessionCanvas in visual hit-testing.
+    width: 0; height: 0
     property var trafficSummary
     property var memorySummary
     readonly property bool memoryDetailsVisible: memoryDetails.visible

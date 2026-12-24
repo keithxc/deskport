@@ -29,12 +29,12 @@ constexpr int Left = 1, Right = 2, Bottom = 4, Top = 8;
 QRectF rectangle(NSRect r) { return {r.origin.x, r.origin.y, r.size.width, r.size.height}; }
 NSPoint screenPoint(NSWindow* window, NSPoint local) { return [window convertPointToScreen:local]; }
 NSPoint shifted(NSPoint p, qreal dx, qreal dy) { return {p.x + dx, p.y + dy}; }
-NSInteger postMouse(NSWindow* window, NSEventType type, NSPoint screen, NSEventModifierFlags modifiers) {
+NSInteger postMouse(NSWindow* window, NSEventType type, NSPoint screen, NSEventModifierFlags modifiers, NSInteger clickCount = 1) {
     static NSInteger nextEvent = 0x4450;
     const NSInteger number = nextEvent++;
     NSEvent* event = [NSEvent mouseEventWithType:type location:[window convertPointFromScreen:screen]
         modifierFlags:modifiers timestamp:NSProcessInfo.processInfo.systemUptime
-        windowNumber:window.windowNumber context:nil eventNumber:number clickCount:1 pressure:1];
+        windowNumber:window.windowNumber context:nil eventNumber:number clickCount:clickCount pressure:type == NSEventTypeLeftMouseUp ? 0 : 1];
     [NSApp postEvent:event atStart:NO];
     QTest::qWait(10);
     return number;
@@ -67,8 +67,8 @@ struct Fixture {
             canvas.setSize(window.size());
             topBar.setSize({qreal(window.width()), 52});
         };
-        QObject::connect(&window, &QWindow::widthChanged, &window, layout);
-        QObject::connect(&window, &QWindow::heightChanged, &window, layout);
+        QObject::connect(&window, &QWindow::widthChanged, &topBar, layout);
+        QObject::connect(&window, &QWindow::heightChanged, &topBar, layout);
         layout();
         titleBar.attach(&window);
         bare();
@@ -430,6 +430,30 @@ private slots:
         QCOMPARE(rectangle(f.native.frame), rectangle(original));
         QVERIFY(!(f.native.styleMask & NSWindowStyleMaskResizable));
         QVERIFY(!f.native.movable); QVERIFY(!f.suspended());
+    }
+    void topBarDoubleClickZoomsEvenBeneathTransparentWrapper() {
+        Fixture f; f.devices(); QVERIFY(f.show());
+        [f.native setFrame:NSMakeRect(200, 200, 900, 600) display:YES];
+        // Mirror a full-window non-interactive wrapper (such as a dialog holder)
+        // declared after topBar in QML stacking order.
+        QQuickItem transparentWrapper(f.window.contentItem());
+        transparentWrapper.setSize(f.window.size());
+        const auto original = rectangle(f.native.frame);
+        QVERIFY(!f.native.isZoomed);
+        const NSPoint barBlank = screenPoint(f.native, NSMakePoint(450, f.native.frame.size.height - 26));
+        postMouse(f.native, NSEventTypeLeftMouseDown, barBlank, 0, 1);
+        postMouse(f.native, NSEventTypeLeftMouseUp, barBlank, 0, 1);
+        postMouse(f.native, NSEventTypeLeftMouseDown, barBlank, 0, 2);
+        postMouse(f.native, NSEventTypeLeftMouseUp, barBlank, 0, 2);
+        QTRY_VERIFY_WITH_TIMEOUT(f.native.isZoomed, 2000);
+        QVERIFY(f.native.frame.size.width > original.width());
+        const NSPoint zoomedBlank = screenPoint(f.native, NSMakePoint(450, f.native.frame.size.height - 26));
+        postMouse(f.native, NSEventTypeLeftMouseDown, zoomedBlank, 0, 1);
+        postMouse(f.native, NSEventTypeLeftMouseUp, zoomedBlank, 0, 1);
+        postMouse(f.native, NSEventTypeLeftMouseDown, zoomedBlank, 0, 2);
+        postMouse(f.native, NSEventTypeLeftMouseUp, zoomedBlank, 0, 2);
+        QTRY_VERIFY_WITH_TIMEOUT(!f.native.isZoomed, 2000);
+        QCOMPARE(rectangle(f.native.frame), original);
     }
 };
 QTEST_MAIN(MacWindowDragTest)

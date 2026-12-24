@@ -5,7 +5,76 @@
 #include <QQuickWindow>
 #include <QCursor>
 #include <QTimer>
+#include <algorithm>
 #import <AppKit/AppKit.h>
+
+namespace {
+QList<QQuickItem*> reverseStackedChildren(QQuickItem* item)
+{
+    QList<QQuickItem*> children = item->childItems();
+    std::stable_sort(children.begin(), children.end(), [](QQuickItem* a, QQuickItem* b) {
+        return a->z() < b->z();
+    });
+    std::reverse(children.begin(), children.end());
+    return children;
+}
+
+bool isInteractiveControl(QQuickItem* item)
+{
+    return item->inherits("QQuickAbstractButton") || item->inherits("QQuickMouseArea") ||
+           item->inherits("QQuickTextInput") || item->inherits("QQuickTextEdit");
+}
+
+enum class DragHit { None, Drag, Blocked };
+
+bool overlayCoversPoint(QQuickItem* overlay, const QPointF& scenePoint)
+{
+    for (QQuickItem* child : overlay->childItems()) {
+        if (!child || !child->isVisible() || child->opacity() <= 0.0) continue;
+        if (child->contains(child->mapFromScene(scenePoint))) return true;
+    }
+    return false;
+}
+
+DragHit hitTestDragArea(QQuickItem* item, const QPointF& scenePoint, bool insideBar)
+{
+    if (!item || !item->isVisible() || item->opacity() <= 0.0) return DragHit::None;
+    // Active modal backdrops and popups live in QQuickOverlay; ignore empty
+    // space around non-modal tooltips so hovering a bar button never blocks zoom.
+    if (item->inherits("QQuickOverlay"))
+        return overlayCoversPoint(item, scenePoint) ? DragHit::Blocked : DragHit::None;
+    const QPointF local = item->mapFromScene(scenePoint);
+    const bool contains = item->contains(local);
+    if (!contains && item->clip()) return DragHit::None;
+    if (contains && isInteractiveControl(item)) return DragHit::Blocked;
+    const bool isBar = item->objectName() == QLatin1String("topBar");
+    const bool nextInsideBar = insideBar || isBar;
+    for (QQuickItem* child : reverseStackedChildren(item)) {
+        const DragHit childHit = hitTestDragArea(child, scenePoint, nextInsideBar);
+        if (childHit != DragHit::None) return childHit;
+    }
+    if (!contains) return DragHit::None;
+    // Plain items inside topBar drag and double-click zoom; transparent wrapper
+    // items stacked above topBar are skipped so they cannot mask the bar.
+    return nextInsideBar ? DragHit::Drag : DragHit::None;
+}
+
+DragHit hitTestCanvasArea(QQuickItem* item, const QPointF& scenePoint)
+{
+    if (!item || !item->isVisible() || item->opacity() <= 0.0) return DragHit::None;
+    if (item->inherits("QQuickOverlay"))
+        return overlayCoversPoint(item, scenePoint) ? DragHit::Blocked : DragHit::None;
+    const QPointF local = item->mapFromScene(scenePoint);
+    const bool contains = item->contains(local);
+    if (!contains && item->clip()) return DragHit::None;
+    if (contains && item->inherits("SessionCanvas")) return DragHit::Drag;
+    for (QQuickItem* child : reverseStackedChildren(item)) {
+        const DragHit childHit = hitTestCanvasArea(child, scenePoint);
+        if (childHit != DragHit::None) return childHit;
+    }
+    return DragHit::None;
+}
+}
 
 MacTitleBar::MacTitleBar(QObject* parent) : QObject(parent) {}
 
@@ -25,31 +94,14 @@ MacTitleBar::~MacTitleBar()
 
 bool MacTitleBar::isDragArea(const QPointF& point) const
 {
-    // Walk down to the deepest item under the point; a control on the way
-    // (button, click area or text field) keeps the press. Plain text drags.
-    QQuickItem* item = m_Window->contentItem();
-    bool onBar = false;
-    while (item) {
-        if (item->objectName() == QLatin1String("topBar")) onBar = true;
-        else if (onBar && (item->inherits("QQuickAbstractButton") || item->inherits("QQuickMouseArea") ||
-                           item->inherits("QQuickTextInput") || item->inherits("QQuickTextEdit"))) return false;
-        const QPointF local = item->mapFromScene(point);
-        QQuickItem* child = item->childAt(local.x(), local.y());
-        if (!child) break;
-        item = child;
-    }
-    return onBar;
+    // Walk top-to-bottom in stacking order, penetrating transparent wrapper
+    // items while letting interactive controls and open popups keep the press.
+    return m_Window && hitTestDragArea(m_Window->contentItem(), point, false) == DragHit::Drag;
 }
 
 bool MacTitleBar::isCanvasArea(const QPointF& point) const
 {
-    QQuickItem* item = m_Window ? m_Window->contentItem() : nullptr;
-    while (item) {
-        if (item->inherits("SessionCanvas")) return true;
-        const auto local = item->mapFromScene(point);
-        item = item->childAt(local.x(), local.y());
-    }
-    return false;
+    return m_Window && hitTestCanvasArea(m_Window->contentItem(), point) == DragHit::Drag;
 }
 
 void MacTitleBar::setDragInputSuspended(bool suspended)
