@@ -18,8 +18,9 @@
 AdaptiveDisplay::AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
                                  QByteArray certificate, QByteArray key, int policy, QString resumeToken,
                                  bool policyExplicit, bool autoMaximize,
-                                 QSize initialSize, int initialScale, bool initialFullScreen)
-    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_PolicyExplicit(policyExplicit), m_AutoMaximize(autoMaximize), m_FullScreen(initialFullScreen), m_ResumeToken(resumeToken) {
+                                 QSize initialSize, int initialScale, bool initialFullScreen,
+                                 bool allowTakeover)
+    : m_Address(address), m_Port(port), m_Peer(peer), m_Certificate(certificate), m_Key(key), m_Policy(policy), m_PolicyExplicit(policyExplicit), m_AutoMaximize(autoMaximize), m_FullScreen(initialFullScreen), m_ResumeToken(resumeToken), m_AllowTakeover(allowTakeover) {
     if (initialSize.isValid() && initialSize == boundedSize(initialSize) && (initialScale == 1 || initialScale == 2)) {
         m_Size = initialSize;
         m_Scale = initialScale;
@@ -43,7 +44,7 @@ QString AdaptiveDisplay::topologyError() { QMutexLocker lock(&m_Mutex); return m
 bool AdaptiveDisplay::retryable() { QMutexLocker lock(&m_Mutex); return m_Retryable && !m_TakenOver; }
 QString AdaptiveDisplay::warning() { QMutexLocker lock(&m_Mutex); return m_Warning; }
 QString AdaptiveDisplay::resumeToken() { QMutexLocker lock(&m_Mutex); return m_ResumeToken; }
-void AdaptiveDisplay::cancel(bool keepRecovery) { QMutexLocker lock(&m_Mutex); m_TopologyError = "cancelled"; m_Failed = true; m_Retryable = m_Retryable && keepRecovery && !m_ResumeToken.isEmpty(); requestInterruption(); m_Wake.wakeAll(); }
+void AdaptiveDisplay::cancel(bool keepRecovery, QString reason) { QMutexLocker lock(&m_Mutex); m_TopologyError = reason.isEmpty() ? QStringLiteral("cancelled") : reason; m_Failed = true; m_Retryable = m_Retryable && keepRecovery && !m_ResumeToken.isEmpty(); requestInterruption(); m_Wake.wakeAll(); }
 void AdaptiveDisplay::release() { QMutexLocker lock(&m_Mutex); m_Release = true; requestInterruption(); m_Wake.wakeAll(); }
 QSize AdaptiveDisplay::selectedSize(QSize requested) {
     QMutexLocker lock(&m_Mutex);
@@ -187,6 +188,7 @@ void AdaptiveDisplay::run() {
     if (connected) SmallTcp::accepted(socket, m_Address, m_Port);
     bool policySupported = false, autoMaximizeSupported = false, videoPauseSupported = false;
     bool videoStateUnknown = !m_ResumeToken.isEmpty();
+    bool sessionAdmitted = false;
     bool initialDisplayInFlight = false;
     QSize initialDisplaySize;
     int initialDisplayScale = 1;
@@ -258,23 +260,28 @@ void AdaptiveDisplay::run() {
             }
             auto state = receive();
             bool admitted = state["type"].toString() == DP_MESSAGE_SESSION_STATE && state["admitted"].toBool();
-            if (!admitted && state["type"].toString() == DP_MESSAGE_SESSION_STATE && state["busy"].toBool() &&
-                !state["challenge"].toString().isEmpty()) {
-                QElapsedTimer confirmation; confirmation.start();
-                QMutexLocker lock(&m_Mutex); m_ConfirmationNeeded = true; m_Wake.wakeAll();
-                while (!m_ConfirmationReady && !isInterruptionRequested() && confirmation.elapsed() < DP_SESSION_CONFIRMATION_TTL_MS)
-                    m_Wake.wait(&m_Mutex, 100);
-                const bool confirmed = m_ConfirmationReady && m_Confirmed && confirmation.elapsed() < DP_SESSION_CONFIRMATION_TTL_MS;
-                const bool declined = m_ConfirmationReady;
-                lock.unlock();
-                if (confirmed) {
-                    send({{"type", DP_MESSAGE_SESSION_TAKEOVER}, {"challenge", state["challenge"]}});
-                    const auto result = receive(25000);
-                    state = result;
-                    admitted = result["type"].toString() == DP_MESSAGE_SESSION_RESULT && result["admitted"].toBool();
+            if (!admitted && state["type"].toString() == DP_MESSAGE_SESSION_STATE && state["busy"].toBool()) {
+                if (!m_AllowTakeover || state["challenge"].toString().isEmpty()) {
+                    // Automatic recovery must never prompt, take over, or retry
+                    // against another client's active session on the host.
+                    state["code"] = "busy";
                 } else {
-                    // A declined takeover is cancellation, not authorization failure.
-                    state["code"] = declined ? "cancelled" : "timeout";
+                    QElapsedTimer confirmation; confirmation.start();
+                    QMutexLocker lock(&m_Mutex); m_ConfirmationNeeded = true; m_Wake.wakeAll();
+                    while (!m_ConfirmationReady && !isInterruptionRequested() && confirmation.elapsed() < DP_SESSION_CONFIRMATION_TTL_MS)
+                        m_Wake.wait(&m_Mutex, 100);
+                    const bool confirmed = m_ConfirmationReady && m_Confirmed && confirmation.elapsed() < DP_SESSION_CONFIRMATION_TTL_MS;
+                    const bool declined = m_ConfirmationReady;
+                    lock.unlock();
+                    if (confirmed) {
+                        send({{"type", DP_MESSAGE_SESSION_TAKEOVER}, {"challenge", state["challenge"]}});
+                        const auto result = receive(25000);
+                        state = result;
+                        admitted = result["type"].toString() == DP_MESSAGE_SESSION_RESULT && result["admitted"].toBool();
+                    } else {
+                        // A declined takeover is cancellation, not authorization failure.
+                        state["code"] = declined ? "cancelled" : "timeout";
+                    }
                 }
             }
             { QMutexLocker lock(&m_Mutex);
@@ -288,6 +295,7 @@ void AdaptiveDisplay::run() {
                   m_Retryable = false;
               if (!admitted && m_TopologyError != "cancelled") m_TopologyError = state.value("code").toString(state.value("busy").toBool() ? "busy" : "unavailable");
             }
+            if (admitted) sessionAdmitted = true;
             if (admitted && initialPending && state["initialDisplayStarted"].toBool()) {
                 initialDisplayInFlight = true;
             }
@@ -428,7 +436,7 @@ void AdaptiveDisplay::run() {
     }
     bool sendRelease = false;
     { QMutexLocker lock(&m_Mutex);
-      sendRelease = m_Release && m_Lifecycle;
+      sendRelease = m_Release && m_Lifecycle && sessionAdmitted && !m_TakenOver;
     }
     if (sendRelease && socket.state() == QAbstractSocket::ConnectedState) {
         send({{"type", DP_MESSAGE_SESSION_RELEASE}});

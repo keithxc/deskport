@@ -55,22 +55,24 @@
 #include <QScreen>
 
 bool Session::adaptiveRestartPending() const {
+    if (m_AdaptiveDisplay && m_AdaptiveDisplay->wasTakenOver()) return false;
     // Sleep is only resumable for an already authenticated lifecycle session.
     // Never launch a legacy host, request sharing, or offer takeover on wake.
     if (m_SystemSleep) return (!m_TransitionWindow || !m_TransitionWindow->cancelled()) &&
         m_AdaptiveDisplay && m_AdaptiveDisplay->retryable() &&
         m_AdaptiveDisplay->admissionRequired() && !m_AdaptiveDisplay->resumeToken().isEmpty();
+    if (m_NetworkRetry && m_AdaptiveDisplay && !m_AdaptiveDisplay->retryable()) return false;
     return !m_RecoveryCancelled && (m_NetworkRetry || m_ManualReconnect || m_AdaptiveNextSize.isValid());
 }
 bool Session::scheduleNetworkRecovery() {
     if (m_RecoveryCancelled || !m_AdaptiveDisplay || !m_AdaptiveDisplay->retryable() ||
         (!m_RecoveryDeadline && !m_AdaptiveDisplay->admissionRequired())) return false;
     const auto now = QDateTime::currentMSecsSinceEpoch();
-    if (m_StreamStartedAt && now - m_StreamStartedAt > 10000) {
-        m_RecoveryDeadline = 0; m_RecoveryAttempt = 0;
-    }
-    if (!m_RecoveryDeadline) m_RecoveryDeadline = now + 30000;
-    if (now >= m_RecoveryDeadline || m_RecoveryAttempt >= 5) return false;
+    qint64 deadline = m_RecoveryDeadline.load();
+    int attempt = m_RecoveryAttempt;
+    if (!DeskPortRecovery::canScheduleRetry(now, deadline, attempt, m_StreamStartedAt.load())) return false;
+    m_RecoveryDeadline = deadline;
+    m_RecoveryAttempt = attempt;
     if (!m_AdaptiveDisplay->resumeToken().isEmpty()) m_ResumeToken = m_AdaptiveDisplay->resumeToken();
     m_NetworkRetry = true; m_UnexpectedTermination = true;
     return true;

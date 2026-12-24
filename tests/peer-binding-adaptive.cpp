@@ -801,3 +801,139 @@ void PeerBinding::adaptiveDisplayInitialDisplayPipelining() {
 
         host.stop(); QTRY_VERIFY_WITH_TIMEOUT(!host.changing(), 5000);
 }
+
+void PeerBinding::recoveryNeverFightsOccupiedHost() {
+        QTemporaryDir dir;
+        const auto aCert = credential("TEST_CERT_A"), bCert = credential("TEST_CERT_B"), cCert = credential("TEST_CERT_C");
+        const auto fpA = QString::fromLatin1(QSslCertificate(aCert).digest(QCryptographicHash::Sha256).toHex());
+        const auto fpC = QString::fromLatin1(QSslCertificate(cCert).digest(QCryptographicHash::Sha256).toHex());
+        QDir().mkpath(dir.path()+"/binding");
+        QVERIFY(PeerStore::write(dir.path()+"/binding/peers.json", {{"version", 1}, {"peers", QJsonObject{
+            {fpA, QJsonObject{{"ready", true}, {"granted", true}}},
+            {fpC, QJsonObject{{"ready", true}, {"granted", true}}}}}}));
+        HostManager host(nullptr, dir.path()+"/host");
+        PeerManager server(&host, bCert, credential("TEST_KEY_B"), dir.path()+"/binding", 0, QHostAddress::LocalHost);
+        host.start(2560, 1440);
+        QTRY_VERIFY_WITH_TIMEOUT(host.adaptiveDisplayAvailable() && QFile::exists(dir.path()+"/host/management-ready"), 5000);
+
+        auto state = [&] {
+            QFile f(dir.path()+"/host/test-sessions.json");
+            return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject{};
+        };
+        auto runResize = [](AdaptiveDisplay& channel, QSize size, bool* prompted = nullptr, bool confirmResult = true) {
+            auto result = std::async(std::launch::async, [&] {
+                return channel.resize(size, 1, {}, [&] {
+                    if (prompted) *prompted = true;
+                    return confirmResult;
+                });
+            });
+            QElapsedTimer timer; timer.start();
+            while (result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready && timer.elapsed() < 8000) QTest::qWait(10);
+            return result.get();
+        };
+
+        // 1. Another client (C) actively owns the host. A recovering client (A)
+        // with allowTakeover=false must detect busy, never prompt or take over,
+        // mark recovery non-retryable, and leave client C completely undisturbed.
+        QSignalSpy displayEvents(&host, &HostManager::displayResized);
+        {
+            AdaptiveDisplay activeClient("127.0.0.1", server.port(), QSslCertificate(bCert), cCert, credential("TEST_KEY_C"));
+            QVERIFY(runResize(activeClient, QSize(1920, 1080)));
+            const int takeoversBefore = state()["takeovers"].toInt();
+
+            bool prompted = false;
+            AdaptiveDisplay recovering("127.0.0.1", server.port(), QSslCertificate(bCert), aCert, credential("TEST_KEY_A"),
+                                       DP_DISPLAY_PRIMARY_MIRROR, QStringLiteral("stale-lease-token"), false, false,
+                                       QSize(), 1, false, /*allowTakeover=*/false);
+            QVERIFY(!runResize(recovering, QSize(1600, 900), &prompted, true));
+            QVERIFY(!prompted);
+            QCOMPARE(recovering.topologyError(), QStringLiteral("busy"));
+            QVERIFY(!recovering.retryable());
+            QVERIFY(!recovering.wasTakenOver());
+            QCOMPARE(state()["takeovers"].toInt(), takeoversBefore);
+            // Active client C remains healthy and owns display control.
+            QVERIFY(!activeClient.failed());
+            QVERIFY(!activeClient.wasTakenOver());
+            QVERIFY(runResize(activeClient, QSize(1280, 720)));
+            displayEvents.clear();
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(state()["lease"].toString().isEmpty() && !displayEvents.isEmpty(), 5000);
+
+        // 2. Host is idle after grace expiry: recovering client A with an old
+        // resumeToken and allowTakeover=false reacquires cleanly without takeover.
+        {
+            bool prompted = false;
+            AdaptiveDisplay recovering("127.0.0.1", server.port(), QSslCertificate(bCert), aCert, credential("TEST_KEY_A"),
+                                       DP_DISPLAY_PRIMARY_MIRROR, QStringLiteral("expired-lease-token"), false, false,
+                                       QSize(), 1, false, /*allowTakeover=*/false);
+            QVERIFY(runResize(recovering, QSize(1920, 1080), &prompted, false));
+            QVERIFY(!prompted);
+            QVERIFY(!recovering.resumeToken().isEmpty());
+            QVERIFY(recovering.resumeToken() != QStringLiteral("expired-lease-token"));
+            QCOMPARE(state()["takeovers"].toInt(), 0);
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(state()["lease"].toString().isEmpty(), 5000);
+
+        // 3. Browser session is active (even before Sunshine marks reserved=true):
+        // PeerManager reports busy and recovering native client stops immediately.
+        host.setBrowserTakeover([] { return true; }, [](std::function<void()> done) { done(); });
+        {
+            bool prompted = false;
+            AdaptiveDisplay recovering("127.0.0.1", server.port(), QSslCertificate(bCert), aCert, credential("TEST_KEY_A"),
+                                       DP_DISPLAY_PRIMARY_MIRROR, QStringLiteral("old-lease"), false, false,
+                                       QSize(), 1, false, /*allowTakeover=*/false);
+            QVERIFY(!runResize(recovering, QSize(1920, 1080), &prompted, true));
+            QVERIFY(!prompted);
+            QCOMPARE(recovering.topologyError(), QStringLiteral("busy"));
+            QVERIFY(!recovering.retryable());
+            QCOMPARE(state()["takeovers"].toInt(), 0);
+        }
+        host.setBrowserTakeover({}, {});
+
+        // 4. Wire-level check: an unadmitted recovering client rejected as busy
+        // sends neither session-takeover nor session-release.
+        {
+            ScriptedBindingHost scripted(bCert, credential("TEST_KEY_B"));
+            QVERIFY(scripted.listen(QHostAddress::LocalHost, 0));
+            bool prompted = false;
+            AdaptiveDisplay recovering("127.0.0.1", scripted.serverPort(), QSslCertificate(bCert), aCert, credential("TEST_KEY_A"),
+                                       DP_DISPLAY_PRIMARY_MIRROR, QStringLiteral("old-lease"), false, false,
+                                       QSize(), 1, false, /*allowTakeover=*/false);
+            auto result = std::async(std::launch::async, [&] {
+                return recovering.resize(QSize(1280, 720), 1, {}, [&] { prompted = true; return true; });
+            });
+            QTRY_VERIFY_WITH_TIMEOUT(scripted.socket && scripted.socket->isEncrypted(), 5000);
+            scripted.send({{"type", "hello"}, {"meta", QJsonObject{
+                {"adaptiveDisplay", 1}, {"sessionTakeover", 1}, {"sessionTopology", 1}, {"sessionLifecycle", 1}}}});
+            QTRY_VERIFY_WITH_TIMEOUT(!scripted.messages.isEmpty(), 5000);
+            QCOMPARE(scripted.messages.takeFirst()["type"].toString(), QStringLiteral("session-status"));
+            scripted.send({{"type", "session-state"}, {"busy", true}, {"admitted", false},
+                           {"challenge", "occupied-challenge"}, {"expiresInMs", 30000}});
+            QTRY_VERIFY_WITH_TIMEOUT(result.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready, 5000);
+            QVERIFY(!result.get());
+            QVERIFY(!prompted);
+            QCOMPARE(recovering.topologyError(), QStringLiteral("busy"));
+            QVERIFY(!recovering.retryable());
+            QTRY_COMPARE_WITH_TIMEOUT(scripted.socket->state(), QAbstractSocket::UnconnectedState, 2000);
+            QTest::qWait(100);
+            QVERIFY2(scripted.messages.isEmpty(), "Rejected recovery must send neither session-takeover nor session-release");
+        }
+
+        // 5. Deadline timeout cancel reason distinguishes timeout from user cancel.
+        {
+            ScriptedBindingHost scripted(bCert, credential("TEST_KEY_B"));
+            QVERIFY(scripted.listen(QHostAddress::LocalHost, 0));
+            AdaptiveDisplay recovering("127.0.0.1", scripted.serverPort(), QSslCertificate(bCert), aCert, credential("TEST_KEY_A"),
+                                       DP_DISPLAY_PRIMARY_MIRROR, QStringLiteral("old-lease"), false, false,
+                                       QSize(), 1, false, /*allowTakeover=*/false);
+            auto result = std::async(std::launch::async, [&] { return recovering.resize(QSize(1280, 720), 1); });
+            QTRY_VERIFY_WITH_TIMEOUT(scripted.socket && scripted.socket->isEncrypted(), 5000);
+            recovering.cancel(false, QStringLiteral("timeout"));
+            QTRY_VERIFY_WITH_TIMEOUT(result.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready, 5000);
+            QVERIFY(!result.get());
+            QCOMPARE(recovering.topologyError(), QStringLiteral("timeout"));
+            QVERIFY(!recovering.retryable());
+        }
+
+        host.stop(); QTRY_VERIFY_WITH_TIMEOUT(!host.changing(), 5000);
+}

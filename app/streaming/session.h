@@ -4,6 +4,7 @@
 #pragma once
 #include "clipboardsync.h"
 #include "sessionlifetime.h"
+#include "sessionrecovery.h"
 #include "resizesettler.h"
 #include "streamsnapshot.h"
 #include "videoformats.h"
@@ -74,7 +75,7 @@ public:
     // Asks a multi-session shell to present its next connected desktop.
     void requestNextViewer();
     void requestShortcutToggle();
-    Q_INVOKABLE int retryDelay() const { return m_RecoveryDeadline ? qMin(4000, 1000 << qMin(m_RecoveryAttempt, 2)) : 0; }
+    Q_INVOKABLE int retryDelay() const { return m_RecoveryDeadline ? DeskPortRecovery::retryDelayMs(m_RecoveryAttempt) : 0; }
     Q_INVOKABLE void cancelRecovery() { m_SystemSleep = false; m_RecoveryCancelled = true; m_NetworkRetry = false; }
 private:
     bool scheduleNetworkRecovery();
@@ -173,6 +174,7 @@ private:
     int m_ReportedViewerFocus = -1;
     std::shared_ptr<AdaptiveDisplay> m_AdaptiveDisplay;
     bool m_SessionAdmissionFailed = false;
+    bool m_SessionTakenOver = false;
     QString m_SessionTopologyError;
     std::shared_ptr<TransitionWindow> m_TransitionWindow;
     QTimer* m_TransitionTimer = nullptr;

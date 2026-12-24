@@ -152,7 +152,8 @@ void PeerManager::sessionRequestVerified(Link* link, const QJsonObject& message)
         if (!result["status"].toBool() || result["snapshot"].toString().isEmpty() || !result["sessions"].isDouble()) {
             sessionError(link, "unavailable"); return;
         }
-        if (m_SessionLink || m_DisplayLink || m_ClipboardLink || result["sessions"].toInt() > 0 || result["reserved"].toBool()) {
+        if (m_SessionLink || m_DisplayLink || m_ClipboardLink || m_Host->browserSessionBusy() ||
+            result["sessions"].toInt() > 0 || result["reserved"].toBool()) {
             link->pendingInitialDisplay = {};
             link->sessionSnapshot = result["snapshot"].toString();
             link->sessionChallenge = QUuid::createUuid().toString(QUuid::WithoutBraces);

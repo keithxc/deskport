@@ -199,10 +199,12 @@ void Session::prestartAdaptiveDisplay() {
         auto identity = IdentityManager::get();
         // Queue initialSize before QThread::start() so the pipelined
         // session-status message carries initialDisplay with zero race window.
+        const bool allowTakeover = !m_RecoveryDeadline && !m_SystemResume;
         m_AdaptiveDisplay = std::make_shared<AdaptiveDisplay>(m_Computer->activeAddress.address(), quint16(port),
             certificate, identity->getCertificate(), identity->getPrivateKey(),
             m_Preferences->displayPolicy, m_ResumeToken, m_Preferences->displayPolicyExplicit,
-            m_Preferences->autoMaximizeRemoteWindows, target, scale, CanvasBridge::fullscreen());
+            m_Preferences->autoMaximizeRemoteWindows, target, scale, CanvasBridge::fullscreen(),
+            allowTakeover);
         break;
     }
     if (!m_AdaptiveDisplay) return;
@@ -225,10 +227,11 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window, const std::function<
             const int port = peer["bindingPort"].toInt();
             if (certificate.isNull() || port < 1 || port > 65535) break;
             auto identity = IdentityManager::get();
+            const bool allowTakeover = !m_RecoveryDeadline && !m_SystemResume;
             m_AdaptiveDisplay = std::make_shared<AdaptiveDisplay>(m_Computer->activeAddress.address(), quint16(port),
                 certificate, identity->getCertificate(), identity->getPrivateKey(),
                 m_Preferences->displayPolicy, m_ResumeToken, m_Preferences->displayPolicyExplicit,
-                m_Preferences->autoMaximizeRemoteWindows);
+                m_Preferences->autoMaximizeRemoteWindows, QSize{}, 1, false, allowTakeover);
             break;
         }
     }
@@ -276,8 +279,10 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window, const std::function<
     const QSize target = !m_Preferences->adaptiveResolution ? fixed.pixels : m_AdaptiveResume ? m_AdaptiveNextSize : workspace.pixels;
     m_AdaptiveNextSize = {};
     auto progress = [this] {
-        if (m_RecoveryCancelled || (m_RecoveryDeadline && QDateTime::currentMSecsSinceEpoch() >= m_RecoveryDeadline))
+        if (m_RecoveryCancelled)
             m_AdaptiveDisplay->cancel(m_SystemSleep.load());
+        else if (m_RecoveryDeadline && QDateTime::currentMSecsSinceEpoch() >= m_RecoveryDeadline)
+            m_AdaptiveDisplay->cancel(false, QStringLiteral("timeout"));
         if (m_TransitionWindow) pumpTransitionWindow();
         if (!m_ThreadedExec) QCoreApplication::processEvents(QEventLoop::AllEvents, 2);
     };
@@ -327,9 +332,10 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window, const std::function<
         if (prestartedTarget.isValid()) {
             if (!m_AdaptiveDisplay->finishResize(progress, confirmTakeover)) {
                 deskportResizeStage("mode-failed");
+                m_SessionTakenOver = m_AdaptiveDisplay->wasTakenOver();
                 m_SessionAdmissionFailed = m_RecoveryDeadline || m_AdaptiveDisplay->admissionRequired();
-                m_SessionTopologyError = m_AdaptiveDisplay->topologyError();
-                if (m_RecoveryDeadline) scheduleNetworkRecovery();
+                m_SessionTopologyError = m_SessionTakenOver ? QStringLiteral("busy") : m_AdaptiveDisplay->topologyError();
+                if (m_RecoveryDeadline && !m_SessionTakenOver) scheduleNetworkRecovery();
                 if (!m_SystemSleep || !adaptiveRestartPending()) m_AdaptiveDisplay.reset();
                 qWarning() << "Using fixed-resolution streaming; adaptive display negotiation was unavailable";
                 return;
@@ -354,9 +360,10 @@ void Session::initializeAdaptiveDisplay(SDL_Window* window, const std::function<
         // Older/unavailable hosts retain normal fixed-resolution streaming.
         // Disable adaptation for this session to avoid reconnect loops.
         deskportResizeStage("mode-failed");
+        m_SessionTakenOver = m_AdaptiveDisplay->wasTakenOver();
         m_SessionAdmissionFailed = m_RecoveryDeadline || m_AdaptiveDisplay->admissionRequired();
-        m_SessionTopologyError = m_AdaptiveDisplay->topologyError();
-        if (m_RecoveryDeadline) scheduleNetworkRecovery();
+        m_SessionTopologyError = m_SessionTakenOver ? QStringLiteral("busy") : m_AdaptiveDisplay->topologyError();
+        if (m_RecoveryDeadline && !m_SessionTakenOver) scheduleNetworkRecovery();
         if (!m_SystemSleep || !adaptiveRestartPending()) m_AdaptiveDisplay.reset();
         qWarning() << "Using fixed-resolution streaming; adaptive display negotiation was unavailable";
     }

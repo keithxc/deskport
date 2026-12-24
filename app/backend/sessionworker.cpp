@@ -16,7 +16,21 @@ QByteArray frame(const QJsonObject& value) { return QJsonDocument(value).toJson(
 void postEvent(int command) { SDL_Event event{}; event.type = SDL_USEREVENT; event.user.code = command; SDL_PushEvent(&event); }
 }
 SessionWorker::SessionWorker(QString endpoint, QString token, QString host, QString app)
-    : m_Endpoint(endpoint),m_Token(token),m_Host(host),m_App(app) { resize(1120,760); }
+    : m_Endpoint(endpoint),m_Token(token),m_Host(host),m_App(app) {
+    resize(1120,760);
+    m_RetryTimer.setSingleShot(true);
+    connect(&m_RetryTimer, &QTimer::timeout, this, [this] {
+        auto next = m_PendingRetrySession;
+        m_PendingRetrySession = nullptr;
+        if (m_Stopping || !next) {
+            if (next) next->deleteLater();
+            m_Session = nullptr;
+            finish();
+            return;
+        }
+        attach(next);
+    });
+}
 SessionWorker::~SessionWorker() { CanvasBridge::setDescriptionCallback(nullptr, {}); }
 void SessionWorker::send(QJsonObject message) { if (m_Socket.state()==QLocalSocket::ConnectedState && m_Socket.bytesToWrite()<16384) m_Socket.write(frame(message)); }
 void SessionWorker::sendCanvasDescription() {
@@ -56,6 +70,13 @@ int SessionWorker::run() {
     });
     connect(&m_Socket,&QLocalSocket::disconnected,this,[this] {
         m_Stopping=true;
+        if (m_RetryTimer.isActive()) {
+            m_RetryTimer.stop();
+            if (m_PendingRetrySession) { m_PendingRetrySession->cancelRecovery(); m_PendingRetrySession->deleteLater(); m_PendingRetrySession = nullptr; }
+            m_Session = nullptr;
+            QCoreApplication::quit();
+            return;
+        }
         if (m_Session) { m_Session->cancelRecovery(); postEvent(DeskPortEndSession); }
         else QCoreApplication::quit();
         QTimer::singleShot(5000,qApp,[] { QCoreApplication::exit(1); });
@@ -70,7 +91,7 @@ int SessionWorker::run() {
     return result;
 }
 void SessionWorker::attach(Session* session) {
-    m_Session=session; session->setViewerRequested(m_Visible);
+    m_Session=session; m_ErrorSent = false; session->setViewerRequested(m_Visible);
     session->setClientBlocked(m_Sleeping || m_Locked);
     if (m_PendingTuning > 0) { session->applyDesktopAdjustment(m_PendingTuning); m_PendingTuning = 0; }
     if (m_PendingStreamingMode >= 0) { session->setStreamingMode(m_PendingStreamingMode); m_PendingStreamingMode = -1; }
@@ -78,26 +99,39 @@ void SessionWorker::attach(Session* session) {
     connect(session, &Session::canvasFullscreenRequested, this, [this] { send({{"type","canvas-fullscreen"}}); });
     connect(session, &Session::canvasMinimizeRequested, this, [this] { send({{"type","canvas-minimize"}}); });
     send({{"type","connecting"}});
-    connect(session,&Session::connectionStarted,this,[this] { send({{"type","connected"}}); });
+    connect(session,&Session::connectionStarted,this,[this] { m_PendingRecoveryError.clear(); send({{"type","connected"}}); });
     connect(session,&Session::viewerReadyChanged,this,[this,session] {
         if (session->viewerReady()) { send({{"type","ready"}}); if(m_Visible) send({{"type","shown"}}); }
     });
     connect(session,&Session::presentationShown,this,[this] { if(m_Visible)send({{"type","shown"}}); });
     connect(session,&Session::presentationHidden,this,[this] { send({{"type","hidden"},{"epoch",double(m_HideEpoch)}}); });
     connect(session,&Session::viewerFocusChanged,this,[this](bool focused) { send({{"type","focus"},{"focused",focused}}); });
-    connect(session,&Session::stageFailed,this,[this](QString stage,int code,QString) {
-        send({{"type","error"},{"message",tr("Connection failed at %1 (%2).").arg(stage).arg(code)}});
+    const auto reportError = [this, session](const QString& error) {
+        if (m_Stopping) return;
+        if (session->adaptiveRestartPending()) {
+            m_PendingRecoveryError = error;
+            return;
+        }
+        m_PendingRecoveryError.clear();
+        m_ErrorSent = true;
+        send({{"type","error"},{"message",error}});
+    };
+    connect(session,&Session::stageFailed,this,[this,reportError](QString stage,int code,QString) {
+        reportError(tr("Connection failed at %1 (%2).").arg(stage).arg(code));
     });
-    connect(session,&Session::displayLaunchError,this,[this](QString error) { send({{"type","error"},{"message",error}}); });
+    connect(session,&Session::displayLaunchError,this,[reportError](QString error) { reportError(error); });
     connect(session,&Session::readyForDeletion,this,[this,session] {
-        m_Session=nullptr;
+        if (m_Session == session) m_Session = nullptr;
         if (!m_Stopping && session->adaptiveRestartPending()) {
             auto next=session->adaptiveContinuation();
-            if (!next) { finish(); return; }
-            // Keep the pending object cancellable during backoff and sleep.
+            if (!next) { finish(m_ErrorSent ? QString() : m_PendingRecoveryError); return; }
+            // Keep the pending object cancellable during backoff and sleep,
+            // and keep shell status in "starting" rather than flashing "error".
             m_Session = next;
-            QTimer::singleShot(next->retryDelay(),this,[this,next] { attach(next); });
-        } else finish();
+            m_PendingRetrySession = next;
+            send({{"type","connecting"}});
+            m_RetryTimer.start(next->retryDelay());
+        } else finish(m_Stopping || m_ErrorSent ? QString() : m_PendingRecoveryError);
     });
     QTimer::singleShot(0,this,[this,session] { session->exec(this); });
 }
@@ -161,7 +195,13 @@ void SessionWorker::command(const QJsonObject& message) {
         if(!m_Session || !m_Session->inputDispatching()) send({{"type","hidden"},{"epoch",double(m_HideEpoch)}});
     } else if(action=="disconnect") {
         WindowActivation::setPending({});
-        m_Stopping=true; if(m_Session) {m_Session->cancelRecovery();postEvent(DeskPortEndSession);} else finish();
+        m_Stopping=true;
+        if (m_RetryTimer.isActive()) {
+            m_RetryTimer.stop();
+            if (m_PendingRetrySession) { m_PendingRetrySession->cancelRecovery(); m_PendingRetrySession->deleteLater(); m_PendingRetrySession = nullptr; }
+            m_Session = nullptr;
+            finish();
+        } else if(m_Session) {m_Session->cancelRecovery();postEvent(DeskPortEndSession);} else finish();
     } else if(action=="reconnect" && m_Session) m_Session->requestReconnect();
     else if(action=="tuning" && StreamingPreferences::validDesktopAdjustment(message.value("value").toDouble())) {
         // The shell already saved it; the stream restarts only for a new desktop size.

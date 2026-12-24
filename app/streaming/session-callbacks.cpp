@@ -55,10 +55,21 @@ void Session::clStageStarting(int stage)
 void Session::clStageFailed(int stage, int errorCode)
 {
     Diagnostics::instance().connection(stage, errorCode, "failed");
-    if (s_ActiveSession->m_RecoveryDeadline) s_ActiveSession->scheduleNetworkRecovery();
+    const bool takenOver = s_ActiveSession->m_AdaptiveDisplay &&
+        s_ActiveSession->m_AdaptiveDisplay->wasTakenOver(errorCode == 409 ? 1500 : 0);
+    // HTTP/RTSP 409 means host ownership changed or an active stream blocked
+    // RTSP admission; never blindly auto-retry against another client.
+    if (!takenOver && errorCode != 409 && s_ActiveSession->m_RecoveryDeadline)
+        s_ActiveSession->scheduleNetworkRecovery();
     // Perform the port test now, while we're on the async connection thread and not blocking the UI.
     unsigned int portFlags = LiGetPortFlagsFromStage(stage);
-    if (!s_ActiveSession->m_NetworkRetry && !s_ActiveSession->m_SystemSleep) s_ActiveSession->m_PortTestResults = LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
+    if (!takenOver && !s_ActiveSession->m_NetworkRetry && !s_ActiveSession->m_SystemSleep)
+        s_ActiveSession->m_PortTestResults = LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
+
+    if (takenOver) {
+        emit s_ActiveSession->displayLaunchError(tr("This connection was taken over by another device."));
+        return;
+    }
 
     char failingPorts[128];
     LiStringifyPortFlags(portFlags, ", ", failingPorts, sizeof(failingPorts));

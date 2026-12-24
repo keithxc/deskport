@@ -295,7 +295,9 @@ bool Session::initialize()
         });
     if (m_SessionAdmissionFailed) {
         Diagnostics::instance().record("client", "DeskPort failure stage=session-prepare code=" + m_SessionTopologyError);
-        emit displayLaunchError(DeskPortSessionFailure::message(m_SessionTopologyError));
+        emit displayLaunchError(m_SessionTakenOver
+            ? tr("This connection was taken over by another device.")
+            : DeskPortSessionFailure::message(m_SessionTopologyError));
         SDL_DestroyWindow(testWindow); SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return false;
     }
@@ -1119,6 +1121,24 @@ bool Session::startConnectionAsync()
         deskportResizeStage("resume-response");
     } catch (const GfeHttpResponseException& e) {
         if (m_RecoveryCancelled) return false;
+        if (e.getStatusCode() == 409 && e.toQString().startsWith("Another device owns this DeskPort session")) {
+            const bool takenOver = m_AdaptiveDisplay && m_AdaptiveDisplay->wasTakenOver(500);
+            Diagnostics::instance().record("client", "DeskPort failure stage=stream-launch code=busy");
+            emit displayLaunchError(takenOver
+                ? tr("This connection was taken over by another device.")
+                : DeskPortSessionFailure::message(QStringLiteral("busy")));
+            return false;
+        }
+        // Fast route changes can re-admit this controller via resumeToken
+        // before Sunshine's old dead ENet socket times out. Retry only while
+        // this controller still holds the exclusive admitted lease.
+        if (e.getStatusCode() == 409 && e.toQString().startsWith("The previous stream is still active") &&
+            m_RecoveryDeadline && m_AdaptiveDisplay && !m_AdaptiveDisplay->failed() &&
+            m_AdaptiveDisplay->retryable() && !m_AdaptiveDisplay->resumeToken().isEmpty()) {
+            scheduleNetworkRecovery();
+            emit displayLaunchError(DeskPortSessionFailure::message(QStringLiteral("busy")));
+            return false;
+        }
         if (e.getStatusCode() == 503 && e.toQString().startsWith("Failed to initialize video capture/encoding.")) {
             Diagnostics::instance().record("client", "DeskPort failure stage=stream-launch code=capture-encoder-failed");
             emit displayLaunchError(DeskPortSessionFailure::message("capture-encoder-failed"));
@@ -1128,6 +1148,7 @@ bool Session::startConnectionAsync()
         if (m_RecoveryCancelled) return false;
         if (m_RecoveryDeadline && (e.getError() == QNetworkReply::TimeoutError ||
             e.getError() == QNetworkReply::RemoteHostClosedError || e.getError() == QNetworkReply::TemporaryNetworkFailureError ||
+            e.getError() == QNetworkReply::NetworkSessionFailedError || e.getError() == QNetworkReply::UnknownNetworkError ||
             e.getError() == QNetworkReply::ConnectionRefusedError || e.getError() == QNetworkReply::HostNotFoundError)) scheduleNetworkRecovery();
         if (m_AdaptiveResume) {
             qWarning() << "Adaptive resize resume failed:" << e.toQString();
@@ -1290,7 +1311,7 @@ void Session::exec(QWindow* qtWindow)
         QTimer::singleShot(100, this, [this, window] { exec(window); });
         return;
     }
-    if (m_SystemResume) { m_RecoveryDeadline = QDateTime::currentMSecsSinceEpoch() + 30000; m_SystemResume = false; }
+    if (m_SystemResume) { m_RecoveryDeadline = QDateTime::currentMSecsSinceEpoch() + DeskPortRecovery::WindowMs; m_SystemResume = false; }
     m_ExecRequested = true;
     // The SDL owner pumps a retained window from here on.
     if (m_TransitionTimer) { m_TransitionTimer->stop(); m_TransitionTimer->deleteLater(); m_TransitionTimer = nullptr; }
@@ -1351,7 +1372,13 @@ void Session::execInternal()
     // NB: This initializes the SDL video subsystem, so it must be
     // called on the main thread.
     deskportResizeStage("initialize-begin");
-    const bool initialized = !m_RecoveryCancelled && (!m_RecoveryDeadline || QDateTime::currentMSecsSinceEpoch() < m_RecoveryDeadline) && (!m_TransitionWindow || !m_TransitionWindow->cancelled()) && initialize();
+    const bool recoveryExpired = !m_RecoveryCancelled && m_RecoveryDeadline &&
+        QDateTime::currentMSecsSinceEpoch() >= m_RecoveryDeadline;
+    if (recoveryExpired) {
+        Diagnostics::instance().record("client", "DeskPort failure stage=session-prepare code=timeout");
+        emit displayLaunchError(DeskPortSessionFailure::message(QStringLiteral("timeout")));
+    }
+    const bool initialized = !m_RecoveryCancelled && !recoveryExpired && (!m_TransitionWindow || !m_TransitionWindow->cancelled()) && initialize();
     if (!initialized || (m_TransitionWindow && m_TransitionWindow->cancelled())) {
         const bool continueSleep = m_SystemSleep && adaptiveRestartPending();
         if (initialized) SDL_QuitSubSystem(SDL_INIT_VIDEO);
@@ -1697,9 +1724,10 @@ void Session::execInternal()
         }
         if (m_RecoveryCancelled) { m_NetworkRetry = false; goto DispatchDeferredCleanup; }
         if (m_AdaptiveDisplay && (m_Preferences->displayPolicy != 0 || m_AdaptiveDisplay->admissionRequired()) && m_AdaptiveDisplay->failed()) {
-            scheduleNetworkRecovery();
+            const bool takenOver = m_AdaptiveDisplay->wasTakenOver();
+            if (!takenOver) scheduleNetworkRecovery();
             if (!m_TerminationReported.exchange(true))
-                emit displayLaunchError(m_AdaptiveDisplay->wasTakenOver()
+                emit displayLaunchError(takenOver
                     ? tr("This connection was taken over by another device.")
                     : tr("Virtual screen control ended. Reconnect to apply the selected mode."));
             goto DispatchDeferredCleanup;

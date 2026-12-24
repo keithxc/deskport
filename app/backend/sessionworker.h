@@ -3,6 +3,7 @@
 #include <QLocalSocket>
 #include <QPointer>
 #include <QJsonObject>
+#include <QTimer>
 class Session;
 class ComputerManager;
 // A deliberately minimal, hidden Qt window provides screen geometry to SDL.
@@ -27,6 +28,10 @@ private:
     QByteArray m_Buffer;
     QString m_Endpoint, m_Token, m_Host, m_App;
     QPointer<Session> m_Session;
+    QPointer<Session> m_PendingRetrySession;
+    QTimer m_RetryTimer;
+    QString m_PendingRecoveryError;
+    bool m_ErrorSent = false;
     ComputerManager* m_Computers = nullptr;
     bool m_Visible = false, m_Stopping = false, m_Finished = false;
     bool m_Sleeping = false, m_Locked = false;

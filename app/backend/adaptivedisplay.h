@@ -18,7 +18,8 @@ public:
     AdaptiveDisplay(QString address, quint16 port, QSslCertificate peer,
                     QByteArray certificate, QByteArray key, int policy = DP_CATALOG_POLICY_DEFAULT,
                     QString resumeToken = {}, bool policyExplicit = false, bool autoMaximize = false,
-                    QSize initialSize = {}, int initialScale = 1, bool initialFullScreen = false);
+                    QSize initialSize = {}, int initialScale = 1, bool initialFullScreen = false,
+                    bool allowTakeover = true);
     ~AdaptiveDisplay();
     bool beginResize(const QSize& pixels, int scale);
     bool finishResize(const std::function<void()>& progress = {},
@@ -41,7 +42,7 @@ public:
     QString topologyError();
     void release();
     // A sleep stop may retain retry permission for an existing admitted token.
-    void cancel(bool keepRecovery = false);
+    void cancel(bool keepRecovery = false, QString reason = QStringLiteral("cancelled"));
     bool wasTakenOver(int timeoutMs = 0);
     bool admissionRequired();
     void setVideoPaused(bool paused);
@@ -74,7 +75,7 @@ private:
     QString m_ResumeToken, m_Warning;
     QString m_GraphIdentity, m_GraphToken, m_TopologyError;
     bool m_GraphReserved = false;
-    bool m_AdmissionRequired = true, m_ConfirmationNeeded = false, m_ConfirmationReady = false, m_Confirmed = false;
+    bool m_AdmissionRequired = true, m_AllowTakeover = true, m_ConfirmationNeeded = false, m_ConfirmationReady = false, m_Confirmed = false;
     bool m_VideoPaused = false;
     bool m_RateSupported = false, m_RateFallback = false, m_RateReady = false;
     quint64 m_RateGeneration = 0;
