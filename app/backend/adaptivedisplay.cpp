@@ -245,8 +245,10 @@ void AdaptiveDisplay::run() {
         { QMutexLocker lock(&m_Mutex); m_Modes=modes; }
         const bool admission = hello["meta"].toObject()["sessionTakeover"].toInt() == DP_SESSION_TAKEOVER_VERSION;
         const bool topology = hello["meta"].toObject()["sessionTopology"].toInt() == DP_SESSION_TOPOLOGY_VERSION;
-        if (!admission || !topology) {
-            QMutexLocker lock(&m_Mutex); m_TopologyError = "topology-unsupported"; m_Retryable = false;
+        if (hello["type"].toString() == "hello" && (!admission || !topology)) {
+            QMutexLocker lock(&m_Mutex);
+            if (m_TopologyError.isEmpty()) m_TopologyError = "topology-unsupported";
+            m_Retryable = false;
             connected = false;
         }
         if (connected && admission) {
