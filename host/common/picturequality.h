@@ -22,6 +22,7 @@ constexpr int kSharpFineMinQp = 14;
 constexpr int kSharpFineMaxQp = 20;
 constexpr int kSharpRecoveryIdrMinQp = 28;
 constexpr int kSharpSmallUpdateBytes = 512;
+constexpr int kSharpMotionCooldownMinBytes = 4096;
 constexpr int kSharpBurstFrameBytes = 24576;
 constexpr int kSharpBurstFrameMaxBytes = 512 * 1024;
 constexpr std::int64_t kSharpDropCooldownMs = 1200;
@@ -107,11 +108,14 @@ public:
 
     // Tiny updates (e.g. blinking caret / clock tick) do not need an extra
     // stationary sharpen pass; real edits and scene switches retain refine.
-    // While an active motion-drop cooldown is running, sustained non-tiny frames
-    // slide the cooldown forward so continuous scrolling does not suffer a
-    // periodic QP-30 drop; a large burst frame (>= burstThresholdBytes) also arms
-    // cooldown proactively so VideoToolbox can drain its VBV bucket smoothly at
-    // QP 51 instead of immediately dropping the next frame at QP 30.
+    // While an active motion-drop cooldown is running, sustained non-small fresh
+    // frames (> kSharpMotionCooldownMinBytes) slide the cooldown forward so
+    // continuous scrolling does not suffer a periodic QP-30 drop; stationary
+    // duplicates (!lastRequestedFresh) or small <= 4 KB frames never extend the
+    // cooldown so HiDPI idle duplicates (~750 B) cannot postpone sharpening.
+    // A large burst frame (>= burstThresholdBytes) also arms cooldown proactively
+    // so VideoToolbox can drain its VBV bucket smoothly at QP 51 instead of
+    // immediately dropping the next frame at QP 30.
     void noteEncoded(int bytes, std::int64_t nowMs = -1) {
         const bool inCooldown = nowMs >= 0 && freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs;
         if (bytes >= 0 && bytes <= kSharpSmallUpdateBytes) {
@@ -121,7 +125,7 @@ public:
             }
         } else if (nowMs >= 0 &&
                    ((bytes >= burstThresholdBytes) ||
-                    (bytes > kSharpSmallUpdateBytes && inCooldown))) {
+                    (lastRequestedFresh && bytes > kSharpMotionCooldownMinBytes && inCooldown))) {
             freshCooldownUntilMs = std::max(freshCooldownUntilMs, nowMs + kSharpDropCooldownMs);
         }
     }
@@ -182,9 +186,14 @@ public:
             lastRequestedFresh = false;
             // Keep stationary sharpen deferred while the VBV bucket is still
             // draining from a recent burst/drop so [16, 22] does not immediately
-            // drop and retry in a loop on 1 Hz menu-bar clock ticks.
+            // drop and retry in a loop on 1 Hz menu-bar clock ticks. Avoid
+            // thrashing min_qp 34 -> 22 -> 34 on 65 ms fast-refine ticks during
+            // active drags.
             if (nowMs >= 0 && nowMs < freshCooldownUntilMs) {
                 strictStage = Stage::None;
+                if (motionActive && lastMotionCaptureMs >= 0 && nowMs - lastMotionCaptureMs <= kSharpMotionGapMs) {
+                    return {std::max(baseMinimum, kSharpMotionMinQp), 51};
+                }
                 return {baseMinimum, 51};
             }
             refine = false;

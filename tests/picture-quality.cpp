@@ -347,5 +347,40 @@ int main() {
     congestedSwipe.noteMotion(4032, true, false);
     assert(congestedSwipe.requestedRange(false, 4032) == (deskport::QualityRange{34, 51}));
     assert(congestedSwipe.requestedRange(false, 4300) == (deskport::QualityRange{32, 51}));
+
+    // HiDPI stationary duplicates (~750 B > 512 B) during VBV cooldown must NOT
+    // slide freshCooldownUntilMs forward, and a 65 ms fast-refine tick inside an
+    // active drag's 150 ms motion gap keeps [34, 51] instead of thrashing 34 -> 22 -> 34.
+    deskport::PictureQuality hidpiCooldown;
+    hidpiCooldown.configured(true, 22, 2060); // burstThreshold = 37080 B
+    hidpiCooldown.captured();
+    hidpiCooldown.noteMotion(10000, true, false);
+    assert(hidpiCooldown.requestedRange(false, 10000) == (deskport::QualityRange{22, 30}));
+    hidpiCooldown.completed(true, 10000);
+    hidpiCooldown.captured();
+    hidpiCooldown.noteMotion(10032, true, false);
+    assert(hidpiCooldown.requestedRange(false, 10032) == (deskport::QualityRange{34, 51}));
+    hidpiCooldown.completed(true, 10032);
+    hidpiCooldown.noteEncoded(55000, 10032); // burst >= 37080 arms cooldown until 11232
+    // 65 ms fast-refine tick during active drag gap (<= 150 ms) keeps [34, 51].
+    assert(hidpiCooldown.requestedRange(false, 10097) == (deskport::QualityRange{34, 51}));
+    hidpiCooldown.completed(true, 10097);
+    hidpiCooldown.noteEncoded(800, 10097); // stationary 800 B duplicate must NOT extend cooldown
+    // Repeated 4 fps 800 B stationary duplicates (and <= 4 KB small ticks) expire cooldown on time at 11232.
+    for (int t = 10300; t <= 11050; t += 250) {
+        assert(hidpiCooldown.requestedRange(false, t) == (deskport::QualityRange{22, 51}));
+        hidpiCooldown.completed(true, t);
+        hidpiCooldown.noteEncoded(850, t);
+    }
+    hidpiCooldown.captured();
+    hidpiCooldown.noteMotion(11100, false, true);
+    assert(hidpiCooldown.requestedRange(false, 11100) == (deskport::QualityRange{22, 51}));
+    hidpiCooldown.completed(true, 11100);
+    hidpiCooldown.noteEncoded(1200, 11100); // <= 4 KB small update during cooldown does not extend it
+    // Cooldown expires cleanly at 11232 -> sharpens immediately to [16, 22] -> [14, 20].
+    assert(hidpiCooldown.requestedRange(false, 11232) == (deskport::QualityRange{16, 22}));
+    hidpiCooldown.completed(true, 11232);
+    assert(hidpiCooldown.requestedRange(false, 11482) == (deskport::QualityRange{14, 20}));
+    hidpiCooldown.completed(true, 11482);
     std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, motion/VBV cooldown, burst arming, continuous capture, KEY, recovery IDR QP floor, interactive motion relaxation and policy transitions\n";
 }

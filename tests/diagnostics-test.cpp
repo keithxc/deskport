@@ -230,7 +230,7 @@ private slots:
     }
     void pictureQualityStrictKeepsActualRange() {
         struct RangeCase { bool strict; int minimum; int maximum; };
-        for (const auto& entry : {RangeCase{false, 22, 51}, {true, 22, 34}, {true, 22, 30}, {true, 22, 26}, {true, 18, 22}, {true, 18, 24}, {true, 18, 26}, {true, 16, 22}, {true, 14, 20}}) {
+        for (const auto& entry : {RangeCase{false, 22, 51}, {false, 28, 51}, {false, 34, 51}, {true, 22, 34}, {true, 22, 30}, {true, 22, 26}, {true, 18, 22}, {true, 18, 24}, {true, 18, 26}, {true, 16, 22}, {true, 14, 20}}) {
             const bool strict = entry.strict;
             const int minimum = entry.minimum;
             const int maximum = entry.maximum;
@@ -335,6 +335,7 @@ private slots:
         logs.ingest("host", "DeskPort live rate: target_kbps=992, rtt_ms=27, quality_floor=off, saver=on, min_qp=22, max_qp=26\n");
         logs.ingest("host", "DeskPort live quality: min_qp=22, max_qp=34, strict=on\n");
         logs.ingest("host", "DeskPort live quality: min_qp=22, max_qp=26, strict=on\n");
+        logs.ingest("host", "DeskPort live quality: min_qp=34, max_qp=51, strict=off\n");
         logs.ingest("host", "DeskPort live quality: min_qp=22, max_qp=51, strict=off\n");
         logs.record("client", "Video stream is 2040x1228x60 (format 0x100)");
         QVERIFY(QFile::exists(dir.filePath("host-2.jsonl")));
