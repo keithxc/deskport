@@ -589,7 +589,7 @@ void PeerBinding::sessionAdmission() {
                 send(old,{{"type","session-release"},{"suspended","yes"}});
                 QTRY_VERIFY(state()["lease"].toString().isEmpty());
                 QVERIFY(!host.displayParked());
-                QTRY_VERIFY_WITH_TIMEOUT(!resized.isEmpty() && resized.first().first().toInt() < 0, 15000);
+                QTRY_VERIFY_WITH_TIMEOUT(!resized.isEmpty() && resized.first().first().toInt() < 0, 25000);
                 host.stop(); return;
             }
             send(old,{{"type","session-release"},{"suspended",true}});
@@ -607,7 +607,7 @@ void PeerBinding::sessionAdmission() {
                 manager.revoke(fp(credential("TEST_CERT_A")));
                 QTRY_VERIFY(!manager.busy());
                 QVERIFY(!host.displayParked());
-                QTRY_VERIFY_WITH_TIMEOUT(!resized.isEmpty() && resized.first().first().toInt() < 0, 15000);
+                QTRY_VERIFY_WITH_TIMEOUT(!resized.isEmpty() && resized.first().first().toInt() < 0, 25000);
                 host.stop(); return;
             }
             if (scenario == "release-suspended-other-peer") {

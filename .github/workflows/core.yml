@@ -4,11 +4,17 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: display-control-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+
 jobs:
   display:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -17,13 +23,28 @@ jobs:
       - run: nix develop -c python3 tests/test-core.py
       - run: nix develop -c python3 tests/test-host-lifecycle.py --binding
       - run: nix develop -c python3 tests/test-host-lifecycle.py
-      - run: nix develop -c python3 tests/test-host-macos-shutdown.py --work-dir "${{ runner.temp }}/host-macos-shutdown"
-      - run: nix develop -c python3 tests/test-session-topology.py
+
+  macos-display:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+      - name: macOS host shutdown and queue retirement
+        run: |
+          python3 --version
+          python3 tests/test-host-macos-shutdown.py --work-dir "${{ runner.temp }}/host-macos-shutdown"
+      - name: macOS session topology and recovery
+        run: python3 tests/test-session-topology.py
+      - name: macOS CoreHID virtual touchscreen, pen and gamepad helper
+        env:
+          DESKPORT_TEST_DIR: ${{ runner.temp }}/host-macos-virtualhid
+        run: python3 tests/test-host-macos-virtualhid.py
       - name: Recovery opt-in lifecycle policy
         run: |
-          work="$(bash scripts/build-paths.sh checkout)/recovery-policy"
+          work="${{ runner.temp }}/recovery-policy"
           mkdir -p "$work"
           export TMPDIR="$work"
-          nix develop -c xcrun clang++ -std=c++17 -Wall -Wextra -Werror \
+          xcrun clang++ -std=c++17 -Wall -Wextra -Werror \
             -fsanitize=address,undefined tests/recovery-policy.cpp -o "$work/recovery-policy"
           "$work/recovery-policy"

@@ -417,7 +417,12 @@
     {
       "path": ".github/workflows/core.yml",
       "job": "display",
-      "runner": "macos-15"
+      "runner": "ubuntu-24.04"
+    },
+    {
+      "path": ".github/workflows/core.yml",
+      "job": "macos-display",
+      "runner": "macos-26"
     },
     {
       "path": ".github/workflows/windows-branch.yml",
