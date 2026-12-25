@@ -2139,7 +2139,8 @@ void Session::execInternal()
                                    enableVsync,
                                    enableVsync && m_NegotiatedMediaSettings.framePacing,
                                    false,
-                                   s_ActiveSession->m_VideoDecoder)) {
+                                   s_ActiveSession->m_VideoDecoder,
+                                   m_DataSaverActive.load(std::memory_order_relaxed))) {
                     SDL_AtomicUnlock(&m_DecoderLock);
                     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                                  "Failed to recreate decoder after reset");

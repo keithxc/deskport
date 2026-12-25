@@ -87,7 +87,8 @@ for archive in ('sunshine-nix.tar.gz', 'sunshine.tar.gz'):
         assert video.count('deskport::refineFrameRate(absolute_ms, deskport_last_change_ms,') == 1
         assert video.count('(deskport_saving ? deskport_change_candidate_ms : deskport_last_change_ms) = deskport_captured_ms;') == 1
         assert video.count('deskport::lastEncodedFrame = {') == 2
-        assert video.count('deskport_refinement.changed(deskport_change_candidate_ms, deskport_bytes);') == 1
+        assert video.count('deskport_refinement.changed(deskport_change_candidate_ms, deskport_motion_refine ? -1 : deskport_bytes);') == 1
+        assert video.count('deskport_avcodec_cap->deskport_quality.noteMotion(') == 1
         assert video.count('deskport_refinement.refreshed(deskport_bytes, deskport_pending_refine);') == 1
         assert video.count('deskport_fast_refine = deskport_saving &&') == 1
         assert video.count('        deskport_fast_refine = false;') == 1

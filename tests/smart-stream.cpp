@@ -463,6 +463,46 @@ int main() {
     deskport::InputActivity wheel;
     auto scrollBoost = wheel.observe(scroll.data(), scroll.size(), 2000);
     assert(scrollBoost.fps == 60 && scrollBoost.untilMs == 3000);
+    // Native touch (0x55000002) and pen (0x55000003): tap gets 350 ms, drag/move
+    // and post-drag release keep a 1000 ms inertia window; cancel/leave stay quiet.
+    auto touch = packet(0x55000002u, 36);
+    deskport::InputActivity touchAct;
+    touch[8] = 1; // DOWN
+    auto tb = touchAct.observe(touch.data(), touch.size(), 1000);
+    assert(tb.fps == 60 && tb.untilMs == 1350);
+    touch[8] = 2; // plain tap UP (no prior MOVE) -> 350 ms
+    tb = touchAct.observe(touch.data(), touch.size(), 1040);
+    assert(tb.fps == 60 && tb.untilMs == 1390);
+    touch[8] = 3; // MOVE -> 1000 ms active drag/scroll window
+    tb = touchAct.observe(touch.data(), touch.size(), 2000);
+    assert(tb.fps == 60 && tb.untilMs == 3000);
+    touch[8] = 1; // second finger DOWN during gesture does not erase inertia tail
+    tb = touchAct.observe(touch.data(), touch.size(), 2020);
+    assert(tb.fps == 60 && tb.untilMs == 3000);
+    touch[8] = 2; // UP within 400 ms of MOVE -> 1000 ms momentum scroll tail
+    tb = touchAct.observe(touch.data(), touch.size(), 2100);
+    assert(tb.fps == 60 && tb.untilMs == 3100);
+    for (unsigned quiet : {4u, 6u, 7u, 8u}) {
+        touch[8] = static_cast<unsigned char>(quiet);
+        assert(touchAct.observe(touch.data(), touch.size(), 4000).untilMs == 0);
+    }
+    assert(touchAct.observe(touch.data(), 35, 4100).untilMs == 0);
+    auto pen = packet(0x55000003u, 36);
+    deskport::InputActivity penAct;
+    pen[8] = 0; // HOVER -> motion (180 ms)
+    auto pb = penAct.observe(pen.data(), pen.size(), 5000);
+    assert(pb.fps == 60 && pb.untilMs == 5180);
+    pen[8] = 1; // DOWN -> 350 ms
+    pb = penAct.observe(pen.data(), pen.size(), 6000);
+    assert(pb.fps == 60 && pb.untilMs == 6350);
+    pen[8] = 3; // MOVE -> 1000 ms
+    pb = penAct.observe(pen.data(), pen.size(), 6050);
+    assert(pb.fps == 60 && pb.untilMs == 7050);
+    pen[8] = 2; // UP after stroke -> 1000 ms
+    pb = penAct.observe(pen.data(), pen.size(), 6120);
+    assert(pb.fps == 60 && pb.untilMs == 7120);
+    pen[8] = 6; // HOVER_LEAVE -> no wake
+    assert(penAct.observe(pen.data(), pen.size(), 8000).untilMs == 0);
     auto abs=packet(5,18);abs[15]=100;abs[17]=100;abs[9]=50;abs[11]=50;
     deskport::InputActivity absolute;
     assert(absolute.observe(abs.data(),abs.size(),1000).untilMs==0);

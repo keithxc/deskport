@@ -24,6 +24,7 @@ public:
     bool configure(const QJsonObject& config);
     void frame(QByteArray bytes);
     void status(const QJsonObject& status);
+    void setLowLatency(bool enabled);
     void overlays(const QJsonObject& overlays);
     void preedit(const QString& text);
     void attach(QWindow* canvas);

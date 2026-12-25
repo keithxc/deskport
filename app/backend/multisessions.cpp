@@ -543,8 +543,10 @@ void MultiSessions::reconnect(QString id) { auto entry=m_Entries.value(id.toLowe
 // that accept a bitrate ceiling without launch-time media changes, otherwise
 // by reconnecting with its saved profile.
 void MultiSessions::setStreamingModeAll(int mode) {
+    const bool dataSaver = (mode == 2);
     for (auto entry : m_Entries) {
         if (entry->state != "connected" && entry->state != "starting") continue;
+        if (entry->presentation) entry->presentation->setLowLatency(dataSaver);
         if (entry->socket) send(entry, {{"command","streamingmode"},{"mode",mode}});
         else entry->pendingStreamingMode = mode;
     }

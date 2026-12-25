@@ -13,6 +13,7 @@ QImage SessionPresentation::backdropImage() const { return {}; }
 bool SessionPresentation::configure(const QJsonObject&) { return true; }
 void SessionPresentation::frame(QByteArray) {}
 void SessionPresentation::status(const QJsonObject&) {}
+void SessionPresentation::setLowLatency(bool) {}
 void SessionPresentation::overlays(const QJsonObject&) {}
 void SessionPresentation::preedit(const QString&) {}
 void SessionPresentation::attach(QWindow*) {}

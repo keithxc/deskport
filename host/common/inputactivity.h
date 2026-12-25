@@ -41,6 +41,21 @@ public:
         } else if ((type == 10 && size == 14 && word(8) != 0) ||
                    (type == 0x55000001 && size == 10 && word(8) != 0)) {
             scroll = true;
+        } else if ((type == 0x55000002 || type == 0x55000003) && size == 36) {
+            const unsigned ev = p[8];
+            auto& lastMove = (type == 0x55000002) ? lastTouchMove : lastPenMove;
+            if (ev == 4 || ev == 6 || ev >= 7) {
+                lastMove = -1;
+                return {};
+            }
+            if (ev == 0) {
+                motion = true;
+            } else if (ev == 3) {
+                lastMove = now;
+                scroll = true;
+            } else if (ev == 2) {
+                if (lastMove >= 0 && now >= lastMove && now - lastMove <= 400) scroll = true;
+            }
         } else if (!(((type == 3 || type == 4) && size == 14) ||
                      ((type == 8 || type == 9) && size == 9) ||
                      (type == 0x17 && size > 8 && size <= 40))) return {};
@@ -57,7 +72,7 @@ public:
 private:
     int dx = 0, dy = 0, absX = 0, absY = 0, absWidth = 0, absHeight = 0, count = 0;
     bool absolute = false;
-    std::int64_t motionStart = 0, last = -1000, burstStart = 0;
+    std::int64_t motionStart = 0, last = -1000, burstStart = 0, lastTouchMove = -1, lastPenMove = -1;
     ActivityBoost boost;
 };
 inline int activityFrameRate(ActivityBoost boost, std::int64_t now, int ceiling) {

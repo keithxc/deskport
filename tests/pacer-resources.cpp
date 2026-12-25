@@ -333,12 +333,54 @@ static void renderQueueDrainBreaksLatch()
     check(pixels == 4, "all synthetic frames released");
 }
 
+static void lowLatencyBypass()
+{
+    Renderer renderer;
+    VIDEO_STATS stats{};
+    std::atomic<int> pixels{0};
+    std::atomic<int> readyCount{0};
+    VideoPresentationCallbacks presentation;
+    presentation.firstFrame = [] {};
+    presentation.frameReady = [&] { ++readyCount; };
+
+    Pacer pacer(&renderer, &stats, presentation);
+    pacer.m_MaxVideoFps = 60;
+    pacer.m_DisplayFps = 20; // 50 ms clock pacing period if not bypassed
+    pacer.m_RendererAttributes = 0;
+    pacer.m_ClockPacing = true;
+    pacer.m_VsyncThread = SDL_CreateThread(Pacer::vsyncThread, "PacerLowLatency", &pacer);
+    check(pacer.m_VsyncThread, "create low-latency pacing thread");
+
+    // In low-latency mode (Data saver), frames bypass m_PacingQueue and reach
+    // m_RenderQueue immediately without waiting for the 50 ms pacing clock.
+    pacer.setLowLatency(true);
+    pacer.submitFrame(frame(pixels));
+    check(readyCount.load() == 1, "low-latency mode delivers first frame without pacing wait");
+    pacer.renderOnMainThread();
+    pacer.submitFrame(frame(pixels));
+    check(readyCount.load() == 2, "low-latency mode delivers second frame without pacing wait");
+    pacer.renderOnMainThread();
+    check(stats.renderedFrames == 2 && pixels.load() == 2, "low-latency frames rendered and released");
+
+    // Live toggle off -> frame queues in m_PacingQueue; live toggle on drains it immediately.
+    pacer.setLowLatency(false);
+    {
+        QMutexLocker lock(&pacer.m_FrameQueueLock);
+        pacer.m_PacingQueue.enqueue(frame(pixels));
+    }
+    pacer.setLowLatency(true);
+    check(readyCount.load() == 3, "toggling low-latency on drains queued pacing frame immediately");
+    pacer.renderOnMainThread();
+    check(stats.renderedFrames == 3 && pixels.load() == 3, "drained frame rendered and released");
+}
+
 int main()
 {
     check(SDL_Init(SDL_INIT_TIMER) == 0, "initialize SDL timer only");
     snapshots();
     snapshotTeardown();
     renderQueueDrainBreaksLatch();
+    lowLatencyBypass();
     for (int mode = 0; mode != 3; ++mode) {
         pacing(mode);
         // Exercise stop at thread startup as well as the idle stop above.

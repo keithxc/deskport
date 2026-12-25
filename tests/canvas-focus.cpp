@@ -29,6 +29,7 @@ QImage SessionPresentation::backdropImage() const { return {}; }
 void SessionPresentation::attach(QWindow*) {}
 void SessionPresentation::detach() {}
 void SessionPresentation::resized(bool) {}
+void SessionPresentation::setLowLatency(bool) {}
 void SessionPresentation::preedit(const QString&) {}
 static int pointerMoveReleases = 0;
 static bool pointerEnabled = false;

@@ -1,4 +1,5 @@
 #include "sessionpresentation.h"
+#include <optional>
 #include <QThread>
 #include <QScreen>
 #include <QWindow>
@@ -23,6 +24,7 @@ struct SessionPresentation::Impl {
     quint64 m_Generation = 0, m_PresentationGeneration = 0;
     bool m_Ready = false, m_SdlInitialized = false;
     bool m_HasFrames = false;
+    std::optional<bool> m_LowLatencyOverride;
     int m_ResetAttempts = 0;
 };
 SessionPresentation::SessionPresentation(QObject* parent) : QObject(parent), m_Impl(std::make_unique<Impl>()) {}
@@ -53,6 +55,7 @@ bool SessionPresentation::configure(const QJsonObject& config) {
         width < 1 || width > 16384 || height < 1 || height > 16384 || fps < 1 || fps > 1000 ||
         !(format & (VIDEO_FORMAT_MASK_H264 | VIDEO_FORMAT_MASK_H265 | VIDEO_FORMAT_MASK_AV1))) return false;
     stop(); m_Impl->m_Config = config; m_Impl->m_Generation = quint64(generation); m_Impl->m_ResetAttempts = 0;
+    m_Impl->m_LowLatencyOverride.reset();
     if (m_Impl->m_Canvas && m_Impl->m_Canvas->width() > 0 && m_Impl->m_Canvas->height() > 0 && !start()) {
         emit failed(tr("Unable to initialize the desktop canvas."));
         return false;
@@ -116,6 +119,7 @@ bool SessionPresentation::start() {
     // The pacer uses the visible canvas and its monotonic clock; it must not
     // request Wayland frame callbacks from the hidden SDL capability probe.
     params.enableFramePacing = params.enableVsync && m_Impl->m_Config.value("pacing").toBool();
+    params.lowLatency = m_Impl->m_LowLatencyOverride.value_or(m_Impl->m_Config.value("lowLatency").toBool());
     params.vds = StreamingPreferences::VideoDecoderSelection(m_Impl->m_Config.value("decoder").toInt());
     params.presentationCallbacks.frameReady = [this, generation] {
         QMetaObject::invokeMethod(this, [this, generation] {
@@ -184,6 +188,10 @@ void SessionPresentation::status(const QJsonObject& value) {
     };
     m_Impl->m_Source->updateMetadata(value.value("hdr").toBool(), hasMetadata ? &hdr : nullptr,
                              bounded("rtt"), bounded("variance"));
+}
+void SessionPresentation::setLowLatency(bool enabled) {
+    m_Impl->m_LowLatencyOverride = enabled;
+    if (m_Impl->m_Decoder) m_Impl->m_Decoder->setLowLatency(enabled);
 }
 QJsonObject SessionPresentation::capabilities() const {
     return {{"ok",true}, {"hardware",m_Impl->m_Decoder && m_Impl->m_Decoder->isHardwareAccelerated()},

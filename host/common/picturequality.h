@@ -14,6 +14,8 @@ inline bool sharpPictureBudget(int kbps, int width, int height) {
 }
 
 constexpr int kSharpFreshMaxQp = 30;
+constexpr int kSharpMotionMinQp = 34;
+constexpr std::int64_t kSharpMotionGapMs = 150;
 constexpr int kSharpRefineMinQp = 16;
 constexpr int kSharpRefineMaxQp = 22;
 constexpr int kSharpFineMinQp = 14;
@@ -61,20 +63,46 @@ public:
         applied = {minQp, 51}; // the regular rate setter successfully wrote this range
         strictStage = Stage::None;
         if (!active) {
-            fresh = refine = fine = retry = retryNeedsRefine = lastRequestedFresh = false;
+            fresh = refine = fine = retry = retryNeedsRefine = lastRequestedFresh = motionDirty = false;
             freshCooldownUntilMs = -1;
+            if (minQp <= 0) {
+                motionStreak = 0;
+                lastMotionCaptureMs = -1;
+                motionActive = false;
+            }
         }
     }
 
     // Mark a popped capture; conversion failure exits before it is consumed.
     // Continuous motion keeps re-marking fresh, staying at QP 30 (or lenient
-    // QP 51 during a drop cooldown) until motion stops.
+    // QP 51 during a drop cooldown / motion burst) until motion stops.
     void captured() {
         if (active) {
             fresh = true;
             refine = false;
             fine = false;
         }
+    }
+
+    // Detect sustained interactive motion (touch drag/swipe/scroll, window drag)
+    // vs single taps or small local typing damage. Consecutive non-small
+    // interactive captures within kSharpMotionGapMs relax fresh frames to
+    // [kSharpMotionMinQp, 51] so fast scrolling stays low-latency and small on
+    // the wire without triggering VideoToolbox drops or 1.2 s VBV cooldowns.
+    void noteMotion(std::int64_t nowMs, bool interactive, bool smallDamage = false) {
+        if (!interactive || smallDamage || nowMs < 0) {
+            motionStreak = 0;
+            motionActive = false;
+            return;
+        }
+        if (lastMotionCaptureMs >= 0 && nowMs >= lastMotionCaptureMs &&
+            nowMs - lastMotionCaptureMs <= kSharpMotionGapMs) {
+            motionStreak = std::min(motionStreak + 1, 10);
+        } else {
+            motionStreak = 1;
+        }
+        lastMotionCaptureMs = nowMs;
+        motionActive = motionStreak >= 2;
     }
 
     // Tiny updates (e.g. blinking caret / clock tick) do not need an extra
@@ -87,7 +115,7 @@ public:
     void noteEncoded(int bytes, std::int64_t nowMs = -1) {
         const bool inCooldown = nowMs >= 0 && freshCooldownUntilMs >= 0 && nowMs < freshCooldownUntilMs;
         if (bytes >= 0 && bytes <= kSharpSmallUpdateBytes) {
-            if (lastRequestedFresh && !inCooldown) {
+            if (lastRequestedFresh && !inCooldown && !motionDirty) {
                 refine = false;
                 fine = false;
             }
@@ -99,14 +127,25 @@ public:
     }
 
     bool pendingRefine() const { return active && (refine || fine); }
+    bool needsMotionRefine() const { return active && motionDirty && refine; }
 
     QualityRange requestedRange(bool key, std::int64_t nowMs = -1, bool recoveryKey = false) {
         if (key || !active) {
             strictStage = Stage::None;
-            fresh = refine = fine = retry = retryNeedsRefine = lastRequestedFresh = false;
+            fresh = refine = fine = retry = retryNeedsRefine = lastRequestedFresh = motionDirty = false;
             freshCooldownUntilMs = -1;
-            if (key && recoveryKey) {
-                return {std::max(baseMinimum, kSharpRecoveryIdrMinQp), 51};
+            if (key) {
+                motionStreak = 0;
+                lastMotionCaptureMs = -1;
+                motionActive = false;
+                if (recoveryKey) {
+                    return {std::max(baseMinimum, kSharpRecoveryIdrMinQp), 51};
+                }
+                return {baseMinimum, 51};
+            }
+            if (baseMinimum > 0 && motionActive &&
+                (nowMs < 0 || lastMotionCaptureMs < 0 || nowMs - lastMotionCaptureMs <= kSharpMotionGapMs)) {
+                return {std::max(baseMinimum, kSharpMotionMinQp), 51};
             }
             return {baseMinimum, 51};
         }
@@ -123,6 +162,12 @@ public:
             refine = true;
             fine = false;
             lastRequestedFresh = true;
+            if (motionActive &&
+                (nowMs < 0 || lastMotionCaptureMs < 0 || nowMs - lastMotionCaptureMs <= kSharpMotionGapMs)) {
+                strictStage = Stage::None;
+                motionDirty = true;
+                return {std::max(baseMinimum, kSharpMotionMinQp), 51};
+            }
             // After a strict drop under tight low-bitrate scrolling, hold fresh
             // motion lenient briefly so VideoToolbox does not drop every other
             // frame; refine stays armed to sharpen once motion stops and VBV drains.
@@ -177,6 +222,7 @@ public:
         if (currentPictureProduced) {
             if (strictStage == Stage::Refine) {
                 fine = true;
+                motionDirty = false;
             }
         } else {
             if (strictStage != Stage::None) {
@@ -197,10 +243,13 @@ public:
 private:
     enum class Stage { None, Fresh, Refine, Fine };
     bool active = false, fresh = false, refine = false, fine = false, retry = false, retryNeedsRefine = false, lastRequestedFresh = false;
+    bool motionActive = false, motionDirty = false;
     Stage strictStage = Stage::None;
     int baseMinimum = 22;
     int burstThresholdBytes = kSharpBurstFrameBytes;
+    int motionStreak = 0;
     std::int64_t freshCooldownUntilMs = -1;
+    std::int64_t lastMotionCaptureMs = -1;
     QualityRange applied {22, 51};
 };
 }

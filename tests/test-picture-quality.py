@@ -322,6 +322,31 @@ int main() {
     capture(sbase);
     Call sAfter {14, -1, 4250000}; assert(before(*sp, sAfter) == 0 && sc.min == 22 && sc.max == 30);
     assert(output(*sp, sAfter, sAfter.native) == 0 && finish(*sp, sAfter) == 0);
+
+    // Interactive touch swipe: motion burst relaxes to [34, 51] with zero property
+    // thrashing, then snaps straight to [16, 22] -> [14, 20] 65 ms after stop.
+    capture(sbase);
+    sp->deskport_quality.noteMotion(5000, true, false);
+    Call m0 {16, -1, 5000000}; assert(before(*sp, m0) == 0 && sc.min == 22 && sc.max == 30);
+    assert(output(*sp, m0, m0.native) == 0 && finish(*sp, m0) == 0);
+    capture(sbase);
+    sp->deskport_quality.noteMotion(5032, true, false);
+    Call m1 {17, -1, 5032000}; assert(before(*sp, m1) == 0 && sc.min == 34 && sc.max == 51);
+    assert(output(*sp, m1, m1.native) == 0 && finish(*sp, m1) == 0);
+    const auto writesInMotion = sc.writes.size();
+    for (int i = 0; i < 5; ++i) {
+        capture(sbase);
+        const std::int64_t ms = 5064 + i * 32;
+        sp->deskport_quality.noteMotion(ms, true, false);
+        Call mn {18 + i, -1, ms * 1000};
+        assert(before(*sp, mn) == 0 && sc.min == 34 && sc.max == 51);
+        assert(output(*sp, mn, mn.native) == 0 && finish(*sp, mn) == 0);
+    }
+    assert(sc.writes.size() == writesInMotion); // zero property thrashing while swiping
+    Call mRefine {23, -1, 5260000}; assert(before(*sp, mRefine) == 0 && sc.min == 16 && sc.max == 22);
+    assert(output(*sp, mRefine, mRefine.native) == 0 && finish(*sp, mRefine) == 0);
+    Call mFine {24, -1, 5510000}; assert(before(*sp, mFine) == 0 && sc.min == 14 && sc.max == 20);
+    assert(output(*sp, mFine, mFine.native) == 0 && finish(*sp, mFine) == 0);
 }
 '''
 

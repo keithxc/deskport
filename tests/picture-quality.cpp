@@ -282,5 +282,70 @@ int main() {
     scroll.configured(false, 22);
     assert(scroll.requestedRange(true, 2800, true) == (deskport::QualityRange{28, 51}));
     assert(scroll.requestedRange(true, 2850, false) == (deskport::QualityRange{22, 51}));
-    std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, motion/VBV cooldown, burst arming, continuous capture, KEY, recovery IDR QP floor and policy transitions\n";
+
+    // Continuous interactive motion (touch swipe / drag / scroll):
+    // - Single tap stays crisp at [22, 30].
+    // - Fast typing (smallDamage=true) stays crisp at [22, 30].
+    // - Sustained non-small interactive captures (<= 150 ms apart) relax to
+    //   [34, 51] without arming the 1.2 s VBV cooldown, and even a tiny trailing
+    //   inertia frame (<= 512 B) preserves needsMotionRefine() so stationary
+    //   sharpening fires immediately at t+65 ms -> [16, 22] -> [14, 20].
+    deskport::PictureQuality swipe;
+    swipe.configured(true, 22, 1360);
+    swipe.captured();
+    swipe.noteMotion(1000, true, false); // single tap / first frame
+    assert(swipe.requestedRange(false, 1000) == (deskport::QualityRange{22, 30}));
+    swipe.completed(true, 1000);
+    swipe.noteEncoded(5000, 1000);
+    assert(!swipe.needsMotionRefine());
+    // Fast typing with small local damage keeps [22, 30].
+    for (int t = 1080; t <= 1240; t += 80) {
+        swipe.captured();
+        swipe.noteMotion(t, true, true);
+        assert(swipe.requestedRange(false, t) == (deskport::QualityRange{22, 30}));
+        swipe.completed(true, t);
+        swipe.noteEncoded(1800, t);
+    }
+    // Real continuous touch swipe at 32 fps -> frame 1 [22, 30], frames 2+ [34, 51].
+    swipe.captured();
+    swipe.noteMotion(2000, true, false);
+    assert(swipe.requestedRange(false, 2000) == (deskport::QualityRange{22, 30}));
+    swipe.completed(true, 2000);
+    swipe.noteEncoded(12000, 2000);
+    for (int t = 2032; t <= 2160; t += 32) {
+        swipe.captured();
+        swipe.noteMotion(t, true, false);
+        assert(swipe.requestedRange(false, t) == (deskport::QualityRange{34, 51}));
+        swipe.completed(true, t);
+        swipe.noteEncoded(9000, t);
+        assert(swipe.needsMotionRefine());
+    }
+    // Tiny final inertia tail frame (<= 512 B) must NOT discard pending sharpen.
+    swipe.captured();
+    swipe.noteMotion(2192, true, false);
+    assert(swipe.requestedRange(false, 2192) == (deskport::QualityRange{34, 51}));
+    swipe.completed(true, 2192);
+    swipe.noteEncoded(300, 2192);
+    assert(swipe.pendingRefine() && swipe.needsMotionRefine());
+    // 65 ms after finger/inertia stops: immediate [16, 22] -> [14, 20] (no 1.2 s cooldown!).
+    assert(swipe.requestedRange(false, 2257) == (deskport::QualityRange{16, 22}));
+    swipe.completed(true, 2257);
+    assert(!swipe.needsMotionRefine() && swipe.pendingRefine());
+    assert(swipe.requestedRange(false, 2507) == (deskport::QualityRange{14, 20}));
+    swipe.completed(true, 2507);
+    assert(!swipe.pendingRefine());
+    // Later single tap (> 150 ms gap) resumes crisp [22, 30].
+    swipe.captured();
+    swipe.noteMotion(3000, true, false);
+    assert(swipe.requestedRange(false, 3000) == (deskport::QualityRange{22, 30}));
+    swipe.completed(true, 3000);
+    // Congested saver (active=false, baseMinimum=32) also relaxes to [34, 51] during swipe.
+    deskport::PictureQuality congestedSwipe;
+    congestedSwipe.configured(false, 32, 800);
+    congestedSwipe.noteMotion(4000, true, false);
+    assert(congestedSwipe.requestedRange(false, 4000) == (deskport::QualityRange{32, 51}));
+    congestedSwipe.noteMotion(4032, true, false);
+    assert(congestedSwipe.requestedRange(false, 4032) == (deskport::QualityRange{34, 51}));
+    assert(congestedSwipe.requestedRange(false, 4300) == (deskport::QualityRange{32, 51}));
+    std::cout << "PASS: fresh first attempt, sharpen range, caret skip, drop retry recovery, motion/VBV cooldown, burst arming, continuous capture, KEY, recovery IDR QP floor, interactive motion relaxation and policy transitions\n";
 }

@@ -480,6 +480,9 @@ bool FFmpegVideoDecoder::completeInitialization(const AVCodec* decoder, enum AVP
                                  params->presentationWindow)) {
             return false;
         }
+        const bool lowLatency = params->lowLatency || m_LowLatency.load(std::memory_order_acquire);
+        m_LowLatency.store(lowLatency, std::memory_order_release);
+        m_Pacer->setLowLatency(lowLatency);
     }
 
     m_VideoDecoderCtx = avcodec_alloc_context3(decoder);
@@ -1950,6 +1953,14 @@ int FFmpegVideoDecoder::submitDecodeUnit(PDECODE_UNIT du)
 bool FFmpegVideoDecoder::resizePresentation(const QSize& pixels)
 {
     return m_FrontendRenderer && m_FrontendRenderer->resizeEmbeddedPresentation(pixels);
+}
+
+void FFmpegVideoDecoder::setLowLatency(bool enabled)
+{
+    m_LowLatency.store(enabled, std::memory_order_release);
+    if (m_Pacer != nullptr) {
+        m_Pacer->setLowLatency(enabled);
+    }
 }
 
 void FFmpegVideoDecoder::renderFrameOnMainThread()

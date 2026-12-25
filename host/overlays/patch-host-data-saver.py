@@ -105,19 +105,22 @@ patch('src/video.cpp', '''      if (encode(frame_nr++, *session, packets, channe
         if (deskport_saving) {
           deskport_ambient.encoded(deskport_enc_interactive, deskport_bytes, deskport_has_damage, deskport_small_damage);
         }
-        const bool deskport_skip_refine = deskport_saving &&
-            deskport_ambient.suppressRefinement(deskport_enc_interactive, deskport_bytes, deskport_has_damage, deskport_small_damage);
-        if (!deskport_skip_refine) {
-          deskport_refinement.changed(deskport_change_candidate_ms, deskport_bytes);
-        }
-        deskport_change_candidate_ms = -1;
         if (deskport_avcodec_session) {
           const auto deskport_encoded_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
               std::chrono::steady_clock::now().time_since_epoch()).count();
           deskport_avcodec_session->deskport_quality.noteEncoded(deskport_bytes, deskport_encoded_ms);
         }
+        const bool deskport_motion_refine = deskport_avcodec_session &&
+            deskport_avcodec_session->deskport_quality.needsMotionRefine();
+        const bool deskport_skip_refine = deskport_saving && !deskport_motion_refine &&
+            deskport_ambient.suppressRefinement(deskport_enc_interactive, deskport_bytes, deskport_has_damage, deskport_small_damage);
+        if (!deskport_skip_refine) {
+          deskport_refinement.changed(deskport_change_candidate_ms, deskport_motion_refine ? -1 : deskport_bytes);
+        }
+        deskport_change_candidate_ms = -1;
         deskport_fast_refine = deskport_saving && !deskport_skip_refine &&
-            deskport_bytes > deskport::kSaverConvergedBytes &&
+            deskport_bytes >= 0 &&
+            (deskport_motion_refine || deskport_bytes > deskport::kSaverConvergedBytes) &&
             deskport_bytes <= deskport::saverFastRefineMaxBytes(deskport_applied_rate.kbps);
       } else {
         if (deskport_avcodec_session && deskport_bytes >= 0) {
@@ -175,6 +178,10 @@ patch('src/video.cpp', '''          if (session->convert(*img)) {
           deskport_last_damage_hint = img->deskport_damage_hint;
           if (deskport_saving) {
             deskport_ambient.captured(deskport_interactive, img->deskport_damage_hint >= 0, img->deskport_damage_hint == 1);
+            if (auto *deskport_avcodec_cap = dynamic_cast<avcodec_encode_session_t *>(session.get())) {
+              deskport_avcodec_cap->deskport_quality.noteMotion(
+                  deskport_captured_ms, deskport_interactive, img->deskport_damage_hint == 1);
+            }
           }
           if (deskport_saving && !deskport_saver_gate.admit(deskport_saver_us, requested_idr_frame, deskport_interactive,
                                                             deskport_ambient.active(deskport_interactive))) {

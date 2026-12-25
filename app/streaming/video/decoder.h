@@ -55,6 +55,7 @@ typedef struct _DECODER_PARAMETERS {
     int frameRate;
     bool enableVsync;
     bool enableFramePacing;
+    bool lowLatency = false;
     bool testOnly;
     // A child of the shell's persistent window. Null keeps the CLI path.
     QWindow* presentationWindow = nullptr;
@@ -90,5 +91,6 @@ public:
     virtual int submitDecodeUnit(PDECODE_UNIT du) = 0;
     virtual void renderFrameOnMainThread() = 0;
     virtual void setHdrMode(bool enabled) = 0;
+    virtual void setLowLatency(bool) {}
     virtual bool notifyWindowChanged(PWINDOW_STATE_CHANGE_INFO info) = 0;
 };

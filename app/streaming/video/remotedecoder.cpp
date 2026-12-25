@@ -33,7 +33,8 @@ bool RemoteVideoDecoder::initialize(PDECODER_PARAMETERS params) {
     m_Generation = ++generation;
     const QJsonObject config{{"generation",double(m_Generation)}, {"format",params->videoFormat},
         {"width",params->width}, {"height",params->height}, {"fps",params->frameRate},
-        {"vsync",params->enableVsync}, {"pacing",params->enableFramePacing}, {"decoder",int(params->vds)}};
+        {"vsync",params->enableVsync}, {"pacing",params->enableFramePacing},
+        {"lowLatency",params->lowLatency}, {"decoder",int(params->vds)}};
     m_Thread = std::thread(&RemoteVideoDecoder::run, this, QJsonDocument(config).toJson(QJsonDocument::Compact));
     std::unique_lock<std::mutex> lock(m_Mutex);
     return m_Ready.wait_for(lock, std::chrono::seconds(15), [this] { return m_Initialized || m_Failed; }) && m_Initialized;

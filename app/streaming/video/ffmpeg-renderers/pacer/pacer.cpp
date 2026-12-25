@@ -603,6 +603,28 @@ void Pacer::dropFrameForEnqueue(QQueue<AVFrame*>& queue)
     }
 }
 
+void Pacer::setLowLatency(bool enabled)
+{
+    const bool previous = m_LowLatency.exchange(enabled, std::memory_order_acq_rel);
+    if (!enabled || previous) {
+        return;
+    }
+
+    // Drain any frame waiting in the pacing queue immediately when switching
+    // to low-latency presentation (e.g. live Data saver toggle).
+    m_FrameQueueLock.lock();
+    if (!(m_RendererAttributes & RENDERER_ATTRIBUTE_FORCE_PACING) && !m_PacingQueue.isEmpty()) {
+        while (m_PacingQueue.size() > 1) {
+            AVFrame* stale = m_PacingQueue.dequeue();
+            av_frame_free(&stale);
+            m_VideoStats->pacerDroppedFrames++;
+        }
+        enqueueFrameForRenderingAndUnlock(m_PacingQueue.dequeue());
+        return;
+    }
+    m_FrameQueueLock.unlock();
+}
+
 void Pacer::submitFrame(AVFrame* frame)
 {
     // Make sure initialize() has been called
@@ -610,7 +632,9 @@ void Pacer::submitFrame(AVFrame* frame)
 
     // Queue the frame and possibly wake up the render thread
     m_FrameQueueLock.lock();
-    if (m_VsyncSource != nullptr || m_ClockPacing) {
+    const bool bypassPacing = m_LowLatency.load(std::memory_order_relaxed) &&
+        !(m_RendererAttributes & RENDERER_ATTRIBUTE_FORCE_PACING);
+    if (!bypassPacing && (m_VsyncSource != nullptr || m_ClockPacing)) {
         dropFrameForEnqueue(m_PacingQueue);
         m_PacingQueue.enqueue(frame);
         m_PacingQueueNotEmpty.wakeOne();

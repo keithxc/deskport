@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <functional>
 #include <QQueue>
 
@@ -29,6 +30,7 @@ public:
     virtual void renderFrameOnMainThread() override;
     bool resizePresentation(const QSize& pixels);
     virtual void setHdrMode(bool enabled) override;
+    virtual void setLowLatency(bool enabled) override;
     virtual bool notifyWindowChanged(PWINDOW_STATE_CHANGE_INFO info) override;
 
     virtual IFFmpegRenderer* getBackendRenderer();
@@ -120,6 +122,7 @@ private:
     int m_VideoFormat;
     bool m_NeedsSpsFixup;
     bool m_TestOnly;
+    std::atomic<bool> m_LowLatency{false};
     SDL_Thread* m_DecoderThread;
     SDL_atomic_t m_DecoderThreadShouldQuit;
 

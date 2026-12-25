@@ -18,7 +18,8 @@
 
 bool Session::chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
                             SDL_Window* window, int videoFormat, int width, int height,
-                            int frameRate, bool enableVsync, bool enableFramePacing, bool testOnly, IVideoDecoder*& chosenDecoder)
+                            int frameRate, bool enableVsync, bool enableFramePacing, bool testOnly,
+                            IVideoDecoder*& chosenDecoder, bool lowLatency)
 {
     DECODER_PARAMETERS params;
 
@@ -34,6 +35,7 @@ bool Session::chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
     params.window = window;
     params.enableVsync = enableVsync;
     params.enableFramePacing = enableFramePacing;
+    params.lowLatency = lowLatency;
     params.testOnly = testOnly;
     params.vds = vds;
     if (!testOnly && CanvasBridge::enabled()) {

@@ -36,6 +36,8 @@ public:
 
     bool initialize(SDL_Window* window, int maxVideoFps, bool enablePacing, QWindow* presentationWindow = nullptr);
 
+    void setLowLatency(bool enabled);
+
     void signalVsync();
 
     void renderOnMainThread();
@@ -91,5 +93,6 @@ private:
     PVIDEO_STATS m_VideoStats;
     int m_RendererAttributes;
     bool m_ClockPacing = false;
+    std::atomic<bool> m_LowLatency{false};
     VideoPresentationCallbacks m_Callbacks;
 };
