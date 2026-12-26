@@ -6,7 +6,13 @@
 #endif
 
 #include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMutexLocker>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QVariantMap>
 
 #ifdef QT_GUI_LIB
@@ -16,6 +22,37 @@
 
 namespace {
 TailscaleManager *gTailscaleManager = nullptr;
+
+#ifdef DESKPORT_ENABLE_TSNETKIT
+constexpr const char *kTsnetPrefGroup = "tsnetkit";
+constexpr const char *kTsnetPrefControlUrl = "controlURL";
+constexpr const char *kTsnetPrefHostname = "hostname";
+constexpr const char *kTsnetPrefConfigured = "configured";
+
+QString tailscaleStateDirPath() {
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    return QDir(base).filePath(QStringLiteral("tsnetkit-state"));
+}
+
+bool hasConfiguredPref() {
+    QSettings s;
+    s.beginGroup(QString::fromLatin1(kTsnetPrefGroup));
+    return s.contains(QString::fromLatin1(kTsnetPrefConfigured));
+}
+
+bool readConfiguredPref() {
+    QSettings s;
+    s.beginGroup(QString::fromLatin1(kTsnetPrefGroup));
+    return s.value(QString::fromLatin1(kTsnetPrefConfigured), false).toBool();
+}
+
+void writeConfiguredPref(bool configured) {
+    QSettings s;
+    s.beginGroup(QString::fromLatin1(kTsnetPrefGroup));
+    s.setValue(QString::fromLatin1(kTsnetPrefConfigured), configured);
+    s.sync();
+}
+#endif
 
 #ifdef DESKPORT_ENABLE_TSNETKIT
 QString formatLocalizedRoute(const tsnetkit::PeerRoute &route) {
@@ -56,6 +93,7 @@ TailscaleManager::TailscaleManager(QObject *parent) : QObject(parent) {
 #ifdef DESKPORT_ENABLE_TSNETKIT
     auto *ctrl = tsnetkit::TSNetController::instance();
     connect(ctrl, &tsnetkit::TSNetController::statusChanged, this, [this]() {
+        syncConfiguredFromStatus();
         applyHostListeners();
         emit changed();
     });
@@ -83,6 +121,66 @@ TailscaleManager *TailscaleManager::instance() {
 bool TailscaleManager::available() const {
 #ifdef DESKPORT_ENABLE_TSNETKIT
     return tsnetkit::TSNetController::instance()->isLibraryAvailable();
+#else
+    return false;
+#endif
+}
+
+bool TailscaleManager::stateFileHasRegisteredProfile(const QString &stateFilePath) {
+    QFile file(stateFilePath);
+    if (!file.exists() || !file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QByteArray raw = file.read(1024 * 1024);
+    if (raw.isEmpty()) {
+        return false;
+    }
+    QJsonParseError err;
+    const QJsonDocument doc = QJsonDocument::fromJson(raw, &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject()) {
+        return false;
+    }
+    const QJsonObject obj = doc.object();
+    if (obj.value(QStringLiteral("_current-profile")).toString().trimmed().isEmpty()) {
+        return false;
+    }
+    for (auto it = obj.constBegin(); it != obj.constEnd(); ++it) {
+        if (it.key().startsWith(QStringLiteral("profile-")) && !it.value().toString().trimmed().isEmpty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool TailscaleManager::hasSavedNodeIdentity() const {
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    return stateFileHasRegisteredProfile(QDir(tailscaleStateDirPath()).filePath(QStringLiteral("tailscaled.state")));
+#else
+    return false;
+#endif
+}
+
+void TailscaleManager::syncConfiguredFromStatus() {
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    const auto st = tsnetkit::TSNetController::instance()->status().effectiveState;
+    if (st == tsnetkit::EffectiveState::Running || st == tsnetkit::EffectiveState::NeedsMachineAuth) {
+        if (!readConfiguredPref()) {
+            writeConfiguredPref(true);
+        }
+    }
+#endif
+}
+
+bool TailscaleManager::configured() const {
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    const auto st = tsnetkit::TSNetController::instance()->status().effectiveState;
+    if (st == tsnetkit::EffectiveState::Running || st == tsnetkit::EffectiveState::NeedsMachineAuth) {
+        return true;
+    }
+    if (hasConfiguredPref()) {
+        return readConfiguredPref();
+    }
+    return hasSavedNodeIdentity();
 #else
     return false;
 #endif
@@ -245,29 +343,63 @@ QVariantList TailscaleManager::peers() const {
 
 void TailscaleManager::bootstrap() {
 #ifdef DESKPORT_ENABLE_TSNETKIT
-    tsnetkit::TSNetController::instance()->bootstrap();
+    auto *ctrl = tsnetkit::TSNetController::instance();
+    const bool savedIdentity = hasSavedNodeIdentity();
+    writeConfiguredPref(savedIdentity);
+    if (ctrl->enabled() && !savedIdentity) {
+        ctrl->disable();
+    }
+    ctrl->bootstrap();
+    syncConfiguredFromStatus();
 #endif
 }
 
 void TailscaleManager::setEnabled(bool on) {
 #ifdef DESKPORT_ENABLE_TSNETKIT
     auto *ctrl = tsnetkit::TSNetController::instance();
-    if (on) ctrl->enable(ctrl->controlUrl(), ctrl->hostname(), QString(), false);
-    else ctrl->disable();
+    if (on) {
+        if (!configured()) return;
+        ctrl->enable(ctrl->controlUrl(), ctrl->hostname(), QString(), false);
+    } else {
+        ctrl->disable();
+    }
 #else
     Q_UNUSED(on);
+#endif
+}
+
+void TailscaleManager::startInteractiveSignIn() {
+#ifdef DESKPORT_ENABLE_TSNETKIT
+    auto *ctrl = tsnetkit::TSNetController::instance();
+    ctrl->enable(ctrl->controlUrl(), ctrl->hostname(), QString(), false);
 #endif
 }
 
 void TailscaleManager::saveConfig(const QString &url, const QString &host) {
 #ifdef DESKPORT_ENABLE_TSNETKIT
     auto *ctrl = tsnetkit::TSNetController::instance();
-    const bool urlChanged = url.trimmed() != ctrl->controlUrl().trimmed();
+    const QString trimmedUrl = url.trimmed();
+    const QString trimmedHost = host.trimmed();
+    const bool urlChanged = trimmedUrl != ctrl->controlUrl().trimmed();
+    if (urlChanged) {
+        writeConfiguredPref(false);
+    }
     if (ctrl->enabled()) {
-        ctrl->enable(url.trimmed(), host.trimmed(), QString(), urlChanged);
+        ctrl->enable(trimmedUrl, trimmedHost, QString(), urlChanged);
     } else {
-        ctrl->enable(url.trimmed(), host.trimmed(), QString(), urlChanged);
-        ctrl->disable();
+        QSettings s;
+        s.beginGroup(QString::fromLatin1(kTsnetPrefGroup));
+        s.setValue(QString::fromLatin1(kTsnetPrefControlUrl), trimmedUrl);
+        if (!trimmedHost.isEmpty()) {
+            s.setValue(QString::fromLatin1(kTsnetPrefHostname), trimmedHost);
+        } else {
+            s.remove(QString::fromLatin1(kTsnetPrefHostname));
+        }
+        s.sync();
+        if (urlChanged) {
+            QDir(tailscaleStateDirPath()).removeRecursively();
+        }
+        emit changed();
     }
 #else
     Q_UNUSED(url); Q_UNUSED(host);
@@ -278,6 +410,7 @@ void TailscaleManager::signInWithAuthKey(const QString &authKey) {
 #ifdef DESKPORT_ENABLE_TSNETKIT
     auto *ctrl = tsnetkit::TSNetController::instance();
     if (authKey.trimmed().isEmpty()) return;
+    writeConfiguredPref(false);
     ctrl->enable(ctrl->controlUrl(), ctrl->hostname(), authKey.trimmed(), true);
 #else
     Q_UNUSED(authKey);
@@ -286,7 +419,9 @@ void TailscaleManager::signInWithAuthKey(const QString &authKey) {
 
 void TailscaleManager::logout() {
 #ifdef DESKPORT_ENABLE_TSNETKIT
+    writeConfiguredPref(false);
     tsnetkit::TSNetController::instance()->logout();
+    emit changed();
 #endif
 }
 

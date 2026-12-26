@@ -11,6 +11,7 @@
 class TailscaleManager : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool available READ available CONSTANT)
+    Q_PROPERTY(bool configured READ configured NOTIFY changed)
     Q_PROPERTY(bool enabled READ enabled NOTIFY changed)
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(QString summaryText READ summaryText NOTIFY changed)
@@ -32,6 +33,7 @@ public:
     static TailscaleManager *instance();
 
     bool available() const;
+    bool configured() const;
     bool enabled() const;
     QString state() const;
     QString summaryText() const;
@@ -49,6 +51,7 @@ public:
     void bootstrap();
 
     Q_INVOKABLE void setEnabled(bool on);
+    Q_INVOKABLE void startInteractiveSignIn();
     Q_INVOKABLE void saveConfig(const QString &controlUrl, const QString &hostname);
     Q_INVOKABLE void signInWithAuthKey(const QString &authKey);
     Q_INVOKABLE void logout();
@@ -59,6 +62,7 @@ public:
     Q_INVOKABLE bool copyText(const QString &text) const;
 
     // Static helpers for transport layers (thread-safe; safe when disabled or uncompiled).
+    static bool stateFileHasRegisteredProfile(const QString &stateFilePath);
     static bool resolveTcp(const QString &host, uint16_t port, QString *outHost, uint16_t *outPort);
     static uint16_t openUdpForward(const QString &host, uint16_t port);
     static void closeUdpForward(uint16_t localPort);
@@ -79,6 +83,8 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
+    void syncConfiguredFromStatus();
+    bool hasSavedNodeIdentity() const;
     void applyHostListeners();
 
     bool hostActive_ = false;

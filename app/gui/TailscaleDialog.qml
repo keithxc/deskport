@@ -163,6 +163,7 @@ NavigableDialog {
 
                 UiRow {
                     objectName: "tailscaleEnableSwitch"
+                    visible: dialog.manager !== null && dialog.manager.configured
                     iconSource: "qrc:/res/ui/link.svg"
                     title: qsTr("Enable built-in Tailscale")
                     switchable: true
@@ -413,9 +414,20 @@ NavigableDialog {
                         spacing: 8
 
                         UiButton {
+                            objectName: "tailscaleSignInButton"
+                            visible: dialog.manager !== null && !dialog.manager.configured
+                            text: qsTr("Sign in")
+                            filled: true
+                            onClicked: {
+                                if (!dialog.validateAndSaveConfig()) return
+                                if (dialog.manager) dialog.manager.startInteractiveSignIn()
+                            }
+                        }
+                        UiButton {
                             objectName: "tailscaleSaveButton"
                             text: qsTr("Save")
-                            filled: true
+                            filled: dialog.manager !== null && dialog.manager.configured
+                            tinted: dialog.manager !== null && !dialog.manager.configured
                             onClicked: dialog.validateAndSaveConfig()
                         }
                         UiButton {
@@ -514,7 +526,7 @@ NavigableDialog {
                 UiRow {
                     id: logoutRow
                     objectName: "tailscaleLogoutRow"
-                    visible: dialog.manager !== null && (dialog.manager.enabled || dialog.manager.selfIp.length > 0)
+                    visible: dialog.manager !== null && (dialog.manager.configured || dialog.manager.enabled || dialog.manager.selfIp.length > 0)
                     iconSource: "qrc:/res/ui/disconnect.svg"
                     title: qsTr("Sign out & reset node")
                     destructive: true

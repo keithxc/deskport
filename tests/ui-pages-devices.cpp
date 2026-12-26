@@ -527,6 +527,7 @@ void UiPages::tailscaleDialogRendersAndValidatesWithoutWarnings() {
         tsFixture.setData(R"(import QtQuick 2.12
 QtObject {
     property bool available: true
+    property bool configured: true
     property bool enabled: true
     property string state: "running"
     property string summaryText: "100.64.0.10"
@@ -548,9 +549,11 @@ QtObject {
     property string signedKey: ""
     property int refreshes: 0
     property int logouts: 0
+    property int interactiveSignIns: 0
     property string pingedTarget: ""
     signal pingFinished(string target, bool ok, string summary)
-    function setEnabled(on) { enabled = on }
+    function setEnabled(on) { if (!on || configured) enabled = on }
+    function startInteractiveSignIn() { interactiveSignIns++; enabled = true }
     function saveConfig(url, host) { savedUrl = url; savedHost = host; controlUrl = url; hostname = host }
     function signInWithAuthKey(key) { signedKey = key }
     function logout() { logouts++ }
@@ -600,6 +603,30 @@ QtObject {
         QCOMPARE(ts->property("pingedTarget").toString(), QString("100.64.0.20"));
         auto pingNotice = findVisual(dialogContent, "tailscalePingNotice"); QVERIFY(pingNotice);
         QVERIFY(pingNotice->property("text").toString().contains("Direct P2P"));
+        auto enableSwitch = dialog->findChild<QObject*>("tailscaleEnableSwitch"); QVERIFY(enableSwitch);
+        auto signInBtn = dialog->findChild<QObject*>("tailscaleSignInButton"); QVERIFY(signInBtn);
+        auto logoutRow = dialog->findChild<QObject*>("tailscaleLogoutRow"); QVERIFY(logoutRow);
+        QVERIFY(enableSwitch->property("visible").toBool());
+        QVERIFY(!signInBtn->property("visible").toBool());
+        QVERIFY(logoutRow->property("visible").toBool());
+        ts->setProperty("configured", false);
+        ts->setProperty("enabled", false);
+        ts->setProperty("selfIp", QString());
+        ts->setProperty("authUrl", QString());
+        ts->setProperty("state", QString("disabled"));
+        QVERIFY(!enableSwitch->property("visible").toBool());
+        QVERIFY(signInBtn->property("visible").toBool());
+        QVERIFY(!logoutRow->property("visible").toBool());
+        QVERIFY(QMetaObject::invokeMethod(signInBtn, "clicked"));
+        QCOMPARE(ts->property("interactiveSignIns").toInt(), 1);
+        QVERIFY(ts->property("enabled").toBool());
+        QVERIFY(!enableSwitch->property("visible").toBool());
+        QVERIFY(logoutRow->property("visible").toBool());
+        ts->setProperty("configured", true);
+        ts->setProperty("enabled", false);
+        QVERIFY(enableSwitch->property("visible").toBool());
+        QVERIFY(!signInBtn->property("visible").toBool());
+        QVERIFY(logoutRow->property("visible").toBool());
         const auto bad = warnings.filter(QRegularExpression("ReferenceError|TypeError|binding loop|Binding loop|Cannot assign|Unable to assign|Missing parent|Component is not ready"));
         QVERIFY2(bad.isEmpty(), qPrintable(bad.join('\n')));
 }
