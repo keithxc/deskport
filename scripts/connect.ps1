@@ -6,7 +6,7 @@
 #
 # Environment overrides:
 #   DESKPORT_BIN                Use a specific local deskport.exe without downloading.
-#   DESKPORT_VERSION            Pin a release version (e.g. 2.9.5 or v2.9.5; default: latest).
+#   DESKPORT_VERSION            Pin a release version (e.g. 2.9.8 or v2.9.8; default: latest).
 #   DESKPORT_DOWNLOAD_BASE_URL  Base URL containing release assets and SHA256SUMS.txt.
 #   DESKPORT_CACHE_DIR          Override local cache directory.
 #   DESKPORT_FORCE_DOWNLOAD=1   Skip pre-installed DeskPort and use cached download.
@@ -14,7 +14,7 @@
 
 $ErrorActionPreference = 'Stop'
 $Repo = 'keithxc/deskport'
-$DefaultVersion = '2.9.5'
+$DefaultVersion = '2.9.8'
 $PagesUrl = 'https://keithxc.github.io/deskport/connect.ps1'
 
 function Write-Info([string]$Msg) {

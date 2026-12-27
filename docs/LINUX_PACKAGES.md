@@ -4,7 +4,7 @@ For full desktop VM install/upgrade/rollback/removal coverage and its limits,
 see [Linux desktop acceptance](LINUX_DESKTOP_ACCEPTANCE.md). Container package
 checks and AppImage GUI smoke do not establish that lifecycle matrix.
 
-DeskPort 2.9.5 provides x86_64 and ARM64 (`aarch64`) Linux downloads for users who do not build from
+DeskPort 2.9.8 provides x86_64 and ARM64 (`aarch64`) Linux downloads for users who do not build from
 source. The AppImage and native packages contain the viewer, a separate Sunshine
 host tree, Qt and media libraries. The Flatpak is a **client-only** package. Linux remote video uses libplacebo
 and requires a working Vulkan driver; the device list remains available when
@@ -19,9 +19,9 @@ their glibc 2.39 minimum. Hardware encoding, decoding and virtual displays still
 depend on the host kernel, GPU drivers and compositor.
 
 Verify downloads with `SHA256SUMS.txt` from the
-[release page](https://github.com/keithxc/deskport/releases/tag/v2.9.5).
-See [Linux verification](https://github.com/keithxc/deskport/releases/download/v2.9.5/VERIFICATION-linux.txt)
-and [release provenance](https://github.com/keithxc/deskport/releases/download/v2.9.5/PROVENANCE.json)
+[release page](https://github.com/keithxc/deskport/releases/tag/v2.9.8).
+See [Linux verification](https://github.com/keithxc/deskport/releases/download/v2.9.8/VERIFICATION-linux.txt)
+and [release provenance](https://github.com/keithxc/deskport/releases/download/v2.9.8/PROVENANCE.json)
 for the package identities, checks and limits.
 
 ## Upgrading
@@ -39,8 +39,8 @@ Release filenames contain the application version and target platform. To
 replace an installed package of the same version, request reinstall: for RPM
 use `sudo dnf reinstall ./PACKAGE.rpm`; for a fresh install or an older version
 use `sudo dnf install ./PACKAGE.rpm`. DEB and Flatpak examples below request
-reinstall. The 2.9.5 desktop binaries are built from the `v2.9.5` release tag
-(see `PROVENANCE.json` for the exact commit); Nix examples select `v2.9.5`.
+reinstall. The 2.9.8 desktop binaries are built from the `v2.9.8` release tag
+(see `PROVENANCE.json` for the exact commit); Nix examples select `v2.9.8`.
 
 Debian 13's KWin 6.3 lacks the 6.6+ virtual-display helper prerequisites.
 The 0.7.7 Omarchy isolated canvas test reached 11 stages before the same
@@ -51,20 +51,20 @@ establish physical input or live-streaming behavior.
 
 | Format | Target | Install |
 | --- | --- | --- |
-| portable `.tar.gz` | x86_64 / aarch64, glibc 2.39+ | Extract `DeskPort-2.9.5-linux-<arch>.tar.gz` and run `DeskPort.AppDir/AppRun` |
-| `.deb` | Ubuntu 24.04+, Debian 13+ (`amd64` / `arm64`) | `sudo apt install --reinstall ./deskport_2.9.5_<amd64\|arm64>.deb` |
-| `.rpm` | Fedora 44 (`x86_64` / `aarch64`) | Existing 2.9.5: `sudo dnf reinstall ./deskport-2.9.5.<x86_64\|aarch64>.rpm`; fresh install or older version: use `dnf install` instead |
-| `.pkg.tar.zst` | Current Arch Linux (`x86_64` / `aarch64` Arch ARM) | `sudo pacman -U ./deskport-2.9.5-<x86_64\|aarch64>.pkg.tar.zst` |
-| `.AppImage` | x86_64 / aarch64 glibc desktops, private runtime included | Make executable, then open (`DeskPort-2.9.5-<x86_64\|aarch64>.AppImage`) |
+| portable `.tar.gz` | x86_64 / aarch64, glibc 2.39+ | Extract `DeskPort-2.9.8-linux-<arch>.tar.gz` and run `DeskPort.AppDir/AppRun` |
+| `.deb` | Ubuntu 24.04+, Debian 13+ (`amd64` / `arm64`) | `sudo apt install --reinstall ./deskport_2.9.8_<amd64\|arm64>.deb` |
+| `.rpm` | Fedora 44 (`x86_64` / `aarch64`) | Existing 2.9.8: `sudo dnf reinstall ./deskport-2.9.8.<x86_64\|aarch64>.rpm`; fresh install or older version: use `dnf install` instead |
+| `.pkg.tar.zst` | Current Arch Linux (`x86_64` / `aarch64` Arch ARM) | `sudo pacman -U ./deskport-2.9.8-<x86_64\|aarch64>.pkg.tar.zst` |
+| `.AppImage` | x86_64 / aarch64 glibc desktops, private runtime included | Make executable, then open (`DeskPort-2.9.8-<x86_64\|aarch64>.AppImage`) |
 | `.flatpak` | Distributions with Flatpak and Freedesktop Platform 25.08 (`x86_64` / `aarch64`) | See below |
-| Nix | NixOS / Linux with Nix (`x86_64-linux` / `aarch64-linux`) | `nix run --refresh github:keithxc/deskport/v2.9.5` |
+| Nix | NixOS / Linux with Nix (`x86_64-linux` / `aarch64-linux`) | `nix run --refresh github:keithxc/deskport/v2.9.8` |
 
 Native packages install a private runtime in `/opt/deskport`, an application-menu
 entry and `/usr/bin/deskport`. Package managers install required system graphics,
 font, audio and PipeWire libraries. These are upstream portable binary packages,
 not entries in the distributions' official repositories or the AUR. RPM support
 does not imply compatibility with RHEL, CentOS or openSUSE. ARM64 (`aarch64`)
-Linux packages are included in 2.9.5 (verified across ARM64 Ubuntu 24.04,
+Linux packages are included in 2.9.8 (verified across ARM64 Ubuntu 24.04,
 Debian 13, Fedora 44, Arch Linux ARM, Ubuntu 22.04 Xvfb, Flatpak, NixOS, and a
 headless KWin 6.8.4 Wayland compositor; hardware GPU decode/encode remains
 board- and driver-specific). Ubuntu 22.04 and Debian 12 need the AppImage, Flatpak or a separately
@@ -73,8 +73,8 @@ supported source/Nix build rather than the native glibc 2.39 binaries.
 For AppImage:
 
 ```sh
-chmod +x DeskPort-2.9.5-x86_64.AppImage
-./DeskPort-2.9.5-x86_64.AppImage
+chmod +x DeskPort-2.9.8-x86_64.AppImage
+./DeskPort-2.9.8-x86_64.AppImage
 ```
 
 Keep the AppImage in a permanent location before enabling login startup. Moving
@@ -85,7 +85,7 @@ AppImage with an FHS environment. Desktop graphics drivers remain system-provide
 For Flatpak:
 
 ```sh
-flatpak install --user --reinstall ./DeskPort-2.9.5-client-x86_64.flatpak
+flatpak install --user --reinstall ./DeskPort-2.9.8-client-x86_64.flatpak
 flatpak run io.github.keithxc.DeskPort
 ```
 
@@ -113,11 +113,11 @@ Do not use `yay -S deskport-bin` until this page confirms publication.
 For the existing release package:
 
 ```sh
-sudo pacman -U ./deskport-2.9.5-x86_64.pkg.tar.zst
+sudo pacman -U ./deskport-2.9.8-x86_64.pkg.tar.zst
 ```
 
 The retained AUR candidate recipe targets historical version 0.6.3, not the
-current 2.9.5 release. Use the release package above for the current version.
+current 2.9.8 release. Use the release package above for the current version.
 To build that historical candidate locally, from a checkout containing the recipe:
 
 ```sh
@@ -140,7 +140,7 @@ repositories. Future AUR publication will not enable `pacman -S deskport`.
 **Available now:** the upstream flake, pinned to the release tag:
 
 ```sh
-nix run --refresh github:keithxc/deskport/v2.9.5
+nix run --refresh github:keithxc/deskport/v2.9.8
 ```
 
 For a flake-based NixOS configuration, add the input and install its package in a
@@ -148,7 +148,7 @@ module that receives `inputs` through your existing `specialArgs` configuration:
 
 ```nix
 # flake.nix inputs
-inputs.deskport.url = "github:keithxc/deskport/v2.9.5";
+inputs.deskport.url = "github:keithxc/deskport/v2.9.8";
 
 # NixOS module
 { inputs, pkgs, ... }: {
