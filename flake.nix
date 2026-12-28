@@ -95,6 +95,7 @@
           '';
           postInstall = ''
             mkdir -p "$out/libexec" "$out/share/doc/deskport/licenses"
+            cp LICENSE COPYING "$out/share/doc/deskport/licenses/"
             cp "${tsnetkitPkg}/share/tsnetkit/licenses/THIRD_PARTY_NOTICES.md" \
               "$out/share/doc/deskport/licenses/TSNetKit-THIRD_PARTY_NOTICES.md"
             if [ -f TEST_BUILD_ID ]; then
@@ -123,7 +124,13 @@
             description = "Experimental remote desktop development client based on Moonlight";
             homepage = "https://github.com/keithxc/deskport";
             changelog = "https://github.com/keithxc/deskport/blob/main/docs/ROADMAP.md";
-            license = pkgs.lib.licenses.gpl3Plus;
+            license = {
+              fullName = "GNU General Public License v3.0 + NO CLAUDE Exclusion";
+              shortName = "GPL-3.0-No-Claude";
+              spdxId = "LicenseRef-GPL-3.0-No-Claude";
+              url = "https://github.com/keithxc/deskport/blob/main/LICENSE";
+              redistributable = true;
+            };
             mainProgram = "deskport";
             platforms = systems;
             maintainers = [ ];

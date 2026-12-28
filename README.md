@@ -43,7 +43,7 @@
   <a href="https://github.com/keithxc/deskport/releases/tag/v2.9.8"><img alt="Desktop release" src="https://img.shields.io/badge/desktop-2.9.8-71e0c3"></a>
   <a href="https://apps.apple.com/us/app/deskport/id6812389978"><img alt="App Store" src="https://img.shields.io/badge/App%20Store-iPhone%20%26%20iPad%20%C2%B7%20%244.99-0a84ff?logo=apple&logoColor=white"></a>
   <a href="https://github.com/keithxc/deskport/releases/download/v2.9.1/DeskPort-2.9.1-71.apk"><img alt="Android 2.9.1 APK" src="https://img.shields.io/badge/Android-2.9.1%20APK-206d3a?logo=android&amp;logoColor=white"></a> <del>$4.99</del>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0%20%2B%20No%20Claude-red"></a>
 </p>
 
 ---
@@ -694,9 +694,13 @@ in the macOS, Windows and Linux host packages (not the viewer-only Flatpak) and
 supplied by the Linux Nix package. Separately installed Sunshine services keep
 their own settings and credentials.
 
-GPL-3.0-or-later; see [LICENSE](LICENSE), retained source notices and the
-license of each vendored dependency listed in [docs/VENDORED.md](docs/VENDORED.md). Original documentation is preserved in
-[README.upstream.md](docs/readme/README.upstream.md).
+Original DeskPort contributions are licensed under **GNU GPL-3.0 + No Claude
+(`LicenseRef-GPL-3.0-No-Claude`)**; see [LICENSE](LICENSE). Inherited upstream
+Moonlight Qt and Sunshine code and other third-party GPL-3.0 components remain
+governed by the unmodified verbatim GNU GPL-3.0 in [COPYING](COPYING) per
+GPL-3.0 Section 7, together with retained source notices and the license of each
+vendored dependency listed in [docs/VENDORED.md](docs/VENDORED.md). Original
+documentation is preserved in [README.upstream.md](docs/readme/README.upstream.md).
 
 ### Diagnostics and feedback
 
