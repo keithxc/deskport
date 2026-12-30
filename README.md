@@ -42,7 +42,7 @@
 <p align="center">
   <a href="https://github.com/keithxc/deskport/releases/tag/v2.9.8"><img alt="Desktop release" src="https://img.shields.io/badge/desktop-2.9.8-71e0c3"></a>
   <a href="https://apps.apple.com/us/app/deskport/id6812389978"><img alt="App Store" src="https://img.shields.io/badge/App%20Store-iPhone%20%26%20iPad%20%C2%B7%20%244.99-0a84ff?logo=apple&logoColor=white"></a>
-  <a href="https://github.com/keithxc/deskport/releases/download/v2.9.1/DeskPort-2.9.1-71.apk"><img alt="Android 2.9.1 APK" src="https://img.shields.io/badge/Android-2.9.1%20APK-206d3a?logo=android&amp;logoColor=white"></a> <del>$4.99</del>
+  <a href="https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-76.apk"><img alt="Android 2.9.8 APK" src="https://img.shields.io/badge/Android-2.9.8%20APK-206d3a?logo=android&amp;logoColor=white"></a> <del>$4.99</del>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0%20%2B%20No%20Claude-red"></a>
 </p>
 
@@ -113,7 +113,7 @@ does not certify every feature on every GPU or OS session. For 2.9.8, see the
 | Linux x86_64 | Viewer + host; adaptive workspace on capable KWin, Mutter and Hyprland hosts | **2.9.8**: DEB, RPM, Arch, AppImage, portable archive and Nix | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.8) · [installation guide](docs/LINUX_PACKAGES.md) |
 | Linux x86_64 Flatpak | Viewer only | **2.9.8**, Freedesktop Platform 25.08 | [Release](https://github.com/keithxc/deskport/releases/tag/v2.9.8) |
 | iPhone / iPad, iOS/iPadOS 15+ | Client only | App Store; newer builds tested separately in TestFlight | [App Store](https://apps.apple.com/us/app/deskport/id6812389978) |
-| Android 8.0+ | Client only | **2.9.1 (71)** · Google Play closed testing in progress | [Download APK](https://github.com/keithxc/deskport/releases/download/v2.9.1/DeskPort-2.9.1-71.apk) |
+| Android 8.0+ | Client only | **2.9.8 (76)** · Google Play closed testing in progress | [Download APK](https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-76.apk) |
 | Windows x64 | Viewer + host + virtual display | **2.9.8**; full installer hosts, portable ZIP views; application and installer unsigned | [Installer](https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-windows-x64-setup-full.exe) · [Portable viewer](https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-windows-x64-portable-full.zip) |
 | Windows ARM64 | Viewer + host + virtual display (native ARM64) | **2.9.8**; built and verified on Windows 11 ARM64; application and installer unsigned | [Installer](https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-windows-arm64-setup-full.exe) · [Portable](https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-windows-arm64-portable-full.zip) |
 | Linux ARM64 / Intel Mac | Not qualified | No verified release package | — |
@@ -164,7 +164,7 @@ With Nix: `nix run --refresh github:keithxc/deskport/v2.9.8`.
 The [portable tar archive](https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-linux-x86_64.tar.gz)
 also requires glibc 2.39+. Flatpak provides viewing only. Before installing, require the published [SHA-256 checksums](https://github.com/keithxc/deskport/releases/download/v2.9.8/SHA256SUMS.txt), a [verification report](https://github.com/keithxc/deskport/releases/download/v2.9.8/VERIFICATION.txt), and [Linux package verification](https://github.com/keithxc/deskport/releases/download/v2.9.8/VERIFICATION-linux.txt).
 
-**Android 2.9.1 (71)** · ~~$4.99~~ · Until Google Play closed testing is complete, the [APK](https://github.com/keithxc/deskport/releases/download/v2.9.1/DeskPort-2.9.1-71.apk) is available on GitHub. The mobile clients are closed source. GitHub temporarily provides the Android installer only.
+**Android 2.9.8 (76)** · ~~$4.99~~ · Until Google Play closed testing is complete, the [APK](https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-76.apk) is available on GitHub. The mobile clients are closed source. GitHub temporarily provides the Android installer only.
 
 Build 63 uses the Google Play signing key. A newer Play release can update it in place and keep your paired computers and settings. If you installed GitHub build 62, switching to build 63 requires uninstalling DeskPort first. This clears your settings and you’ll need to pair your computers again.
 

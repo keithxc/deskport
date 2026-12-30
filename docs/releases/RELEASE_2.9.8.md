@@ -55,6 +55,9 @@ with that release's `SHA256SUMS.txt`. See the
 requirements, [CLI & terminal connect docs](../CLI.md#terminal-remote-desktop-deskport-key-and-deskport-connect),
 [MCP server guide](../MCP.md), and [Browser access guide](../BROWSER_ACCESS.md).
 
+The Android download listed alongside the desktop packages is
+**2.9.8 (76)** (`DeskPort-2.9.8-76.apk`, signed with the Google Play app signing key).
+
 ## Verification
 
 The desktop source pins shared core `ed4a79b466c1934c259f063f16ed913d00686200`.
