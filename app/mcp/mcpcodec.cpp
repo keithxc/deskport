@@ -5,24 +5,36 @@
 #include <Limelight.h>
 
 #include <QBuffer>
+#include <QHostAddress>
 #include <QImage>
 #include <QtGlobal>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace DeskPortMcp {
 namespace {
 
 bool parseSingleModifier(const QString& token, char* bitOut) {
     const QString t = token.trimmed().toLower();
-    if (t == QStringLiteral("shift")) { *bitOut = MODIFIER_SHIFT; return true; }
-    if (t == QStringLiteral("ctrl") || t == QStringLiteral("control")) { *bitOut = MODIFIER_CTRL; return true; }
-    if (t == QStringLiteral("alt") || t == QStringLiteral("option") || t == QStringLiteral("opt")) {
+    if (t == QStringLiteral("shift") || t == QStringLiteral("lshift") || t == QStringLiteral("rshift")) {
+        *bitOut = MODIFIER_SHIFT;
+        return true;
+    }
+    if (t == QStringLiteral("ctrl") || t == QStringLiteral("control") ||
+        t == QStringLiteral("lctrl") || t == QStringLiteral("rctrl")) {
+        *bitOut = MODIFIER_CTRL;
+        return true;
+    }
+    if (t == QStringLiteral("alt") || t == QStringLiteral("option") || t == QStringLiteral("opt") ||
+        t == QStringLiteral("lalt") || t == QStringLiteral("ralt")) {
         *bitOut = MODIFIER_ALT;
         return true;
     }
     if (t == QStringLiteral("cmd") || t == QStringLiteral("command") ||
-        t == QStringLiteral("meta") || t == QStringLiteral("super") || t == QStringLiteral("win")) {
+        t == QStringLiteral("meta") || t == QStringLiteral("super") || t == QStringLiteral("win") ||
+        t == QStringLiteral("lcmd") || t == QStringLiteral("rcmd") ||
+        t == QStringLiteral("lwin") || t == QStringLiteral("rwin")) {
         *bitOut = MODIFIER_META;
         return true;
     }
@@ -58,8 +70,45 @@ bool parseKeyName(const QString& raw, short* vkOut, bool* needsShiftOut) {
     if (k == QStringLiteral("capslock") || k == QStringLiteral("caps")) { *vkOut = DeskPortTerm::kVkCapital; return true; }
     if (k == QStringLiteral("printscreen") || k == QStringLiteral("prtsc")) { *vkOut = DeskPortTerm::kVkSnapshot; return true; }
     if (k == QStringLiteral("pause")) { *vkOut = DeskPortTerm::kVkPause; return true; }
+    if (k == QStringLiteral("equal") || k == QStringLiteral("equals")) { *vkOut = 0xBB; return true; }
     if (k == QStringLiteral("plus")) { *vkOut = 0xBB; *needsShiftOut = true; return true; }
     if (k == QStringLiteral("minus")) { *vkOut = 0xBD; return true; }
+
+    // Explicit left/right modifier keys as standalone targets.
+    if (k == QStringLiteral("lshift")) { *vkOut = DeskPortTerm::kVkLShift; return true; }
+    if (k == QStringLiteral("rshift")) { *vkOut = DeskPortTerm::kVkRShift; return true; }
+    if (k == QStringLiteral("lctrl") || k == QStringLiteral("lcontrol")) { *vkOut = DeskPortTerm::kVkLControl; return true; }
+    if (k == QStringLiteral("rctrl") || k == QStringLiteral("rcontrol")) { *vkOut = DeskPortTerm::kVkRControl; return true; }
+    if (k == QStringLiteral("lalt") || k == QStringLiteral("lopt")) { *vkOut = DeskPortTerm::kVkLMenu; return true; }
+    if (k == QStringLiteral("ralt") || k == QStringLiteral("ropt")) { *vkOut = DeskPortTerm::kVkRMenu; return true; }
+    if (k == QStringLiteral("lwin") || k == QStringLiteral("lcmd") || k == QStringLiteral("lmeta")) {
+        *vkOut = DeskPortTerm::kVkLWin;
+        return true;
+    }
+    if (k == QStringLiteral("rwin") || k == QStringLiteral("rcmd") || k == QStringLiteral("rmeta")) {
+        *vkOut = DeskPortTerm::kVkRWin;
+        return true;
+    }
+
+    // Media & volume virtual keys (Win32 VK_VOLUME_* / VK_MEDIA_*).
+    if (k == QStringLiteral("volumemute") || k == QStringLiteral("mute")) { *vkOut = 0xAD; return true; }
+    if (k == QStringLiteral("volumedown")) { *vkOut = 0xAE; return true; }
+    if (k == QStringLiteral("volumeup")) { *vkOut = 0xAF; return true; }
+    if (k == QStringLiteral("medianext") || k == QStringLiteral("nexttrack")) { *vkOut = 0xB0; return true; }
+    if (k == QStringLiteral("mediaprev") || k == QStringLiteral("prevtrack")) { *vkOut = 0xB1; return true; }
+    if (k == QStringLiteral("mediastop")) { *vkOut = 0xB2; return true; }
+    if (k == QStringLiteral("mediaplaypause") || k == QStringLiteral("playpause")) { *vkOut = 0xB3; return true; }
+
+    // Numpad keys (VK_NUMPAD0..9 = 0x60..0x69, operators 0x6A..0x6F).
+    if (k.startsWith(QStringLiteral("numpad")) && k.size() == 7 && k.at(6).isDigit()) {
+        *vkOut = short(0x60 + (k.at(6).unicode() - '0'));
+        return true;
+    }
+    if (k == QStringLiteral("numpadmultiply")) { *vkOut = 0x6A; return true; }
+    if (k == QStringLiteral("numpadadd")) { *vkOut = 0x6B; return true; }
+    if (k == QStringLiteral("numpadsubtract")) { *vkOut = 0x6D; return true; }
+    if (k == QStringLiteral("numpaddecimal")) { *vkOut = 0x6E; return true; }
+    if (k == QStringLiteral("numpaddivide")) { *vkOut = 0x6F; return true; }
 
     if (k.size() >= 2 && k.startsWith(QLatin1Char('f'))) {
         bool ok = false;
@@ -80,6 +129,73 @@ bool parseKeyName(const QString& raw, short* vkOut, bool* needsShiftOut) {
 }
 
 } // namespace
+
+bool isLocalTargetSpec(const QString& target) {
+    QString t = target.trimmed().toLower();
+    if (t.isEmpty()) return false;
+    if (t == QStringLiteral("local") || t == QStringLiteral("self") ||
+        t == QStringLiteral("this") || t == QStringLiteral("localhost") ||
+        t == QStringLiteral("localhost.localdomain") || t == QStringLiteral("local-virtual")) {
+        return true;
+    }
+    if (t.startsWith(QLatin1Char('[')) && t.contains(QLatin1Char(']'))) {
+        t = t.mid(1, t.indexOf(QLatin1Char(']')) - 1);
+    } else if (t.count(QLatin1Char(':')) == 1) {
+        t = t.left(t.indexOf(QLatin1Char(':')));
+    }
+    if (t == QStringLiteral("localhost") || t == QStringLiteral("0.0.0.0") || t == QStringLiteral("::")) {
+        return true;
+    }
+    const QHostAddress addr(t);
+    return !addr.isNull() && (addr.isLoopback() || addr == QHostAddress::AnyIPv4 || addr == QHostAddress::AnyIPv6);
+}
+
+QString streamModeToString(StreamMode mode) {
+    return mode == StreamMode::Continuous ? QStringLiteral("continuous") : QStringLiteral("on_demand");
+}
+
+bool parseStreamMode(const QString& str, StreamMode* out, QString* error) {
+    const QString s = str.trimmed().toLower();
+    if (s == QStringLiteral("on_demand") || s == QStringLiteral("ondemand") || s == QStringLiteral("snapshot")) {
+        if (out) *out = StreamMode::OnDemand;
+        return true;
+    }
+    if (s == QStringLiteral("continuous") || s == QStringLiteral("live") || s == QStringLiteral("stream")) {
+        if (out) *out = StreamMode::Continuous;
+        return true;
+    }
+    if (error) *error = QStringLiteral("Unsupported stream_mode '%1' (use 'on_demand' or 'continuous').").arg(str);
+    return false;
+}
+
+QString displayPolicyToString(DisplayPolicy policy) {
+    switch (policy) {
+    case DisplayPolicy::PrimaryMirror: return QStringLiteral("primary_mirror");
+    case DisplayPolicy::Extend: return QStringLiteral("extend");
+    case DisplayPolicy::PrimaryOnly:
+    default: return QStringLiteral("primary_only");
+    }
+}
+
+bool parseDisplayPolicy(const QString& str, DisplayPolicy* out, QString* error) {
+    const QString s = str.trimmed().toLower();
+    if (s == QStringLiteral("primary_only") || s == QStringLiteral("primary-only") || s == QStringLiteral("only")) {
+        if (out) *out = DisplayPolicy::PrimaryOnly;
+        return true;
+    }
+    if (s == QStringLiteral("primary_mirror") || s == QStringLiteral("primary-mirror") || s == QStringLiteral("mirror")) {
+        if (out) *out = DisplayPolicy::PrimaryMirror;
+        return true;
+    }
+    if (s == QStringLiteral("extend") || s == QStringLiteral("extended")) {
+        if (out) *out = DisplayPolicy::Extend;
+        return true;
+    }
+    if (error) {
+        *error = QStringLiteral("Unsupported display_policy '%1' (use 'primary_only', 'primary_mirror', or 'extend').").arg(str);
+    }
+    return false;
+}
 
 bool parseKeySpec(const QString& spec, KeySpec* out, QString* error) {
     const QString trimmed = spec.trimmed();
@@ -157,6 +273,26 @@ bool parseModifierList(const QJsonArray& list, char* outModifiers, QString* erro
     return true;
 }
 
+bool parsePenButtons(const QJsonArray& list, uint8_t* outMask, QString* error) {
+    uint8_t mask = 0;
+    for (const QJsonValue& v : list) {
+        if (!v.isString()) {
+            if (error) *error = QStringLiteral("Pen buttons array must contain strings.");
+            return false;
+        }
+        const QString b = v.toString().trimmed().toLower();
+        if (b == QStringLiteral("primary") || b == QStringLiteral("barrel1")) mask |= LI_PEN_BUTTON_PRIMARY;
+        else if (b == QStringLiteral("secondary") || b == QStringLiteral("barrel2")) mask |= LI_PEN_BUTTON_SECONDARY;
+        else if (b == QStringLiteral("tertiary") || b == QStringLiteral("barrel3")) mask |= LI_PEN_BUTTON_TERTIARY;
+        else {
+            if (error) *error = QStringLiteral("Unknown pen button '%1' (use primary, secondary, or tertiary).").arg(v.toString());
+            return false;
+        }
+    }
+    if (outMask) *outMask = mask;
+    return true;
+}
+
 bool isMostlyBlackRgb24(const uint8_t* rgb24, int width, int height) {
     if (!rgb24 || width <= 0 || height <= 0) return true;
     const int stepX = std::max(1, width / 32);
@@ -179,10 +315,34 @@ bool isMostlyBlackRgb24(const uint8_t* rgb24, int width, int height) {
     return (lumaSum / samples) < 4 && maxChan < 14;
 }
 
+double computeRgb24DiffRatio(const uint8_t* a, const uint8_t* b, int width, int height) {
+    if (!a || !b || width <= 0 || height <= 0) return 1.0;
+    const int stepX = std::max(1, width / 64);
+    const int stepY = std::max(1, height / 36);
+    uint64_t changed = 0;
+    uint64_t total = 0;
+    for (int y = 0; y < height; y += stepY) {
+        const uint8_t* rowA = a + size_t(y) * size_t(width) * 3u;
+        const uint8_t* rowB = b + size_t(y) * size_t(width) * 3u;
+        for (int x = 0; x < width; x += stepX) {
+            const size_t off = size_t(x) * 3u;
+            const int dr = std::abs(int(rowA[off + 0]) - int(rowB[off + 0]));
+            const int dg = std::abs(int(rowA[off + 1]) - int(rowB[off + 1]));
+            const int db = std::abs(int(rowA[off + 2]) - int(rowB[off + 2]));
+            if (dr + dg + db > 24) ++changed;
+            ++total;
+        }
+    }
+    return total == 0 ? 0.0 : double(changed) / double(total);
+}
+
 bool encodeRgb24Image(const uint8_t* rgb24, int width, int height,
                       int maxWidth, const QString& format, int quality,
                       QByteArray* outBytes, int* outWidth, int* outHeight,
-                      QString* outMime, QString* error) {
+                      QString* outMime, QString* error,
+                      const std::optional<CropRegion>& crop,
+                      int* outCropX, int* outCropY,
+                      int* outCropW, int* outCropH) {
     if (!rgb24 || width <= 0 || height <= 0) {
         if (error) *error = QStringLiteral("No valid video frame available to encode.");
         return false;
@@ -195,9 +355,37 @@ bool encodeRgb24Image(const uint8_t* rgb24, int width, int height,
     }
 
     QImage img(rgb24, width, height, width * 3, QImage::Format_RGB888);
-    QImage scaled = (maxWidth > 0 && width > maxWidth)
-        ? img.scaledToWidth(maxWidth, Qt::SmoothTransformation)
-        : img.copy();
+    QImage working;
+    if (crop.has_value()) {
+        int cx = crop->x;
+        int cy = crop->y;
+        int cw = crop->width;
+        int ch = crop->height;
+        if (crop->coordWidth > 0 && crop->coordHeight > 0 &&
+            (crop->coordWidth != width || crop->coordHeight != height)) {
+            const double sx = double(width) / double(crop->coordWidth);
+            const double sy = double(height) / double(crop->coordHeight);
+            cx = int(std::lround(double(cx) * sx));
+            cy = int(std::lround(double(cy) * sy));
+            cw = int(std::lround(double(cw) * sx));
+            ch = int(std::lround(double(ch) * sy));
+        }
+        cx = qBound(0, cx, width - 1);
+        cy = qBound(0, cy, height - 1);
+        cw = qBound(1, cw, width - cx);
+        ch = qBound(1, ch, height - cy);
+        working = img.copy(cx, cy, cw, ch);
+        if (outCropX) *outCropX = cx;
+        if (outCropY) *outCropY = cy;
+        if (outCropW) *outCropW = cw;
+        if (outCropH) *outCropH = ch;
+    } else {
+        working = img.copy();
+    }
+
+    QImage scaled = (maxWidth > 0 && working.width() > maxWidth)
+        ? working.scaledToWidth(maxWidth, Qt::SmoothTransformation)
+        : working;
 
     QByteArray encoded;
     QBuffer buf(&encoded);
@@ -229,6 +417,25 @@ void mapCoordinates(int x, int y, int coordW, int coordH,
     }
     if (outX) *outX = qBound(0, mappedX, sw - 1);
     if (outY) *outY = qBound(0, mappedY, sh - 1);
+}
+
+void mapNormalizedCoordinates(double x, double y, int coordW, int coordH,
+                              int streamW, int streamH, float* outNormX, float* outNormY) {
+    double nx = 0.0;
+    double ny = 0.0;
+    if (coordW == 1 && coordH == 1) {
+        nx = x;
+        ny = y;
+    } else {
+        const double refW = double(coordW > 0 ? coordW : std::max(1, streamW));
+        const double refH = double(coordH > 0 ? coordH : std::max(1, streamH));
+        nx = x / refW;
+        ny = y / refH;
+    }
+    if (!std::isfinite(nx)) nx = 0.0;
+    if (!std::isfinite(ny)) ny = 0.0;
+    if (outNormX) *outNormX = float(qBound(0.0, nx, 1.0));
+    if (outNormY) *outNormY = float(qBound(0.0, ny, 1.0));
 }
 
 } // namespace DeskPortMcp

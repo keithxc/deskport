@@ -67,6 +67,7 @@ int drSetup(int videoFormat, int width, int height, int, void*, int) {
     ctx->pkt = av_packet_alloc();
     ctx->streamWidth.store(width);
     ctx->streamHeight.store(height);
+    ctx->requireCleanKeyFrame.store(true);
     return (ctx->frame && ctx->pkt) ? 0 : -1;
 }
 
@@ -100,14 +101,49 @@ int drSubmitDecodeUnit(PDECODE_UNIT du) {
 
     ctx->pkt->data = ctx->decodeBuf.data();
     ctx->pkt->size = int(offset);
-    if (avcodec_send_packet(ctx->codecCtx, ctx->pkt) < 0) return DR_NEED_IDR;
+    const bool isIdr = (du->frameType == FRAME_TYPE_IDR);
+    if (avcodec_send_packet(ctx->codecCtx, ctx->pkt) < 0) {
+        ctx->requireCleanKeyFrame.store(true);
+        return DR_NEED_IDR;
+    }
 
     while (avcodec_receive_frame(ctx->codecCtx, ctx->frame) == 0) {
         ctx->decodedFrames.fetch_add(1);
+        bool frameCorrupt = (ctx->frame->decode_error_flags != 0);
+#ifdef AV_FRAME_FLAG_CORRUPT
+        if (ctx->frame->flags & AV_FRAME_FLAG_CORRUPT) frameCorrupt = true;
+#endif
+        bool frameKey = isIdr;
+#ifdef AV_FRAME_FLAG_KEY
+        if (ctx->frame->flags & AV_FRAME_FLAG_KEY) frameKey = true;
+#else
+        if (ctx->frame->key_frame) frameKey = true;
+#endif
+        if (frameCorrupt) {
+            ctx->droppedCorruptFrames.fetch_add(1);
+            ctx->requireCleanKeyFrame.store(true);
+            LiRequestIdrFrame();
+            continue;
+        }
+        if (ctx->requireCleanKeyFrame.load()) {
+            if (!frameKey) continue;
+            ctx->requireCleanKeyFrame.store(false);
+        }
+        if (frameKey) {
+            ctx->keyFramesDecoded.fetch_add(1);
+        }
+        if (ctx->frame->width > 0 && ctx->frame->height > 0) {
+            ctx->streamWidth.store(ctx->frame->width);
+            ctx->streamHeight.store(ctx->frame->height);
+        }
+
         const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
-        if (nowMs - ctx->lastScaledMs < ctx->minFrameIntervalMs.load()) continue;
-        const int dstW = ctx->targetRenderW.load();
-        const int dstH = ctx->targetRenderH.load();
+        if (!frameKey && !ctx->bypassFrameInterval.load() &&
+            nowMs - ctx->lastScaledMs < ctx->minFrameIntervalMs.load()) {
+            continue;
+        }
+        const int dstW = ctx->matchStreamDimensions.load() ? ctx->frame->width : ctx->targetRenderW.load();
+        const int dstH = ctx->matchStreamDimensions.load() ? ctx->frame->height : ctx->targetRenderH.load();
         if (dstW <= 0 || dstH <= 0) continue;
 
         if (!ctx->sws || ctx->swsSrcW != ctx->frame->width || ctx->swsSrcH != ctx->frame->height ||
@@ -131,15 +167,28 @@ int drSubmitDecodeUnit(PDECODE_UNIT du) {
         sws_scale(ctx->sws, ctx->frame->data, ctx->frame->linesize,
                   0, ctx->frame->height, dstSlice, dstStride);
 
+        const uint64_t gen = ctx->nextGeneration.fetch_add(1) + 1;
+        std::function<void(const uint8_t*, int, int, uint64_t, bool)> obs;
+        {
+            std::lock_guard<std::mutex> lock(ctx->observerMutex);
+            obs = ctx->frameObserver;
+        }
+        if (obs) {
+            obs(rgb.data(), dstW, dstH, gen, frameKey);
+        }
+
         {
             std::lock_guard<std::mutex> lock(ctx->mailbox.mutex);
             ctx->mailbox.rgb24.swap(rgb);
             ctx->mailbox.width = dstW;
             ctx->mailbox.height = dstH;
+            ctx->mailbox.generation = gen;
+            ctx->mailbox.isKeyFrame = frameKey;
+            ctx->mailbox.corrupt = false;
             ctx->mailbox.ready = true;
         }
         ctx->lastScaledMs = nowMs;
-        ctx->mailbox.cv.notify_one();
+        ctx->mailbox.cv.notify_all();
     }
     return DR_OK;
 }
@@ -465,6 +514,11 @@ bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHo
 void stopTerminalMedia() {
     LiStopConnection();
     s_Active = nullptr;
+}
+
+void requestTerminalIdr(TerminalMediaState* state) {
+    if (state) state->requireCleanKeyFrame.store(true);
+    LiRequestIdrFrame();
 }
 
 void quitTerminalApp(const DeskPortCli::ResolvedHost& host, const ServerSnapshot& snap) {

@@ -185,14 +185,17 @@ See the shared [invitation contract](../shared/deskport-core/protocol/PAIRING_IN
 
 ```sh
 deskport mcp
-deskport mcp --host work-mac --data-saver
+deskport mcp --host work-vm --width 1440 --height 900 --preview
 ```
 
 `deskport mcp` runs a stdio Model Context Protocol (MCP) server inside the same
-binary with no GUI window, exposing screenshot capture (with automatic Tab wake
-on sleeping black displays), pointer/keyboard input, and encrypted clipboard
-sync over previously paired DeskPort hosts or single-use `dpk1` keys. See
-[MCP Server](MCP.md) for client configuration and the full tool schema.
+binary with no GUI window, targeting paired remote hosts, VMs, and VPS instances
+(local machine targets are rejected by policy). It defaults to low-load
+`on_demand` clean IDR keyframe capture with periodic harmless keep-awake pulses,
+supports fixed resolution / mid-session resize, native mouse/keyboard/multi-touch/pen
+simulation, encrypted clipboard sync, batched actions, and an optional loopback
+(`127.0.0.1`) read-only Web live screen viewer (`--preview` / `deskport_preview`).
+See [MCP Server](MCP.md) for client configuration and the full tool schema.
 
 ## Connect without installing a client
 

@@ -1,6 +1,7 @@
 #include "mcpcommand.h"
 
 #include "mcpprotocol.h"
+#include "mcprouter.h"
 #include "mcpsession.h"
 #include "version.h"
 
@@ -86,18 +87,26 @@ const char* mcpHelpText() {
     return "Usage: deskport mcp [options]\n"
            "\n"
            "Run DeskPort as a stdio Model Context Protocol (MCP) server so AI agents\n"
-           "can headlessly view and control paired DeskPort hosts without opening a GUI.\n"
+           "can headlessly view and control paired remote hosts, VMs, and VPS instances\n"
+           "without opening a local GUI. Defaults to low-load on_demand clean IDR capture.\n"
            "\n"
            "Options:\n"
-           "  --host TARGET       Pre-connect to a saved host name/UUID/IP at startup\n"
-           "  --width N           Initial desktop width when using --host (default 1280)\n"
-           "  --height N          Initial desktop height when using --host (default 800)\n"
-           "  --fps N             Max decode FPS when using --host (default 8)\n"
-           "  --data-saver        Use low-bandwidth Data Saver mode (default)\n"
-           "  --no-data-saver     Disable Data Saver mode for --host\n"
-           "  --takeover          Allow replacing an active DeskPort session for --host\n"
-           "  --log-stderr        Forward diagnostic Qt logs to stderr (stdout stays pure JSON-RPC)\n"
-           "  -h, --help          Show this help text\n"
+           "  --host TARGET               Pre-connect to a saved remote host/VM at startup\n"
+           "  --width N                   Fixed remote display width 640..3840 (default 1280)\n"
+           "  --height N                  Fixed remote display height 360..2160 (default 800)\n"
+           "  --scale 1|2                 Remote display backing scale (default 1)\n"
+           "  --display-policy POLICY     primary_only | primary_mirror | extend (default primary_only)\n"
+           "  --stream-mode MODE          on_demand (default) | continuous\n"
+           "  --fps N                     Max decode FPS 5..30 when streaming (default 8)\n"
+           "  --data-saver                Use low-bandwidth Data Saver mode (default)\n"
+           "  --no-data-saver             Disable Data Saver mode for --host\n"
+           "  --keep-awake-interval SEC   Harmless anti-sleep pulse interval 10..300s (default 45)\n"
+           "  --no-keep-awake             Disable periodic anti-sleep pulses for --host\n"
+           "  --takeover                  Allow replacing an active DeskPort session for --host\n"
+           "  --preview                   Start a local 127.0.0.1 read-only Web live screen viewer\n"
+           "  --preview-port PORT         Optional loopback port for --preview (default ephemeral)\n"
+           "  --log-stderr                Forward diagnostic Qt logs to stderr (stdout stays pure JSON-RPC)\n"
+           "  -h, --help                  Show this help text\n"
            "\n"
            "Example MCP client config:\n"
            "  {\"mcpServers\":{\"deskport\":{\"command\":\"deskport\",\"args\":[\"mcp\"]}}}\n";
@@ -110,6 +119,8 @@ bool isMcpCommand(const QStringList& arguments) {
 int runMcpCommand(const QStringList& arguments) {
     QString preconnectHost;
     ConnectParams preParams;
+    bool startPreview = false;
+    quint16 previewPort = 0;
 
     for (int i = 2; i < arguments.size(); ++i) {
         const QString& arg = arguments.at(i);
@@ -130,8 +141,28 @@ int runMcpCommand(const QStringList& arguments) {
         } else if (arg == QStringLiteral("--height")) {
             bool ok = false;
             const int h = (i + 1 < arguments.size()) ? arguments.at(++i).toInt(&ok) : 0;
-            if (!ok || h < 480 || h > 2160) { QTextStream(stderr) << "Invalid --height (480..2160).\n"; return 2; }
+            if (!ok || h < 360 || h > 2160) { QTextStream(stderr) << "Invalid --height (360..2160).\n"; return 2; }
             preParams.height = h;
+        } else if (arg == QStringLiteral("--scale")) {
+            bool ok = false;
+            const int s = (i + 1 < arguments.size()) ? arguments.at(++i).toInt(&ok) : 0;
+            if (!ok || (s != 1 && s != 2)) { QTextStream(stderr) << "Invalid --scale (1 or 2).\n"; return 2; }
+            preParams.scale = s;
+        } else if (arg == QStringLiteral("--display-policy")) {
+            QString err;
+            const QString val = (i + 1 < arguments.size()) ? arguments.at(++i) : QString();
+            if (!parseDisplayPolicy(val, &preParams.displayPolicy, &err)) {
+                QTextStream(stderr) << err << '\n';
+                return 2;
+            }
+            preParams.displayPolicyExplicit = true;
+        } else if (arg == QStringLiteral("--stream-mode")) {
+            QString err;
+            const QString val = (i + 1 < arguments.size()) ? arguments.at(++i) : QString();
+            if (!parseStreamMode(val, &preParams.streamMode, &err)) {
+                QTextStream(stderr) << err << '\n';
+                return 2;
+            }
         } else if (arg == QStringLiteral("--fps")) {
             bool ok = false;
             const int f = (i + 1 < arguments.size()) ? arguments.at(++i).toInt(&ok) : 0;
@@ -141,8 +172,27 @@ int runMcpCommand(const QStringList& arguments) {
             preParams.dataSaver = true;
         } else if (arg == QStringLiteral("--no-data-saver")) {
             preParams.dataSaver = false;
+        } else if (arg == QStringLiteral("--no-keep-awake")) {
+            preParams.keepAwake = false;
+        } else if (arg == QStringLiteral("--keep-awake-interval")) {
+            bool ok = false;
+            const int sec = (i + 1 < arguments.size()) ? arguments.at(++i).toInt(&ok) : 0;
+            if (!ok || sec < 10 || sec > 300) {
+                QTextStream(stderr) << "Invalid --keep-awake-interval (10..300).\n";
+                return 2;
+            }
+            preParams.keepAwake = true;
+            preParams.keepAwakeIntervalSec = sec;
         } else if (arg == QStringLiteral("--takeover")) {
             preParams.allowTakeover = true;
+        } else if (arg == QStringLiteral("--preview")) {
+            startPreview = true;
+        } else if (arg == QStringLiteral("--preview-port")) {
+            bool ok = false;
+            const int p = (i + 1 < arguments.size()) ? arguments.at(++i).toInt(&ok) : -1;
+            if (!ok || p < 0 || p > 65535) { QTextStream(stderr) << "Invalid --preview-port (0..65535).\n"; return 2; }
+            previewPort = quint16(p);
+            startPreview = true;
         } else if (arg == QStringLiteral("--log-stderr")) {
             g_LogToStderr = true;
         } else {
@@ -159,19 +209,32 @@ int runMcpCommand(const QStringList& arguments) {
     // Never allow stray Qt debug/warning logs to corrupt JSON-RPC on stdout.
     const QtMessageHandler prevHandler = qInstallMessageHandler(mcpQtMessageHandler);
 
-    LiveMcpBackend backend;
+    LiveMcpBackend remoteBackend;
+    McpBackendRouter router(&remoteBackend, nullptr /* local control disabled */);
+
+    if (startPreview) {
+        PreviewStatus ps;
+        QString err;
+        if (!router.previewControl(QStringLiteral("start"), previewPort, &ps, &err)) {
+            QTextStream(stderr) << "deskport mcp: preview failed: " << err << '\n';
+            qInstallMessageHandler(prevHandler);
+            return 1;
+        }
+        QTextStream(stderr) << "deskport mcp: read-only web preview at " << ps.url << '\n';
+    }
+
     if (!preconnectHost.isEmpty()) {
         preParams.target = preconnectHost;
         SessionStatus st;
         QString err;
-        if (!backend.connectSession(preParams, &st, &err)) {
+        if (!router.connectSession(preParams, &st, &err)) {
             QTextStream(stderr) << "deskport mcp: pre-connect failed: " << err << '\n';
             qInstallMessageHandler(prevHandler);
             return 1;
         }
     }
 
-    McpServer server(&backend, QStringLiteral(VERSION_STR));
+    McpServer server(&router, QStringLiteral(VERSION_STR));
 
     QByteArray rawPayload;
     Framing framing = Framing::Newline;
@@ -196,7 +259,7 @@ int runMcpCommand(const QStringList& arguments) {
     }
 
     QString ignored;
-    backend.disconnectSession(&ignored);
+    router.disconnectSession(&ignored);
     qInstallMessageHandler(prevHandler);
     return 0;
 }

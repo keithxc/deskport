@@ -90,7 +90,21 @@ bool AdaptiveDisplay::takeRateFallback() {
     m_RateFallback = false;
     return fallback;
 }
-void AdaptiveDisplay::setVideoPaused(bool paused) { QMutexLocker lock(&m_Mutex); m_VideoPaused = paused; }
+void AdaptiveDisplay::setVideoPaused(bool paused) { QMutexLocker lock(&m_Mutex); m_VideoPaused = paused; m_Wake.wakeAll(); }
+bool AdaptiveDisplay::videoPauseSupported() { QMutexLocker lock(&m_Mutex); return m_VideoPauseSupported; }
+bool AdaptiveDisplay::videoPaused() { QMutexLocker lock(&m_Mutex); return m_VideoPausedApplied; }
+QVector<QSize> AdaptiveDisplay::displayModes() { QMutexLocker lock(&m_Mutex); return m_Modes; }
+bool AdaptiveDisplay::setVideoPausedSync(bool paused, int timeoutMs) {
+    QMutexLocker lock(&m_Mutex);
+    if (m_Failed || !m_VideoPauseSupported) return false;
+    m_VideoPaused = paused;
+    m_Wake.wakeAll();
+    QElapsedTimer timer; timer.start();
+    while (!m_Failed && (m_VideoStateUnknown || m_VideoPausedApplied != paused) && timer.elapsed() < timeoutMs) {
+        m_Wake.wait(&m_Mutex, qMax(1, qMin(50, timeoutMs - int(timer.elapsed()))));
+    }
+    return !m_Failed && !m_VideoStateUnknown && m_VideoPausedApplied == paused;
+}
 void AdaptiveDisplay::setFullScreen(bool fullScreen) { QMutexLocker lock(&m_Mutex); m_FullScreen = fullScreen; }
 void AdaptiveDisplay::setAutoMaximize(bool enabled) { QMutexLocker lock(&m_Mutex); m_AutoMaximize = enabled; }
 bool AdaptiveDisplay::takeLeaveFullscreen() { QMutexLocker lock(&m_Mutex); bool value = m_LeaveFullscreen; m_LeaveFullscreen = false; return value; }
@@ -188,6 +202,7 @@ void AdaptiveDisplay::run() {
     if (connected) SmallTcp::accepted(socket, m_Address, m_Port);
     bool policySupported = false, autoMaximizeSupported = false, videoPauseSupported = false;
     bool videoStateUnknown = !m_ResumeToken.isEmpty();
+    { QMutexLocker lock(&m_Mutex); m_VideoStateUnknown = videoStateUnknown; m_VideoPausedApplied = false; }
     bool sessionAdmitted = false;
     bool initialDisplayInFlight = false;
     QSize initialDisplaySize;
@@ -231,6 +246,7 @@ void AdaptiveDisplay::run() {
         connected = hello["type"].toString() == "hello" && hello["meta"].toObject()["adaptiveDisplay"].toInt() == 1;
         { QMutexLocker lock(&m_Mutex); m_Lifecycle = hello["meta"].toObject()["sessionLifecycle"].toInt() == DP_SESSION_LIFECYCLE_VERSION; }
         videoPauseSupported = hello["meta"].toObject()["videoPause"].toInt() == DP_VIDEO_PAUSE_VERSION;
+        { QMutexLocker lock(&m_Mutex); m_VideoPauseSupported = videoPauseSupported; }
         { QMutexLocker lock(&m_Mutex); m_RateSupported = hello["meta"].toObject()["videoRate"].toInt() == DP_VIDEO_RATE_VERSION; }
         windowSupported = hello["meta"].toObject()["clientWindow"].toInt() == DP_CLIENT_WINDOW_VERSION;
         policySupported = hello["meta"].toObject()["displayPolicy"].toInt() == DP_DISPLAY_POLICY_VERSION;
@@ -386,7 +402,13 @@ void AdaptiveDisplay::run() {
                 reply["paused"].isBool() &&
                 dp_pause_result_valid(videoSequence, reply["seq"].toInt(), desired,
                                       reply["paused"].toBool(), reply.contains("error"));
-            if (connected) { videoPaused = desired; videoStateUnknown = false; }
+            if (connected) {
+                videoPaused = desired; videoStateUnknown = false;
+                QMutexLocker lock(&m_Mutex);
+                m_VideoPausedApplied = videoPaused;
+                m_VideoStateUnknown = false;
+                m_Wake.wakeAll();
+            }
             // A lost acknowledgment leaves remote state uncertain. End control
             // rather than silently treating a paused server as a running one.
             if (!connected) { QMutexLocker lock(&m_Mutex); m_Retryable = false; }
@@ -430,7 +452,7 @@ void AdaptiveDisplay::run() {
         } else {
             // Read unsolicited termination promptly, including buffered TLS data
             // after EOF. Video teardown can precede the control-channel reason.
-            if (socket.bytesAvailable() || socket.waitForReadyRead(100)) {
+            if (socket.bytesAvailable() || socket.waitForReadyRead(25)) {
                 const auto unsolicited = receive(150);
                 connected = unsolicited.isEmpty() && socket.state() == QAbstractSocket::ConnectedState;
             } else connected = socket.state() == QAbstractSocket::ConnectedState;

@@ -6,6 +6,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <vector>
 
@@ -36,6 +37,9 @@ struct DecodedFrameMailbox {
     std::vector<uint8_t> rgb24;
     int width = 0;
     int height = 0;
+    uint64_t generation = 0;
+    bool isKeyFrame = false;
+    bool corrupt = false;
     bool ready = false;
 };
 
@@ -56,7 +60,15 @@ struct TerminalMediaState {
     std::atomic<int> streamHeight{0};
     std::atomic<int> bitrateKbps{0};
     std::atomic<uint64_t> decodedFrames{0};
+    std::atomic<uint64_t> keyFramesDecoded{0};
+    std::atomic<uint64_t> droppedCorruptFrames{0};
+    std::atomic<uint64_t> nextGeneration{0};
     std::atomic<int> terminatedCode{0};
+    std::atomic<bool> matchStreamDimensions{false};
+    std::atomic<bool> requireCleanKeyFrame{true};
+    std::atomic<bool> bypassFrameInterval{false};
+    std::mutex observerMutex;
+    std::function<void(const uint8_t* rgb24, int width, int height, uint64_t generation, bool isKeyFrame)> frameObserver;
     qint64 lastScaledMs = 0;
 
     bool audioWanted = true;
@@ -82,6 +94,7 @@ bool startTerminalMedia(TerminalMediaState* state, const DeskPortCli::ResolvedHo
                         const std::atomic<bool>* cancel = nullptr);
 
 void stopTerminalMedia();
+void requestTerminalIdr(TerminalMediaState* state);
 void quitTerminalApp(const DeskPortCli::ResolvedHost& host, const ServerSnapshot& snap);
 
 } // namespace DeskPortTerm

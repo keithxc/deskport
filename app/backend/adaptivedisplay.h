@@ -46,6 +46,10 @@ public:
     bool wasTakenOver(int timeoutMs = 0);
     bool admissionRequired();
     void setVideoPaused(bool paused);
+    bool videoPauseSupported();
+    bool videoPaused();
+    bool setVideoPausedSync(bool paused, int timeoutMs = 4000);
+    QVector<QSize> displayModes();
     // Hello enables the protocol; a rejected backend stays fixed for this controller.
     bool liveRateSupported();
     void beginRateStream(int initialKbps, bool saver, bool game = false);
@@ -77,6 +81,9 @@ private:
     bool m_GraphReserved = false;
     bool m_AdmissionRequired = true, m_AllowTakeover = true, m_ConfirmationNeeded = false, m_ConfirmationReady = false, m_Confirmed = false;
     bool m_VideoPaused = false;
+    bool m_VideoPauseSupported = false;
+    bool m_VideoPausedApplied = false;
+    bool m_VideoStateUnknown = false;
     bool m_RateSupported = false, m_RateFallback = false, m_RateReady = false;
     quint64 m_RateGeneration = 0;
     int m_RateCeiling = 0;
