@@ -70,6 +70,192 @@ AUTO_DETECT = (
 SEO_CSS_START = '/* === DESKPORT-SEO-START === */'
 SEO_CSS_END = '/* === DESKPORT-SEO-END === */'
 SEO_CSS = f"""{SEO_CSS_START}
+/* Self-hosted SIL OFL 1.1 Editorial Typography (zero third-party font requests)
+ * Display: Newsreader (variable optical size 6..72, weight 200..800)
+ * Body/UI: Plus Jakarta Sans (variable weight 200..800)
+ * Code:    JetBrains Mono (variable weight 100..800)
+ */
+@font-face {{
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("assets/fonts/newsreader-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}}
+@font-face {{
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("assets/fonts/newsreader-vietnamese.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}}
+@font-face {{
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("assets/fonts/newsreader-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}}
+@font-face {{
+  font-family: "Newsreader";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("assets/fonts/newsreader-latin-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}}
+@font-face {{
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("assets/fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}}
+@font-face {{
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("assets/fonts/plus-jakarta-sans-vietnamese.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}}
+@font-face {{
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("assets/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}}
+@font-face {{
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}}
+
+:root {{
+  --font-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+}}
+:lang(zh-CN) {{
+  --font-display: "Newsreader", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "PingFang SC", serif;
+}}
+:lang(zh-TW) {{
+  --font-display: "Newsreader", "Songti TC", "Noto Serif CJK TC", "Source Han Serif TC", "PingFang TC", serif;
+}}
+:lang(ja) {{
+  --font-display: "Newsreader", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+}}
+:lang(ko) {{
+  --font-display: "Newsreader", "AppleMyungjo", "Noto Serif CJK KR", "Batang", serif;
+}}
+:lang(ar) {{
+  --font-display: "Newsreader", "Geeza Pro", "Amiri", "Noto Naskh Arabic", serif;
+}}
+:lang(ru), :lang(uk) {{
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, "PT Serif", serif;
+}}
+
+body {{
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1;
+  font-size-adjust: from-font;
+  overflow-wrap: break-word;
+}}
+code, pre, kbd {{
+  font-family: var(--font-mono);
+  font-feature-settings: "liga" 0;
+}}
+.hero h1,
+.section-title,
+body.page-doc h1,
+body.page-doc h2,
+.honest-box h2,
+.faq-header h2 {{
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size-adjust: cap-height from-font;
+  text-wrap: balance;
+}}
+.hero h1 {{
+  font-size: clamp(2.25rem, 1.4rem + 3.1vw, 3.65rem);
+  font-weight: 450;
+  line-height: 1.07;
+  letter-spacing: -0.028em;
+}}
+.section-title {{
+  font-size: clamp(1.65rem, 1.15rem + 1.8vw, 2.55rem);
+  font-weight: 450;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+}}
+.os-showcase-head .section-title {{
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.15rem);
+}}
+body.page-doc h1 {{
+  font-size: clamp(1.9rem, 1.25rem + 2.4vw, 2.95rem);
+  font-weight: 450;
+  line-height: 1.12;
+  letter-spacing: -0.024em;
+}}
+body.page-doc h2,
+.honest-box h2,
+.faq-header h2 {{
+  font-size: clamp(1.3rem, 1.05rem + 0.8vw, 1.7rem);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}}
+.site-header nav > a:first-child {{
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.18rem;
+  letter-spacing: -0.01em;
+}}
+.section-eyebrow,
+.guide-card-eyebrow {{
+  letter-spacing: 0.11em;
+}}
+.hero-sub,
+.section-lead,
+.guide-lead,
+.faq-answer,
+body.page-doc p {{
+  text-wrap: pretty;
+}}
+.metric strong,
+.cmp-table,
+.platform-table {{
+  font-variant-numeric: tabular-nums;
+}}
+.cmp-table th,
+.platform-table th {{
+  text-wrap: balance;
+}}
+/* Script-aware tracking & weight so CJK / Arabic / Indic / Thai / Tibetan breathe cleanly */
+:is(:lang(zh-CN), :lang(zh-TW), :lang(ja), :lang(ko), :lang(ar), :lang(hi), :lang(th), :lang(bo)) .hero h1,
+:is(:lang(zh-CN), :lang(zh-TW), :lang(ja), :lang(ko), :lang(ar), :lang(hi), :lang(th), :lang(bo)) .section-title,
+:is(:lang(zh-CN), :lang(zh-TW), :lang(ja), :lang(ko), :lang(ar), :lang(hi), :lang(th), :lang(bo)) body.page-doc h1,
+:is(:lang(zh-CN), :lang(zh-TW), :lang(ja), :lang(ko), :lang(ar), :lang(hi), :lang(th), :lang(bo)) body.page-doc h2 {{
+  letter-spacing: 0;
+  line-height: 1.22;
+  font-weight: 500;
+}}
+:is(:lang(zh-CN), :lang(zh-TW), :lang(ja), :lang(ko), :lang(ar), :lang(hi), :lang(th), :lang(bo)) .hero h1 {{
+  font-size: clamp(1.95rem, 1.25rem + 2.5vw, 3.1rem);
+}}
+
 body.page-guide main,
 body.page-guide footer {{
   max-width: 1080px;
@@ -473,7 +659,6 @@ body.page-home .hero {{
   margin-bottom: 18px;
 }}
 .os-showcase-head .section-title {{
-  font-size: clamp(22px, 2.8vw, 30px);
   margin: 0;
 }}
 .os-showcase-head .section-lead {{
@@ -768,6 +953,13 @@ def sync_languages(page, directory, name):
     page = re.sub(r'(<details class="lang-switch">.*?<span>)[^<]*(</span></summary>)<ul>.*?</ul>',
                   lambda m: m.group(1) + LANGUAGE_INFO[directory][2] + m.group(2) + f'<ul>{items}</ul>',
                   page, count=1, flags=re.S)
+    prefix = '../' if directory else ''
+    preload = (
+        f'<link rel="preload" data-deskport-font="1" href="{prefix}assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>'
+        f'<link rel="preload" data-deskport-font="1" href="{prefix}assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>'
+    )
+    page = re.sub(r'<link rel="preload" data-deskport-font="1"[^>]*>', '', page)
+    page = re.sub(r'(<link rel="stylesheet" href="[^"]*style\.css">)', lambda m: preload + m.group(1), page, count=1)
     return page
 
 
