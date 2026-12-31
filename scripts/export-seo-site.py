@@ -717,9 +717,10 @@ def render_cta_row(ui):
     return (
         f'<div class="guide-cta-row">'
         f'<a class="btn btn-primary" href="https://github.com/keithxc/deskport/releases/latest">{html.escape(ui["cta_download"])}</a>'
-        f'<a class="btn btn-secondary" href="https://apps.apple.com/app/deskport/id6812389978">{html.escape(ui["cta_ios"])}</a>'
-        f'<a class="btn btn-secondary" href="https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-76.apk">{html.escape(ui["cta_android"])}</a>'
-        f'<a class="btn btn-ghost" href="support.html">{html.escape(ui["cta_setup"])}</a>'
+        f'<a class="btn btn-secondary" href="https://github.com/keithxc/deskport">{html.escape(ui["cta_github"])}</a>'
+        f'<a class="btn btn-secondary" href="support.html">{html.escape(ui["cta_setup"])}</a>'
+        f'<a class="btn btn-ghost" href="https://apps.apple.com/app/deskport/id6812389978">{html.escape(ui["cta_ios"])}</a>'
+        f'<a class="btn btn-ghost" href="https://github.com/keithxc/deskport/releases/download/v2.9.8/DeskPort-2.9.8-76.apk">{html.escape(ui["cta_android"])}</a>'
         f'</div>'
     )
 
