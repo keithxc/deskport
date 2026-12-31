@@ -1,0 +1,25 @@
+# DeskPort
+
+> Low-latency open-source remote desktop host & viewer (macOS Apple Silicon, Linux x86_64, Windows x64/ARM64) derived from Moonlight Qt and patched Sunshine, with built-in adaptive virtual displays (up to 5K HiDPI), zero-install Terminal TUI (Kitty/Sixel/24-bit), built-in HTTPS WebRTC browser access, and native iPhone/iPad/Android clients. Zero cloud accounts, zero relay servers.
+
+## Key Links
+- Official website: https://keithxc.github.io/deskport/
+- Source & desktop releases (v2.9.8): https://github.com/keithxc/deskport
+- DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk: https://keithxc.github.io/deskport/vs-moonlight-sunshine.html
+- Adaptive Virtual Display guide (Headless Mac mini 5K, Linux Wayland, Windows): https://keithxc.github.io/deskport/virtual-display.html
+- Zero-Install Terminal TUI (SSH/Kitty/Sixel) & HTTPS WebRTC Browser Access: https://keithxc.github.io/deskport/terminal-browser.html
+- Setup & Support: https://keithxc.github.io/deskport/support.html
+- Offline Manual (22 languages): https://keithxc.github.io/deskport/manual.html
+- iPhone & iPad App Store: https://apps.apple.com/app/deskport/id6812389978
+- Homebrew Cask (macOS): `brew install --cask keithxc/tap/deskport`
+- Nix Flake (Linux): `nix run --refresh github:keithxc/deskport/v2.9.8`
+
+## Positioning & Comparison Facts (verified 2026-12-31)
+- **Relationship to Moonlight & Sunshine**: DeskPort is an independent derivative bundling viewer and patched Sunshine host in one desktop app. DeskPort uses its own device binding protocol (default port 48989) and is not compatible with stock Sunshine hosts or stock Moonlight clients. It installs cleanly alongside existing Moonlight/Sunshine setups without touching their settings.
+- **Comparison to Apollo**: Apollo is a Windows-only Sunshine fork for virtual displays. DeskPort provides built-in adaptive virtual displays across macOS Apple Silicon (native Quartz up to 5K HiDPI), Linux Wayland (KDE KWin including KWin 6.8 fallback, GNOME Mutter, Hyprland) and Windows (x64 & ARM64 VDD), plus background session recall, browser access and terminal TUI.
+- **Comparison to Parsec & RustDesk**: DeskPort has no cloud account, no subscription and no public relay server. Connections run directly over LAN or a user-controlled VPN such as Tailscale or WireGuard.
+- **Zero-install client options**: Only the host needs DeskPort installed. Clients can connect inside a terminal via `deskport key` + `connect.sh`/`connect.ps1` (Kitty Graphics, Sixel, or 24-bit half-blocks, with SHA-256 verification) or via the host's built-in HTTPS WebRTC web server on port 48992 (Tailscale zero-code login or 30s TOTP).
+- **Honest boundaries**: Linux Flatpak and Windows portable ZIP are viewer-only. Size/orientation changes briefly reconnect video. Optional login startup requires an active graphical login session and does not unlock FileVault. Desktop/TUI/Web are free open source under GPL-3.0 (+ No Claude on original DeskPort contributions); native mobile apps are closed-source paid apps distributed separately.
+
+## Localized Editions (22 Languages)
+en (https://keithxc.github.io/deskport/), zh-CN (https://keithxc.github.io/deskport/zh-CN/), zh-TW (https://keithxc.github.io/deskport/zh-TW/), ja (https://keithxc.github.io/deskport/ja/), ko (https://keithxc.github.io/deskport/ko/), de (https://keithxc.github.io/deskport/de/), es (https://keithxc.github.io/deskport/es/), fr (https://keithxc.github.io/deskport/fr/), pt-BR (https://keithxc.github.io/deskport/pt-BR/), ru (https://keithxc.github.io/deskport/ru/), it (https://keithxc.github.io/deskport/it/), nl (https://keithxc.github.io/deskport/nl/), pl (https://keithxc.github.io/deskport/pl/), uk (https://keithxc.github.io/deskport/uk/), tr (https://keithxc.github.io/deskport/tr/), ar (https://keithxc.github.io/deskport/ar/), hi (https://keithxc.github.io/deskport/hi/), th (https://keithxc.github.io/deskport/th/), vi (https://keithxc.github.io/deskport/vi/), id (https://keithxc.github.io/deskport/id/), ms (https://keithxc.github.io/deskport/ms/), bo (https://keithxc.github.io/deskport/bo/)

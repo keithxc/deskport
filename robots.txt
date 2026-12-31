@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://keithxc.github.io/deskport/sitemap.xml

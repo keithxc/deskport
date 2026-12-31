@@ -404,4 +404,38 @@
     const initial = tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
     if (initial) activateTab(initial, { focus: false, scroll: false });
   }
+// === DESKPORT-SEO-ACCORDION-START ===
+  // Accordion Expand/Collapse All via Invoker Commands (--toggle-all) with click fallback
+  function toggleAccordionAll(button, accordion) {
+    if (!button || !accordion) return;
+    const expand = button.getAttribute('aria-expanded') !== 'true';
+    accordion.querySelectorAll(':scope > details').forEach((d) => { d.open = expand; });
+    button.setAttribute('aria-expanded', String(expand));
+  }
+
+  if (Object.hasOwn(HTMLButtonElement.prototype, 'commandForElement')) {
+    document.addEventListener('command', (event) => {
+      if (event.command !== '--toggle-all') return;
+      toggleAccordionAll(event.source, event.target);
+    }, true);
+  } else {
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[command="--toggle-all"]');
+      if (!btn) return;
+      const accordion = document.getElementById(btn.getAttribute('commandfor'));
+      toggleAccordionAll(btn, accordion);
+    });
+  }
+
+  document.addEventListener('toggle', (event) => {
+    if (!(event.target instanceof HTMLDetailsElement)) return;
+    if (!event.target.matches('.faq-accordion > details')) return;
+    const accordion = event.target.parentElement;
+    const btn = accordion?.querySelector('button[command="--toggle-all"]');
+    if (!btn) return;
+    const items = accordion.querySelectorAll(':scope > details');
+    const allOpen = Array.prototype.every.call(items, (d) => d.open);
+    btn.setAttribute('aria-expanded', String(allOpen));
+  }, true);
+// === DESKPORT-SEO-ACCORDION-END ===
 })();
