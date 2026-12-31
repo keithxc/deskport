@@ -77,7 +77,14 @@
     "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk",
     "lead": "DeskPort adalah ruang kerja remote desktop independen turunan Moonlight Qt dan Sunshine termodifikasi. Berikut perbandingan alur kerja, layar virtual, akses tanpa instalasi, dan arsitekturnya.",
     "table_caption": "Perbandingan alur kerja dan platform: DeskPort, Moonlight + Sunshine, Apollo, Parsec, dan RustDesk (diperiksa 2026-12-31)",
-    "cols": ["Aspek", "DeskPort", "Moonlight + Sunshine", "Apollo (fork Sunshine)", "Parsec", "RustDesk"],
+    "cols": [
+      "Aspek",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (fork Sunshine)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Alur kerja utama",
@@ -180,7 +187,12 @@
     "h1": "Layar Virtual Adaptif untuk Mac mini, Linux Wayland & Windows",
     "lead": "Ucapkan selamat tinggal pada rasio layar terpotong dan dummy plug HDMI. DeskPort membuat layar virtual native sesuai ukuran laptop, tablet, ponsel, browser, atau terminal Anda lalu memulihkan monitor saat putus.",
     "table_caption": "Dukungan layar virtual bawaan pada sistem operasi host DeskPort",
-    "cols": ["OS Host", "Mekanisme Layar Virtual", "Ukuran Adaptif & HiDPI", "Syarat & Batasan"],
+    "cols": [
+      "OS Host",
+      "Mekanisme Layar Virtual",
+      "Ukuran Adaptif & HiDPI",
+      "Syarat & Batasan"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Terminal TUI tanpa instalasi & akses browser",
     "cmp_intro": "Ini adalah perbandingan alur kerja dan platform yang diperiksa berdasarkan dokumentasi resmi tertaut pada **2026-12-31**, bukan tolok ukur latensi atau kualitas gambar. Fitur dan batas dapat berubah.",
     "cmp_more": "Perbandingan lengkap & FAQ di situs web:"
+  },
+  "showcase": {
+    "hero_h1": "Komputer Anda, dari layar mana saja.",
+    "eyebrow": "Mendukung Semua OS & Layar",
+    "title": "Satu aplikasi desktop open-source gratis untuk macOS, Linux & Windows.",
+    "lead": "Instal sekali untuk host sekaligus viewer — ditambah Terminal TUI tanpa instalasi, browser HTTPS WebRTC bawaan, dan aplikasi mobile native.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Host + Viewer · Gratis OSS",
+        "desc": "Apple Silicon · Layar virtual 5K HiDPI native · DMG & Homebrew Cask",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Host + Viewer · Gratis OSS",
+        "desc": "KDE Wayland, GNOME & Hyprland · DEB, RPM, Arch, AppImage, Nix & Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Host + Viewer · Gratis OSS",
+        "desc": "Native x64 & ARM64 · Driver layar virtual VDD · Setup EXE & Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Terminal TUI",
+        "badge": "Tanpa Instalasi · Gratis",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel & 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Browser Web",
+        "badge": "Tanpa Instalasi · Bawaan",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale tanpa kode & TOTP · Clipboard & zoom",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "Aplikasi Mobile Native",
+        "desc": "Potret/lanskap adaptif · Sentuh/trackpad, Quick Ball & keyboard PC",
+        "href": "#platforms"
+      }
+    ]
   }
 }

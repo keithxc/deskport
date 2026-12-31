@@ -77,7 +77,14 @@
     "h1": "DeskPort проти Moonlight + Sunshine, Apollo, Parsec та RustDesk",
     "lead": "DeskPort — незалежний робочий простір віддаленого столу на базі Moonlight Qt і модифікованого Sunshine. Нижче наведено порівняння сценаріїв, віртуальних екранів і архітектури.",
     "table_caption": "Порівняння робочих процесів і платформ: DeskPort, Moonlight + Sunshine, Apollo, Parsec та RustDesk (перевірено 2026-12-31)",
-    "cols": ["Критерій", "DeskPort", "Moonlight + Sunshine", "Apollo (форк Sunshine)", "Parsec", "RustDesk"],
+    "cols": [
+      "Критерій",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (форк Sunshine)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Основний сценарій",
@@ -180,7 +187,12 @@
     "h1": "Адаптивні віртуальні дисплеї для Mac mini, Linux Wayland і Windows",
     "lead": "Забудьте про чорні смуги та HDMI-заглушки. DeskPort створює нативний віртуальний екран під ваш ноутбук, планшет, смартфон, браузер або термінал і відновлює розташування моніторів після відключення.",
     "table_caption": "Підтримка нативних віртуальних дисплеїв на хостах DeskPort",
-    "cols": ["ОС хоста", "Механізм віртуального екрана", "Авторозмір і HiDPI", "Вимоги та обмеження"],
+    "cols": [
+      "ОС хоста",
+      "Механізм віртуального екрана",
+      "Авторозмір і HiDPI",
+      "Вимоги та обмеження"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Термінал TUI без встановлення та браузер HTTPS",
     "cmp_intro": "Це порівняння робочих процесів і платформ, перевірене за офіційною документацією **2026-12-31**, а не бенчмарк затримки чи якості зображення. Функції та обмеження можуть змінюватися.",
     "cmp_more": "Повне порівняння та FAQ на сайті:"
+  },
+  "showcase": {
+    "hero_h1": "Ваші комп’ютери — з будь-якого екрана.",
+    "eyebrow": "Усі ОС і екрани",
+    "title": "Один безкоштовний відкритий застосунок для macOS, Linux і Windows.",
+    "lead": "Клієнт і хост в одному пакеті, а також термінальний TUI без встановлення, вбудований браузер HTTPS WebRTC і нативні мобільні клієнти.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Хост + Клієнт · OSS",
+        "desc": "Apple Silicon · Нативний 5K HiDPI віртуальний дисплей · DMG і Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Хост + Клієнт · OSS",
+        "desc": "KDE Wayland, GNOME і Hyprland · DEB, RPM, Arch, AppImage, Nix і Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Хост + Клієнт · OSS",
+        "desc": "Нативні x64 і ARM64 · Вбудований драйвер VDD · Setup EXE і Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Термінал TUI",
+        "badge": "Без встановлення · OSS",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel і 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Веббраузер",
+        "badge": "Без встановлення · Вбудовано",
+        "desc": "HTTPS WebRTC (:48992) · Вхід без коду Tailscale і TOTP · Буфер обміну",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "Мобільні клієнти",
+        "desc": "Адаптивний портрет/альбом · Дотик/трекпад, Quick Ball і ПК-клавіатура",
+        "href": "#platforms"
+      }
+    ]
   }
 }

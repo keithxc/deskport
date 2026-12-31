@@ -77,7 +77,14 @@
     "h1": "DeskPort बनाम Moonlight + Sunshine, Apollo, Parsec और RustDesk",
     "lead": "DeskPort, Moonlight Qt और संशोधित Sunshine पर आधारित एक स्वतंत्र रिमोट डेस्कटॉप वर्कस्पेस है। यहाँ प्रमुख विकल्पों के साथ इसके वर्कफ़्लो और क्षमताओं की तुलना दी गई है।",
     "table_caption": "DeskPort, Moonlight + Sunshine, Apollo, Parsec और RustDesk की तुलना (2026-12-31 को सत्यापित)",
-    "cols": ["पहलू", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine फ़ोर्क)", "Parsec", "RustDesk"],
+    "cols": [
+      "पहलू",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (Sunshine फ़ोर्क)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "मुख्य वर्कफ़्लो",
@@ -180,7 +187,12 @@
     "h1": "Mac mini, Linux Wayland और Windows के लिए एडाप्टिव वर्चुअल डिस्प्ले",
     "lead": "बेमेल स्क्रीन अनुपात और HDMI डमी प्लग से छुटकारा पाएँ। DeskPort आपके लैपटॉप, टैबलेट, फ़ोन, ब्राउज़र या टर्मिनल के आकार का नेटिव वर्चुअल डिस्प्ले बनाता है और डिस्कनेक्ट होने पर मूल लेआउट वापस लाता है।",
     "table_caption": "DeskPort होस्ट ऑपरेटिंग सिस्टम पर नेटिव वर्चुअल डिस्प्ले समर्थन",
-    "cols": ["होस्ट OS", "वर्चुअल डिस्प्ले तकनीक", "एडाप्टिव साइज व HiDPI", "आवश्यकताएँ और सीमाएँ"],
+    "cols": [
+      "होस्ट OS",
+      "वर्चुअल डिस्प्ले तकनीक",
+      "एडाप्टिव साइज व HiDPI",
+      "आवश्यकताएँ और सीमाएँ"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "ज़ीरो-इंस्टॉल टर्मिनल TUI और ब्राउज़र एक्सेस",
     "cmp_intro": "यह वर्कफ़्लो और प्लेटफ़ॉर्म की तुलना है, जिसे लिंक किए गए आधिकारिक दस्तावेज़ों से **2026-12-31** को सत्यापित किया गया है, न कि लेटेंसी या छवि गुणवत्ता का बेंचमार्क। सुविधाएँ और सीमाएँ बदल सकती हैं।",
     "cmp_more": "वेबसाइट पर पूरी तुलना और FAQ:"
+  },
+  "showcase": {
+    "hero_h1": "आपके कंप्यूटर, किसी भी स्क्रीन से।",
+    "eyebrow": "सभी OS और स्क्रीन के लिए समर्थन",
+    "title": "macOS, Linux और Windows के लिए एक निःशुल्क ओपन-सोर्स डेस्कटॉप ऐप।",
+    "lead": "एक ही इंस्टॉल में होस्ट और व्यूअर दोनों — साथ में बिना क्लाइंट इंस्टॉल किए SSH टर्मिनल TUI, HTTPS WebRTC ब्राउज़र और नेटिव मोबाइल ऐप।",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "होस्ट + व्यूअर · निःशुल्क OSS",
+        "desc": "Apple Silicon · नेटिव 5K HiDPI वर्चुअल डिस्प्ले · DMG और Homebrew Cask",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "होस्ट + व्यूअर · निःशुल्क OSS",
+        "desc": "KDE Wayland, GNOME और Hyprland · DEB, RPM, Arch, AppImage, Nix, Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "होस्ट + व्यूअर · निःशुल्क OSS",
+        "desc": "नेटिव x64 और ARM64 · बिल्ट-इन VDD ड्राइवर · Setup EXE और Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "टर्मिनल TUI",
+        "badge": "ज़ीरो-इंस्टॉल · निःशुल्क",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel और 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "वेब ब्राउज़र",
+        "badge": "ज़ीरो-इंस्टॉल · शामिल",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale ज़ीरो-कोड और TOTP · क्लिपबोर्ड व ज़ूम",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "नेटिव मोबाइल क्लाइंट",
+        "desc": "पोर्ट्रेट/लैंडस्केप एडाप्टिव साइज · टच/ट्रैकपैड, Quick Ball व PC कीबोर्ड",
+        "href": "#platforms"
+      }
+    ]
   }
 }

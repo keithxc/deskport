@@ -77,7 +77,14 @@
     "h1": "DeskPort so với Moonlight + Sunshine, Apollo, Parsec & RustDesk",
     "lead": "DeskPort là không gian làm việc remote desktop độc lập phát triển từ Moonlight Qt và Sunshine tùy chỉnh. Bảng dưới đây so sánh quy trình làm việc, màn hình ảo và kiến trúc với các lựa chọn phổ biến.",
     "table_caption": "So sánh quy trình và nền tảng: DeskPort, Moonlight + Sunshine, Apollo, Parsec và RustDesk (kiểm tra 2026-12-31)",
-    "cols": ["Tiêu chí", "DeskPort", "Moonlight + Sunshine", "Apollo (nhánh Sunshine)", "Parsec", "RustDesk"],
+    "cols": [
+      "Tiêu chí",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (nhánh Sunshine)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Quy trình chính",
@@ -180,7 +187,12 @@
     "h1": "Màn Hình Ảo Thích Ứng cho Mac mini, Linux Wayland & Windows",
     "lead": "Không còn viền đen lệch tỷ lệ hay đầu cắm HDMI giả. DeskPort tạo màn hình ảo khớp với laptop, máy tính bảng, điện thoại, trình duyệt hoặc terminal rồi khôi phục bố cục màn hình khi ngắt kết nối.",
     "table_caption": "Hỗ trợ màn hình ảo gốc trên các hệ điều hành máy chủ DeskPort",
-    "cols": ["HĐH Máy chủ", "Cơ chế màn hình ảo", "Tự khớp kích thước & HiDPI", "Yêu cầu & giới hạn"],
+    "cols": [
+      "HĐH Máy chủ",
+      "Cơ chế màn hình ảo",
+      "Tự khớp kích thước & HiDPI",
+      "Yêu cầu & giới hạn"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Terminal TUI không cài đặt & trình duyệt HTTPS",
     "cmp_intro": "Đây là bảng so sánh quy trình làm việc và nền tảng được đối chiếu với tài liệu chính thức vào ngày **2026-12-31**, không phải bài đo độ trễ hay chất lượng hình ảnh. Tính năng và giới hạn có thể thay đổi.",
     "cmp_more": "Xem so sánh đầy đủ và câu hỏi thường gặp trên trang web:"
+  },
+  "showcase": {
+    "hero_h1": "Máy tính của bạn, từ mọi màn hình.",
+    "eyebrow": "Hỗ trợ mọi hệ điều hành & màn hình",
+    "title": "Một ứng dụng desktop mã nguồn mở miễn phí cho macOS, Linux & Windows.",
+    "lead": "Cài một lần để vừa làm máy chủ vừa điều khiển — kèm Terminal TUI không cần cài đặt, trình duyệt HTTPS WebRTC tích hợp và ứng dụng di động gốc.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Host + Viewer · Miễn phí",
+        "desc": "Apple Silicon · Màn hình ảo 5K HiDPI gốc · DMG đã công chứng & Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Host + Viewer · Miễn phí",
+        "desc": "KDE Wayland, GNOME & Hyprland · DEB, RPM, Arch, AppImage, Nix & Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Host + Viewer · Miễn phí",
+        "desc": "Hỗ trợ gốc x64 & ARM64 · Tích hợp VDD · Bộ cài Setup & bản di động",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Terminal TUI",
+        "badge": "Không cài đặt · Miễn phí",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel & 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Trình duyệt Web",
+        "badge": "Không cài đặt · Tích hợp",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale không cần mã & TOTP · Clipboard & zoom",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "Ứng dụng di động gốc",
+        "desc": "Tự khớp dọc/ngang · Chạm/trackpad, Quick Ball & bàn phím PC đầy đủ",
+        "href": "#platforms"
+      }
+    ]
   }
 }

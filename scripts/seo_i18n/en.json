@@ -77,7 +77,14 @@
     "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk",
     "lead": "DeskPort is an independent remote desktop workspace derived from Moonlight Qt and patched Sunshine. Here is how its workflow, virtual display support, zero-install options and architecture compare to popular alternatives.",
     "table_caption": "Workflow and platform comparison of DeskPort, Moonlight + Sunshine, Apollo, Parsec, and RustDesk (checked 2026-12-31)",
-    "cols": ["Aspect", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine fork)", "Parsec", "RustDesk"],
+    "cols": [
+      "Aspect",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (Sunshine fork)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Primary workflow",
@@ -180,7 +187,12 @@
     "h1": "Adaptive Virtual Displays for Headless Mac mini, Linux Wayland & Windows",
     "lead": "Stop fighting mismatched monitor aspect ratios or buying HDMI dummy plugs. DeskPort creates a native virtual display sized to your laptop, tablet, phone, browser or terminal — and restores your saved screen layout when you disconnect.",
     "table_caption": "Native virtual display support across DeskPort desktop host operating systems",
-    "cols": ["Host OS", "Virtual Display Mechanism", "Adaptive Sizing & HiDPI", "Key Requirements & Limits"],
+    "cols": [
+      "Host OS",
+      "Virtual Display Mechanism",
+      "Adaptive Sizing & HiDPI",
+      "Key Requirements & Limits"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Zero-install Terminal TUI & Browser Access",
     "cmp_intro": "This is a workflow and platform comparison, checked against the linked official documentation on **2026-12-31**, not a latency or image-quality benchmark. Product features and platform limits may change.",
     "cmp_more": "Full comparison & FAQ on the website:"
+  },
+  "showcase": {
+    "hero_h1": "Your computers, from any screen.",
+    "eyebrow": "All-Platform Remote Desktop",
+    "title": "Works across every OS and screen — free open-source PC core.",
+    "lead": "Install one desktop app on macOS, Linux or Windows to both host and view, or connect with zero client install from a terminal or browser.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Host + Viewer · Free OSS",
+        "desc": "Apple Silicon · Native 5K HiDPI virtual display · Notarized DMG & Homebrew Cask",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Host + Viewer · Free OSS",
+        "desc": "KDE Wayland, GNOME & Hyprland · DEB, RPM, Arch, AppImage, Nix & Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Host + Viewer · Free OSS",
+        "desc": "Native x64 & ARM64 · Built-in Virtual Display Driver · Setup EXE & Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Terminal TUI",
+        "badge": "Zero-Install · Free OSS",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel & 24-bit half-blocks · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Web Browser",
+        "badge": "Zero-Install · Included",
+        "desc": "Built-in HTTPS WebRTC (:48992) · Tailscale zero-code & 30s TOTP · Clipboard & zoom",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "Native Mobile Clients",
+        "desc": "Adaptive portrait/landscape sizing · Touch/trackpad, Quick Ball & full PC keyboard",
+        "href": "#platforms"
+      }
+    ]
   }
 }

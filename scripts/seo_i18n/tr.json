@@ -77,7 +77,14 @@
     "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec ve RustDesk",
     "lead": "DeskPort, Moonlight Qt ve uyarlanmış Sunshine temelinde geliştirilen bağımsız bir uzak masaüstü çalışma alanıdır. Popüler alternatiflerle farklarını aşağıda inceleyebilirsiniz.",
     "table_caption": "DeskPort, Moonlight + Sunshine, Apollo, Parsec ve RustDesk iş akışı ve platform karşılaştırması (2026-12-31 kontrol edildi)",
-    "cols": ["Kriter", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine çatalı)", "Parsec", "RustDesk"],
+    "cols": [
+      "Kriter",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (Sunshine çatalı)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Ana iş akışı",
@@ -180,7 +187,12 @@
     "h1": "Mac mini, Linux Wayland ve Windows için Uyarlanabilir Sanal Ekranlar",
     "lead": "Uyumsuz en-boy oranları ve HDMI sahte fişleriyle uğraşmayın. DeskPort dizüstü, tablet, telefon, tarayıcı veya terminalinize göre yerel sanal ekran oluşturur ve bağlantıyı kesince ekran düzeninizi geri yükler.",
     "table_caption": "DeskPort masaüstü ana işletim sistemlerinde yerel sanal ekran desteği",
-    "cols": ["Ana İşletim Sistemi", "Sanal Ekran Mekanizması", "Uyarlanabilir Boyut ve HiDPI", "Gereksinimler ve Sınırlar"],
+    "cols": [
+      "Ana İşletim Sistemi",
+      "Sanal Ekran Mekanizması",
+      "Uyarlanabilir Boyut ve HiDPI",
+      "Gereksinimler ve Sınırlar"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Kurulumsuz Terminal TUI ve Tarayıcı Erişimi",
     "cmp_intro": "Bu bir iş akışı ve platform karşılaştırmasıdır; bağlantılı resmi belgelere göre **2026-12-31** tarihinde kontrol edilmiştir ve gecikme ya da görüntü kalitesi testi değildir. Özellikler ve sınırlar değişebilir.",
     "cmp_more": "Web sitesinde tam karşılaştırma ve SSS:"
+  },
+  "showcase": {
+    "hero_h1": "Bilgisayarlarınız, her ekrandan elinizin altında.",
+    "eyebrow": "Tüm İşletim Sistemleri ve Ekranlar",
+    "title": "macOS, Linux ve Windows için tek ücretsiz açık kaynak masaüstü uygulaması.",
+    "lead": "Tek kurulumda hem ana bilgisayar hem istemci; ayrıca kurulumsuz SSH Terminal TUI, dahili HTTPS WebRTC tarayıcı ve yerel mobil uygulamalar.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Sunucu + İstemci · OSS",
+        "desc": "Apple Silicon · Yerel 5K HiDPI sanal ekran · İmzalı DMG ve Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Sunucu + İstemci · OSS",
+        "desc": "KDE Wayland, GNOME ve Hyprland · DEB, RPM, Arch, AppImage, Nix, Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Sunucu + İstemci · OSS",
+        "desc": "Yerel x64 ve ARM64 · Dahili VDD sanal ekran sürücüsü · Setup ve Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Terminal TUI",
+        "badge": "Kurulumsuz · Ücretsiz",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel ve 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Web Tarayıcı",
+        "badge": "Kurulumsuz · Dahili",
+        "desc": "HTTPS WebRTC (:48992) · Kodsuz Tailscale ve TOTP · Çift yönlü pano",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "Yerel Mobil Uygulamalar",
+        "desc": "Dikey/yatay uyarlama · Dokunmatik/izleme dörtgeni ve tam PC klavyesi",
+        "href": "#platforms"
+      }
+    ]
   }
 }

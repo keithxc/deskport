@@ -77,7 +77,14 @@
     "h1": "DeskPort vs Moonlight + Sunshine・Apollo・Parsec・RustDesk",
     "lead": "DeskPort は Moonlight Qt と修補済み Sunshine を土台にした独立のリモートデスクトップワークスペースです。主要ツールとのワークフローや機能の違いを整理しました。",
     "table_caption": "DeskPort・Moonlight + Sunshine・Apollo・Parsec・RustDesk の機能・対応プラットフォーム比較（2026-12-31 確認）",
-    "cols": ["比較項目", "DeskPort", "Moonlight + Sunshine", "Apollo（Sunshine フォーク）", "Parsec", "RustDesk"],
+    "cols": [
+      "比較項目",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo（Sunshine フォーク）",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "主なワークフロー",
@@ -180,7 +187,12 @@
     "h1": "ヘッドレス Mac mini 5K・Linux Wayland・Windows のアダプティブ仮想ディスプレイ",
     "lead": "モニター比率の不一致や HDMI ダミープラグはもう不要です。DeskPort はノート PC・iPad・スマホ・ブラウザ・端末の画面に合わせて仮想ディスプレイを自動生成し、切断時に元の配置を復元します。",
     "table_caption": "各ホスト OS における DeskPort のネイティブ仮想ディスプレイ対応",
-    "cols": ["ホスト OS", "仮想ディスプレイ方式", "自動リサイズ＆HiDPI", "要件と制限"],
+    "cols": [
+      "ホスト OS",
+      "仮想ディスプレイ方式",
+      "自動リサイズ＆HiDPI",
+      "要件と制限"
+    ],
     "rows": [
       [
         "macOS（Apple Silicon）",
@@ -277,5 +289,55 @@
     "tb": "ゼロインストール端末 TUI ＆ ブラウザ接続",
     "cmp_intro": "これはワークフローとプラットフォームの比較で、リンク先の公式ドキュメントに基づき **2026-12-31** に確認したものです。レイテンシや画質のベンチマークではありません。各製品の機能やプラットフォームの制限は変わる可能性があります。",
     "cmp_more": "公式サイトの詳しい比較と FAQ："
+  },
+  "showcase": {
+    "hero_h1": "どの画面からでも、あなたのデスクトップへ。",
+    "eyebrow": "全 OS・全画面対応",
+    "title": "macOS・Linux・Windows から端末 TUI・ブラウザまで1つで完結。",
+    "lead": "デスクトップ版はすべて無料オープンソースでホスト＋ビューア内蔵。さらにインストール不要の SSH 端末 TUI や HTTPS ブラウザ、モバイルにも対応。",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "ホスト + 視聴 · 無料 OSS",
+        "desc": "Apple Silicon · ネイティブ 5K 仮想ディスプレイ · 公証 DMG & Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "ホスト + 視聴 · 無料 OSS",
+        "desc": "KDE Wayland / GNOME / Hyprland · DEB / RPM / Arch / AppImage / Nix",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "ホスト + 視聴 · 無料 OSS",
+        "desc": "x64 & ARM64 ネイティブ · 仮想ディスプレイ内蔵 · Setup & ポータブル版",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "ターミナル TUI",
+        "badge": "ゼロインストール · 無料 OSS",
+        "desc": "SSH deskport key · Kitty / Sixel / 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Web ブラウザ",
+        "badge": "ゼロインストール · 標準内蔵",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale コード不要＆TOTP · 双方向クリップボード",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "ネイティブモバイル",
+        "desc": "縦横比自動追従 · タッチ／トラックパッド・クイックボール・PC キーボード",
+        "href": "#platforms"
+      }
+    ]
   }
 }

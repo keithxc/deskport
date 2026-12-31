@@ -77,7 +77,14 @@
     "h1": "DeskPort དང་ Moonlight + Sunshine, Apollo, Parsec, RustDesk བསྡུར་བ",
     "lead": "DeskPort ནི་ Moonlight Qt དང་བཟོ་བཅོས་བྱས་པའི་ Sunshine གཞིར་བཟུང་བའི་རང་རྐྱ་འཕེར་བའི་རྒྱང་བསྟེན་ཅོག་ངོས་ལས་གནས་ཡིན། འོག་ཏུ་ཐོན་རྫས་གཞན་དང་བསྡུར་བ་བཀོད་ཡོད།",
     "table_caption": "DeskPort, Moonlight + Sunshine, Apollo, Parsec, RustDesk ལས་ཀའི་བརྒྱུད་རིམ་དང་སྟེགས་བུ་བསྡུར་བ (2026-12-31 ཞིབ་བཤེར)",
-    "cols": ["ཕྱོགས", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine ཡན་ལག)", "Parsec", "RustDesk"],
+    "cols": [
+      "ཕྱོགས",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (Sunshine ཡན་ལག)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "གཙོ་བོའི་ལས་རིམ",
@@ -180,7 +187,12 @@
     "h1": "Mac mini, Linux Wayland དང་ Windows རང་འགུལ་རྟོག་བཟོའི་བརྙན་ཤེལ",
     "lead": "བརྙན་ཤེལ་བསྡུར་ཚད་མི་མཐུན་པ་དང་ HDMI རྫུན་མཐུད་ཀྱི་དཀའ་ངལ་མེད་པར་བཟོས། DeskPort ཡིས་ཁྱེད་ཀྱི་གློག་ཀླད་དང་ iPad ཁ་པར། བརྡ་འཚོལ་ཆས། མཐུད་སྣེ་བཅས་ཀྱི་ཆེ་ཆུང་ལྟར་རྟོག་བཟོའི་བརྙན་ཤེལ་བཟོ་ཞིང་འབྲེལ་བ་བཅད་དུས་སྔར་བཞིན་སླར་གསོ་བྱེད།",
     "table_caption": "DeskPort host OS སོ་སོའི་རྟོག་བཟོའི་བརྙན་ཤེལ་རྒྱབ་སྐྱོར",
-    "cols": ["Host OS", "རྟོག་བཟོའི་བརྙན་ཤེལ་ཐབས་ལམ", "རང་འགུལ་ཆེ་ཆུང་དང་ HiDPI", "ཆ་རྐྱེན་དང་ཚད་བཀག"],
+    "cols": [
+      "Host OS",
+      "རྟོག་བཟོའི་བརྙན་ཤེལ་ཐབས་ལམ",
+      "རང་འགུལ་ཆེ་ཆུང་དང་ HiDPI",
+      "ཆ་རྐྱེན་དང་ཚད་བཀག"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "སྒྲིག་འཇུག་མེད་པའི་མཐུད་སྣེ TUI དང་བརྡ་འཚོལ་ཆས",
     "cmp_intro": "འདི་ནི་ལས་ཀའི་བརྒྱུད་རིམ་དང་སྟེགས་བུའི་བསྡུར་བ་སྟེ། སྦྲེལ་མཐུད་བྱས་པའི་གཞུང་འབྲེལ་ཡིག་ཆར་གཞི་བཅོལ་ནས **2026-12-31** ལ་ཞིབ་བཤེར་བྱས་པ་ལས། འགོར་ཚད་དམ་བརྙན་གསལ་གྱི་ཚོད་ལྟ་མིན།",
     "cmp_more": "དྲ་ཚིགས་ཐོག་གི་བསྡུར་བ་ཆ་ཚང་དང་དྲི་བ:"
+  },
+  "showcase": {
+    "hero_h1": "ཁྱེད་ཀྱི་གློག་ཀླད། བརྙན་ཤེལ་གང་རུང་ཐོག་ནས།",
+    "eyebrow": "མ་ལག་ཚང་མར་རྒྱབ་སྐྱོར",
+    "title": "macOS, Linux དང་ Windows ཆེད་ཀྱི་རིན་མེད་ཁུངས་ཡིག་སྒོ་ཕྱེ་བའི་ཅོག་ངོས་ཉེར་སྤྱོད།",
+    "lead": "ཐེངས་གཅིག་སྒྲིག་འཇུག་བྱས་པས་ Host དང་ Client གཉིས་ཀ་ཚུད་ལ། སྒྲིག་འཇུག་མེད་པའི་ SSH མཐུད་སྣེ TUI དང་ HTTPS བརྡ་འཚོལ་ཆས་བཅས་སྤྱོད་ཐུབ།",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Host + Client · རིན་མེད",
+        "desc": "Apple Silicon · 5K HiDPI རྟོག་བཟོའི་བརྙན་ཤེལ · DMG & Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Host + Client · རིན་མེད",
+        "desc": "KDE Wayland, GNOME & Hyprland · DEB, RPM, Arch, AppImage, Nix",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Host + Client · རིན་མེད",
+        "desc": "x64 & ARM64 · ནང་འཇུག་ VDD རྟོག་བཟོའི་བརྙན་ཤེལ · Setup & Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "མཐུད་སྣེ TUI",
+        "badge": "སྒྲིག་འཇུག་མེད · རིན་མེད",
+        "desc": "SSH deskport key · Kitty, Sixel & 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "བརྡ་འཚོལ་ཆས",
+        "badge": "སྒྲིག་འཇུག་མེད · ནང་འཇུག",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale དང་ TOTP · དྲས་སྦྱར་པང",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "ཁ་པར་ཉེར་སྤྱོད",
+        "desc": "འཕྲེད་གཞུང་རང་འགུལ · རེག་སྟངས་དང་ Quick Ball · PC མཐེབ་གཞོང",
+        "href": "#platforms"
+      }
+    ]
   }
 }

@@ -455,6 +455,209 @@ body.page-guide footer {{
   font-weight: 600;
   color: var(--muted);
 }}
+
+/* Above-the-Fold All-Platform Visual Showcase */
+body.page-home .hero {{
+  padding: 10px 0 8px;
+}}
+.os-showcase {{
+  margin-top: 26px;
+  scroll-margin-top: 84px;
+}}
+.os-showcase-head {{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 18px;
+}}
+.os-showcase-head .section-title {{
+  font-size: clamp(22px, 2.8vw, 30px);
+  margin: 0;
+}}
+.os-showcase-head .section-lead {{
+  font-size: 15.5px;
+  margin: 4px 0 0;
+  max-width: 68ch;
+}}
+.os-grid {{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}}
+@media (max-width: 960px) {{
+  .os-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+}}
+@media (max-width: 600px) {{
+  .os-grid {{ grid-template-columns: minmax(0, 1fr); }}
+}}
+.os-card-link {{
+  display: grid;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-md);
+}}
+.os-card-link:hover {{
+  text-decoration: none;
+}}
+.os-card-link:focus-visible {{
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}}
+.os-card {{
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}}
+@supports (grid-template-rows: subgrid) {{
+  .os-card-link {{
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+  }}
+  .os-card {{
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+  }}
+}}
+.os-card-link:hover .os-card {{
+  transform: translateY(-3px);
+  border-color: var(--os-accent, var(--accent));
+  box-shadow: var(--shadow-md);
+}}
+@media (prefers-reduced-motion: reduce) {{
+  .os-card {{ transition: border-color 0.15s ease; }}
+  .os-card-link:hover .os-card {{ transform: none; }}
+}}
+.os-card > img {{
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+  background: #0b111a;
+  border-bottom: 1px solid var(--border);
+}}
+.os-card > header {{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 14px 16px 6px;
+}}
+.os-icon {{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--os-soft, var(--accent-soft));
+  color: var(--os-accent, var(--accent));
+}}
+.os-icon svg {{
+  width: 18px;
+  height: 18px;
+  flex: none;
+}}
+.os-card > header h3 {{
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.25;
+  color: var(--text);
+}}
+.os-badge {{
+  margin-inline-start: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--os-soft, var(--accent-soft));
+  color: var(--os-accent, var(--accent));
+}}
+.os-card > p {{
+  margin: 0;
+  padding: 4px 16px 15px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}}
+@container (width < 270px) {{
+  .os-badge {{
+    margin-inline-start: 0;
+  }}
+}}
+
+/* Platform Accent Palettes (>= 3:1 contrast in light & dark) */
+.os-macos {{
+  --os-accent: light-dark(#3730a3, #a5b4fc);
+  --os-soft: light-dark(rgba(79, 70, 229, 0.12), rgba(129, 140, 248, 0.18));
+}}
+.os-linux {{
+  --os-accent: light-dark(#b45309, #fbbf24);
+  --os-soft: light-dark(rgba(217, 119, 6, 0.12), rgba(251, 191, 36, 0.16));
+}}
+.os-windows {{
+  --os-accent: light-dark(#0369a1, #38bdf8);
+  --os-soft: light-dark(rgba(2, 132, 199, 0.12), rgba(56, 189, 248, 0.16));
+}}
+.os-terminal {{
+  --os-accent: light-dark(#15803d, #4ade80);
+  --os-soft: light-dark(rgba(21, 128, 61, 0.12), rgba(74, 222, 128, 0.16));
+}}
+.os-web {{
+  --os-accent: light-dark(#0e7490, #22d3ee);
+  --os-soft: light-dark(rgba(8, 145, 178, 0.12), rgba(34, 211, 238, 0.16));
+}}
+.os-mobile {{
+  --os-accent: light-dark(#6d28d9, #c4b5fd);
+  --os-soft: light-dark(rgba(124, 58, 237, 0.12), rgba(196, 181, 253, 0.16));
+}}
+
+/* Compact All-Platform Pill Strip on Guide Pages */
+.os-pill-strip {{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+}}
+.os-pill-strip li {{
+  margin: 0;
+}}
+.os-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--os-soft, var(--surface));
+  color: var(--os-accent, var(--text));
+  border: 1px solid var(--border);
+  text-decoration: none;
+}}
+.os-pill:hover {{
+  text-decoration: none;
+  border-color: var(--os-accent, var(--accent));
+}}
+.os-pill svg {{
+  width: 15px;
+  height: 15px;
+  flex: none;
+}}
+@media (forced-colors: active) {{
+  .os-card, .os-pill {{ border: 1px solid CanvasText; }}
+}}
 {SEO_CSS_END}
 """
 
@@ -798,6 +1001,102 @@ def build_guide_page(shell, directory, page_name, title, desc, body_html, ld_obj
     return page
 
 
+OS_POSTERS = {
+    'macos': 'assets/media/desktop-hub-mm4-poster.webp',
+    'linux': 'assets/media/desktop-adaptive-wmn-poster.webp',
+    'windows': 'assets/media/web-win11-tailscale-poster.webp',
+    'terminal': 'assets/media/terminal-tui-wmnw-poster.webp',
+    'web': 'assets/media/web-browser-access-poster.webp',
+    'mobile': 'assets/media/s24-macos-landscape-poster.webp',
+}
+
+OS_ICONS = {
+    'macos': (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>'
+    ),
+    'linux': (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>'
+    ),
+    'windows': (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/>'
+        '<rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>'
+    ),
+    'terminal': (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 4 3-4 3m6 0h5"/></svg>'
+    ),
+    'web': (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>'
+    ),
+    'mobile': (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<rect x="3" y="4" width="12" height="16" rx="2"/><rect x="15" y="9" width="6" height="11" rx="1.5"/>'
+        '<path d="M9 17h.01M18 17h.01"/></svg>'
+    ),
+}
+
+
+def render_os_showcase(directory, d):
+    sc = d['showcase']
+    prefix = '../' if directory else ''
+    cards = []
+    for idx, card in enumerate(sc['cards']):
+        cid = card['id']
+        img_src = prefix + OS_POSTERS[cid]
+        alt = html.escape(f'DeskPort {card["name"]} — {card["desc"]}', quote=True)
+        priority = ' fetchpriority="high"' if idx < 3 else ' loading="lazy"'
+        cards.append(
+            f'    <a class="os-card-link" href="{card["href"]}">\n'
+            f'      <article class="os-card os-{cid}">\n'
+            f'        <img src="{img_src}" alt="{alt}" width="640" height="400"{priority} decoding="async">\n'
+            f'        <header>'
+            f'<span class="os-icon">{OS_ICONS[cid]}</span>'
+            f'<h3>{html.escape(card["name"])}</h3>'
+            f'<span class="os-badge">{html.escape(card["badge"])}</span>'
+            f'</header>\n'
+            f'        <p>{html.escape(card["desc"])}</p>\n'
+            f'      </article>\n'
+            f'    </a>'
+        )
+    return (
+        '<!-- deskport-seo-os-start -->\n'
+        '<section id="all-platforms" class="os-showcase" aria-labelledby="os-showcase-heading">\n'
+        '  <div class="os-showcase-head">\n'
+        '    <div>\n'
+        f'      <p class="section-eyebrow">{html.escape(sc["eyebrow"])}</p>\n'
+        f'      <h2 id="os-showcase-heading" class="section-title">{html.escape(sc["title"])}</h2>\n'
+        f'      <p class="section-lead">{html.escape(sc["lead"])}</p>\n'
+        '    </div>\n'
+        '  </div>\n'
+        '  <div class="os-grid">\n'
+        + '\n'.join(cards)
+        + '\n  </div>\n'
+        '</section>\n'
+        '<!-- deskport-seo-os-end -->'
+    )
+
+
+def render_os_pill_strip(d, href_target='index.html#all-platforms', extra_class=''):
+    sc = d['showcase']
+    items = ''.join(
+        f'<li><a class="os-pill os-{c["id"]}" href="{href_target}">'
+        f'{OS_ICONS[c["id"]]}<span>{html.escape(c["name"])}</span></a></li>'
+        for c in sc['cards']
+    )
+    cls = f'os-pill-strip {extra_class}'.strip()
+    return f'<ul class="{cls}" role="list" aria-label="{html.escape(sc["eyebrow"], quote=True)}">{items}</ul>'
+
+
 def render_vs_body(d):
     ui = d['ui']
     vs = d['vs']
@@ -814,6 +1113,7 @@ def render_vs_body(d):
         render_breadcrumb(ui, 'vs-moonlight-sunshine.html', vs['breadcrumb']),
         f'<h1 id="content" tabindex="-1">{html.escape(vs["h1"])}</h1>',
         f'<p class="guide-lead">{html.escape(vs["lead"])}</p>',
+        render_os_pill_strip(d),
         render_cta_row(ui),
         render_responsive_table('vs-table-cap', vs['table_caption'], vs['cols'], vs['rows']),
         sources,
@@ -832,6 +1132,7 @@ def render_vd_body(d):
         render_breadcrumb(ui, 'virtual-display.html', vd['breadcrumb']),
         f'<h1 id="content" tabindex="-1">{html.escape(vd["h1"])}</h1>',
         f'<p class="guide-lead">{html.escape(vd["lead"])}</p>',
+        render_os_pill_strip(d),
         render_cta_row(ui),
         render_responsive_table('vd-table-cap', vd['table_caption'], vd['cols'], vd['rows']),
         f'<section aria-labelledby="policies-heading"><h2 id="policies-heading">{html.escape(vd["policies_heading"])}</h2><ul>{policies}</ul></section>',
@@ -857,6 +1158,7 @@ def render_tb_body(d):
         render_breadcrumb(ui, 'terminal-browser.html', tb['breadcrumb']),
         f'<h1 id="content" tabindex="-1">{html.escape(tb["h1"])}</h1>',
         f'<p class="guide-lead">{html.escape(tb["lead"])}</p>',
+        render_os_pill_strip(d),
         render_cta_row(ui),
         f'<section aria-labelledby="tui-heading"><h2 id="tui-heading">{html.escape(tb["tui_heading"])}</h2><p>{html.escape(tb["tui_body"])}</p><ul>{tui_pts}</ul>{cmds}</section>',
         f'<section aria-labelledby="web-heading"><h2 id="web-heading">{html.escape(tb["web_heading"])}</h2><p>{html.escape(tb["web_body"])}</p><ul>{web_pts}</ul></section>',
@@ -894,6 +1196,7 @@ def render_home_seo_block(d):
 def update_home_page(page, directory, d):
     home = d['home']
     ui = d['ui']
+    sc = d['showcase']
     title = home['title']
     desc = home['desc']
     page = re.sub(r'<title>[^<]*</title>', f'<title>{html.escape(title)}</title>', page, count=1)
@@ -901,6 +1204,44 @@ def update_home_page(page, directory, d):
     for attr in ('name="description"', 'property="og:description"'):
         page = re.sub(rf'(<meta {attr} content=")[^"]*', rf'\g<1>{html.escape(desc, quote=True)}', page, count=1)
     page = upsert_compare_nav(page, ui['nav_compare'], current=False)
+
+    # Upgrade hero H1 across all 22 locales (removes outdated "on your iPad" headlines)
+    page = re.sub(r'<h1>[^<]*</h1>', f'<h1>{html.escape(sc["hero_h1"])}</h1>', page, count=1)
+
+    # Inject compact 6-platform icon strip directly inside the Hero above the CTA row
+    hero_pills = '<!-- deskport-seo-hero-os-start -->\n    ' + render_os_pill_strip(d, href_target='#all-platforms') + '\n    <!-- deskport-seo-hero-os-end -->'
+    hero_pills_pat = re.compile(r'<!-- deskport-seo-hero-os-start -->.*?<!-- deskport-seo-hero-os-end -->\s*', re.S)
+    page = hero_pills_pat.sub('', page)
+    page, pill_n = re.subn(
+        r'(<div class="cta-row">)',
+        lambda m: hero_pills + '\n    ' + m.group(1),
+        page,
+        count=1,
+    )
+    assert pill_n == 1, f'home page missing .cta-row ({directory or "en"})'
+
+    # Ensure "View on GitHub" button appears right beside the Desktop Download CTA in the hero
+    gh_btn = f'<a class="btn btn-secondary" data-deskport-gh="1" href="https://github.com/keithxc/deskport">{html.escape(ui["cta_github"])}</a>'
+    gh_pat = re.compile(r'\s*<a class="btn btn-secondary" data-deskport-gh="1"[^>]*>[^<]*</a>')
+    page = gh_pat.sub('', page)
+    page, cta_n = re.subn(
+        r'(<a class="btn btn-primary" href="https://github\.com/keithxc/deskport/releases/latest">[^<]*</a>)',
+        lambda m: m.group(1) + '\n      ' + gh_btn,
+        page,
+        count=1,
+    )
+    assert cta_n == 1, f'home page missing primary download CTA ({directory or "en"})'
+
+    # Inject prominent above-the-fold All-Platform visual showcase right after hero
+    os_block = render_os_showcase(directory, d)
+    os_pat = re.compile(r'<!-- deskport-seo-os-start -->.*?<!-- deskport-seo-os-end -->', re.S)
+    if os_pat.search(page):
+        page = os_pat.sub(lambda _: os_block, page, count=1)
+    else:
+        demos_anchor = '<section id="demos"'
+        assert demos_anchor in page, f'home page missing #demos anchor ({directory or "en"})'
+        page = page.replace(demos_anchor, os_block + '\n\n' + demos_anchor, 1)
+
     seo_block = render_home_seo_block(d)
     pattern = re.compile(r'<!-- deskport-seo-home-start -->.*?<!-- deskport-seo-home-end -->', re.S)
     if pattern.search(page):

@@ -77,7 +77,14 @@
     "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk",
     "lead": "DeskPort is een zelfstandige remote-desktopwerkplek afgeleid van Moonlight Qt en aangepaste Sunshine. Hier zie je hoe workflow, virtuele schermen en architectuur zich verhouden tot populaire alternatieven.",
     "table_caption": "Workflow- en platformvergelijking van DeskPort, Moonlight + Sunshine, Apollo, Parsec en RustDesk (gecontroleerd 2026-12-31)",
-    "cols": ["Aspect", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine-fork)", "Parsec", "RustDesk"],
+    "cols": [
+      "Aspect",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (Sunshine-fork)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Hoofdworkflow",
@@ -180,7 +187,12 @@
     "h1": "Adaptieve Virtuele Schermen voor Mac mini, Linux Wayland & Windows",
     "lead": "Geen verkeerde beeldverhoudingen of HDMI-dummyplugs meer. DeskPort maakt een native virtueel scherm op maat van je laptop, tablet, telefoon, browser of terminal en herstelt je monitorindeling na afsluiten.",
     "table_caption": "Native virtuele schermondersteuning per DeskPort host-OS",
-    "cols": ["Host-OS", "Virtueel schermmechanisme", "Adaptieve schaal & HiDPI", "Vereisten & beperkingen"],
+    "cols": [
+      "Host-OS",
+      "Virtueel schermmechanisme",
+      "Adaptieve schaal & HiDPI",
+      "Vereisten & beperkingen"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Zero-install Terminal-TUI & browsertoegang",
     "cmp_intro": "Dit is een workflow- en platformvergelijking, gecontroleerd aan de hand van officiële documentatie op **2026-12-31**, geen latentie- of beeldkwaliteitstest. Functies en beperkingen kunnen veranderen.",
     "cmp_more": "Volledige vergelijking & FAQ op de website:"
+  },
+  "showcase": {
+    "hero_h1": "Jouw computers, op elk scherm.",
+    "eyebrow": "Alle systemen & schermen",
+    "title": "Eén gratis open-source desktop-app voor macOS, Linux & Windows.",
+    "lead": "Host en viewer in één installatie — plus zero-install terminal-TUI, ingebouwde HTTPS WebRTC-browser en native mobiele apps.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Host + Viewer · Open Source",
+        "desc": "Apple Silicon · Native 5K HiDPI virtueel scherm · DMG & Homebrew Cask",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Host + Viewer · Open Source",
+        "desc": "KDE Wayland, GNOME & Hyprland · DEB, RPM, Arch, AppImage, Nix & Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Host + Viewer · Open Source",
+        "desc": "Native x64 & ARM64 · Ingebouwde VDD-driver · Setup EXE & Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Terminal-TUI",
+        "badge": "Zero-Install · Gratis",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel & 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Webbrowser",
+        "badge": "Zero-Install · Inbegrepen",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale zonder code & TOTP · Klembord & zoom",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "Native mobiele apps",
+        "desc": "Adaptief staand/liggend · Touch/trackpad, Quick Ball & PC-toetsenbord",
+        "href": "#platforms"
+      }
+    ]
   }
 }

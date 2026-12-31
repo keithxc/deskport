@@ -77,7 +77,14 @@
     "h1": "DeskPort เทียบกับ Moonlight + Sunshine, Apollo, Parsec และ RustDesk",
     "lead": "DeskPort เป็นพื้นที่ทำงานรีโมตเดสก์ท็อปอิสระที่พัฒนาต่อยอดจาก Moonlight Qt และ Sunshine ที่ปรับแต่ง ตารางนี้สรุปความแตกต่างด้านการใช้งาน จอเสมือน และสถาปัตยกรรมเทียบกับตัวเลือกยอดนิยม",
     "table_caption": "เปรียบเทียบขั้นตอนการใช้งานและแพลตฟอร์มของ DeskPort, Moonlight + Sunshine, Apollo, Parsec และ RustDesk (ตรวจสอบเมื่อ 2026-12-31)",
-    "cols": ["หัวข้อ", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine fork)", "Parsec", "RustDesk"],
+    "cols": [
+      "หัวข้อ",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (Sunshine fork)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "การใช้งานหลัก",
@@ -180,7 +187,12 @@
     "h1": "จอเสมือนปรับขนาดอัตโนมัติสำหรับ Mac mini, Linux Wayland และ Windows",
     "lead": "หมดปัญหาสัดส่วนหน้าจอไม่พอดีหรือการเสียบปลั๊ก HDMI หลอก DeskPort สร้างจอเสมือนเนทีฟตามขนาดแล็ปท็อป แท็บเล็ต มือถือ เบราว์เซอร์ หรือเทอร์มินัล แล้วคืนค่าการจัดวางจอเดิมเมื่อตัดการเชื่อมต่อ",
     "table_caption": "การรองรับจอเสมือนเนทีฟตามระบบปฏิบัติการโฮสต์ของ DeskPort",
-    "cols": ["ระบบโฮสต์", "กลไกจอเสมือน", "การปรับขนาดและ HiDPI", "ข้อกำหนดและข้อจำกัด"],
+    "cols": [
+      "ระบบโฮสต์",
+      "กลไกจอเสมือน",
+      "การปรับขนาดและ HiDPI",
+      "ข้อกำหนดและข้อจำกัด"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "เทอร์มินัล TUI ไม่ต้องติดตั้ง และเบราว์เซอร์ HTTPS",
     "cmp_intro": "นี่คือการเปรียบเทียบขั้นตอนการใช้งานและแพลตฟอร์มที่ตรวจสอบจากเอกสารทางการเมื่อ **2026-12-31** ไม่ใช่การทดสอบความหน่วงหรือคุณภาพภาพ ฟีเจอร์และข้อจำกัดอาจเปลี่ยนแปลงได้",
     "cmp_more": "การเปรียบเทียบฉบับเต็มและคำถามที่พบบ่อยบนเว็บไซต์:"
+  },
+  "showcase": {
+    "hero_h1": "คอมพิวเตอร์ของคุณ จากทุกหน้าจอ",
+    "eyebrow": "รองรับทุกระบบปฏิบัติการและทุกหน้าจอ",
+    "title": "แอปเดสก์ท็อปโอเพนซอร์สฟรีตัวเดียวครบทั้ง macOS, Linux และ Windows",
+    "lead": "ติดตั้งครั้งเดียวเป็นได้ทั้งโฮสต์และตัวดู พร้อมเทอร์มินัล TUI แบบไม่ต้องติดตั้ง เว็บเบราว์เซอร์ HTTPS WebRTC ในตัว และแอปมือถือเนทีฟ",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "โฮสต์ + ตัวดู · ฟรี OSS",
+        "desc": "Apple Silicon · จอเสมือน 5K HiDPI เนทีฟ · DMG และ Homebrew Cask",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "โฮสต์ + ตัวดู · ฟรี OSS",
+        "desc": "KDE Wayland, GNOME & Hyprland · DEB, RPM, Arch, AppImage, Nix, Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "โฮสต์ + ตัวดู · ฟรี OSS",
+        "desc": "เนทีฟ x64 & ARM64 · ไดรเวอร์จอเสมือนในตัว · Setup EXE และ Portable",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "เทอร์มินัล TUI",
+        "badge": "ไม่ต้องติดตั้ง · ฟรี",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel & 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "เว็บเบราว์เซอร์",
+        "badge": "ไม่ต้องติดตั้ง · มีในตัว",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale ไร้รหัส & TOTP · คลิปบอร์ดและซูม",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "แอปมือถือเนทีฟ",
+        "desc": "ปรับแนวตั้ง/แนวนอนอัตโนมัติ · ทัช/แทร็กแพด Quick Ball และคีย์บอร์ด PC",
+        "href": "#platforms"
+      }
+    ]
   }
 }

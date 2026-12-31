@@ -77,7 +77,14 @@
     "h1": "مقارنة DeskPort مع Moonlight + Sunshine و Apollo و Parsec و RustDesk",
     "lead": "DeskPort مساحة عمل مستقلة لسطح المكتب البعيد مشتقة من Moonlight Qt و Sunshine المعدّل. إليك مقارنة صريحة لسير العمل والشاشات الافتراضية والبنية التقنية.",
     "table_caption": "مقارنة سير العمل والمنصات: DeskPort و Moonlight + Sunshine و Apollo و Parsec و RustDesk (تمت المراجعة 2026-12-31)",
-    "cols": ["المعيار", "DeskPort", "Moonlight + Sunshine", "Apollo (تفريع Sunshine)", "Parsec", "RustDesk"],
+    "cols": [
+      "المعيار",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (تفريع Sunshine)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "سير العمل الأساسي",
@@ -180,7 +187,12 @@
     "h1": "شاشات افتراضية متكيفة لـ Mac mini و Linux Wayland و Windows",
     "lead": "لا داعي لنسب العرض غير المتوافقة أو قطع HDMI الوهمية. ينشئ DeskPort شاشة افتراضية أصلية بمقاس جهازك المحمول أو جهازك اللوحي أو هاتفك أو المتصفح أو الطرفية، ويعيد ترتيب شاشاتك عند الانفصال.",
     "table_caption": "دعم الشاشات الافتراضية الأصلية عبر أنظمة مضيف DeskPort",
-    "cols": ["نظام المضيف", "آلية الشاشة الافتراضية", "التحجيم المتكيف و HiDPI", "المتطلبات والحدود"],
+    "cols": [
+      "نظام المضيف",
+      "آلية الشاشة الافتراضية",
+      "التحجيم المتكيف و HiDPI",
+      "المتطلبات والحدود"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "طرفية TUI دون تثبيت ومتصفح HTTPS",
     "cmp_intro": "هذه مقارنة لسير العمل والمنصات تم التحقق منها وفق الوثائق الرسمية المرتبطة بتاريخ **2026-12-31**، وليست قياساً للكمون أو جودة الصورة. قد تتغير الميزات والحدود.",
     "cmp_more": "المقارنة الكاملة والأسئلة الشائعة على الموقع:"
+  },
+  "showcase": {
+    "hero_h1": "أجهزتك، من أي شاشة.",
+    "eyebrow": "دعم كامل لجميع الأنظمة والشاشات",
+    "title": "تطبيق سطح مكتب مفتوح المصدر ومجاني لـ macOS و Linux و Windows.",
+    "lead": "ثبّت تطبيقاً واحداً للاستضافة والعرض معاً، أو اتصل دون تثبيت عبر طرفية SSH أو متصفح HTTPS WebRTC أو تطبيقات الجوال الأصلية.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "مضيف + عارض · مجاني",
+        "desc": "Apple Silicon · شاشة افتراضية 5K HiDPI أصلية · DMG موثّق و Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "مضيف + عارض · مجاني",
+        "desc": "KDE Wayland و GNOME و Hyprland · حزم DEB و RPM و Arch و AppImage و Nix",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "مضيف + عارض · مجاني",
+        "desc": "دعم أصلي لـ x64 و ARM64 · تعريف شاشة افتراضية مدمج · مثبت ونسخة محمولة",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "طرفية TUI",
+        "badge": "دون تثبيت · مجاني",
+        "desc": "مفتاح SSH deskport key · بروتوكول Kitty و Sixel و 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "متصفح الويب",
+        "badge": "دون تثبيت · مدمج",
+        "desc": "HTTPS WebRTC (:48992) · دخول دون رمز عبر Tailscale و TOTP · حافظة وتكبير",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "تطبيقات جوال أصلية",
+        "desc": "مقاس طولي/عرضي متكيف · لمس ولوحة لمس و Quick Ball ولوحة مفاتيح PC",
+        "href": "#platforms"
+      }
+    ]
   }
 }

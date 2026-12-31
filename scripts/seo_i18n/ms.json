@@ -77,7 +77,14 @@
     "h1": "DeskPort lwn Moonlight + Sunshine, Apollo, Parsec & RustDesk",
     "lead": "DeskPort ialah ruang kerja desktop jauh bebas yang diterbitkan daripada Moonlight Qt dan Sunshine tersuai. Berikut perbandingan aliran kerja, paparan maya, akses tanpa pasang dan seni binanya.",
     "table_caption": "Perbandingan aliran kerja dan platform: DeskPort, Moonlight + Sunshine, Apollo, Parsec dan RustDesk (disemak 2026-12-31)",
-    "cols": ["Aspek", "DeskPort", "Moonlight + Sunshine", "Apollo (cabang Sunshine)", "Parsec", "RustDesk"],
+    "cols": [
+      "Aspek",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (cabang Sunshine)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Aliran kerja utama",
@@ -180,7 +187,12 @@
     "h1": "Paparan Maya Adaptif untuk Mac mini, Linux Wayland & Windows",
     "lead": "Hentikan masalah nisbah aspek tidak sepadan atau palam HDMI tiruan. DeskPort mencipta paparan maya natif mengikut komputer riba, tablet, telefon, pelayar atau terminal anda dan memulihkan susun atur asal apabila putus.",
     "table_caption": "Sokongan paparan maya natif merentas OS hos desktop DeskPort",
-    "cols": ["OS Hos", "Mekanisme Paparan Maya", "Saiz Adaptif & HiDPI", "Syarat & Had"],
+    "cols": [
+      "OS Hos",
+      "Mekanisme Paparan Maya",
+      "Saiz Adaptif & HiDPI",
+      "Syarat & Had"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Terminal TUI tanpa pasang & akses pelayar",
     "cmp_intro": "Ini ialah perbandingan aliran kerja dan platform yang disemak mengikut dokumentasi rasmi berpaut pada **2026-12-31**, bukan penanda aras kependaman atau kualiti imej. Ciri dan had mungkin berubah.",
     "cmp_more": "Perbandingan penuh & soalan lazim di laman web:"
+  },
+  "showcase": {
+    "hero_h1": "Komputer anda, dari mana-mana skrin.",
+    "eyebrow": "Sokongan Semua OS & Skrin",
+    "title": "Satu aplikasi desktop sumber terbuka percuma untuk macOS, Linux & Windows.",
+    "lead": "Pasang sekali untuk hos dan pemapar — ditambah Terminal TUI tanpa pasang, pelayar HTTPS WebRTC terbina dalam dan aplikasi mudah alih natif.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Hos + Pemapar · Percuma",
+        "desc": "Apple Silicon · Paparan maya 5K HiDPI natif · DMG & Homebrew Cask",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Hos + Pemapar · Percuma",
+        "desc": "KDE Wayland, GNOME & Hyprland · DEB, RPM, Arch, AppImage, Nix & Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Hos + Pemapar · Percuma",
+        "desc": "Natif x64 & ARM64 · Pemacu paparan maya VDD · Setup EXE & Mudah Alih",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Terminal TUI",
+        "badge": "Tanpa Pasang · Percuma",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel & 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Pelayar Web",
+        "badge": "Tanpa Pasang · Terbina",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale tanpa kod & TOTP · Papan keratan",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "Aplikasi Mudah Alih",
+        "desc": "Potret/landskap adaptif · Sentuh/pad jejak, Quick Ball & papan kekunci PC",
+        "href": "#platforms"
+      }
+    ]
   }
 }

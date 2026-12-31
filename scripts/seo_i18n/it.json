@@ -77,7 +77,14 @@
     "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec e RustDesk",
     "lead": "DeskPort è uno spazio di lavoro desktop remoto indipendente derivato da Moonlight Qt e Sunshine adattato. Ecco il confronto diretto su flusso di lavoro, display virtuali e architettura.",
     "table_caption": "Confronto flussi di lavoro e piattaforme: DeskPort, Moonlight + Sunshine, Apollo, Parsec e RustDesk (verificato il 2026-12-31)",
-    "cols": ["Aspetto", "DeskPort", "Moonlight + Sunshine", "Apollo (fork Sunshine)", "Parsec", "RustDesk"],
+    "cols": [
+      "Aspetto",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (fork Sunshine)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "Flusso principale",
@@ -180,7 +187,12 @@
     "h1": "Display Virtuali Adattivi per Mac mini, Linux Wayland e Windows",
     "lead": "Basta proporzioni sbagliate o adattatori HDMI dummy. DeskPort crea un display virtuale nativo su misura per laptop, tablet, smartphone, browser o terminale e ripristina il layout alla disconnessione.",
     "table_caption": "Supporto nativo dei display virtuali sui sistemi host DeskPort",
-    "cols": ["OS Host", "Meccanismo virtuale", "Scala adattiva e HiDPI", "Requisiti e limiti"],
+    "cols": [
+      "OS Host",
+      "Meccanismo virtuale",
+      "Scala adattiva e HiDPI",
+      "Requisiti e limiti"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "Terminale TUI senza installazione e browser HTTPS",
     "cmp_intro": "Questo è un confronto di flusso di lavoro e piattaforme verificato sulla documentazione ufficiale il **2026-12-31**, non un benchmark di latenza o qualità video. Funzioni e limiti possono cambiare.",
     "cmp_more": "Confronto completo e FAQ sul sito:"
+  },
+  "showcase": {
+    "hero_h1": "I tuoi computer, da qualsiasi schermo.",
+    "eyebrow": "Tutti i sistemi e schermi",
+    "title": "Una sola app desktop open source gratuita per macOS, Linux e Windows.",
+    "lead": "Viewer e host in un’unica installazione, più terminale TUI senza installazione, browser HTTPS WebRTC integrato e app mobili native.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "Host + Viewer · Open Source",
+        "desc": "Apple Silicon · Display virtuale 5K HiDPI nativo · DMG e Homebrew Cask",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "Host + Viewer · Open Source",
+        "desc": "KDE Wayland, GNOME e Hyprland · DEB, RPM, Arch, AppImage, Nix e Flatpak",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "Host + Viewer · Open Source",
+        "desc": "Nativo x64 e ARM64 · Virtual Display Driver integrato · Setup e Portatile",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "Terminale TUI",
+        "badge": "Senza installazione · Gratis",
+        "desc": "SSH deskport key · Kitty Graphics, Sixel e 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Browser Web",
+        "badge": "Senza installazione · Incluso",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale senza codice e TOTP · Appunti e zoom",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "App mobili native",
+        "desc": "Verticale/orizzontale adattivo · Touch/trackpad, Quick Ball e tastiera PC",
+        "href": "#platforms"
+      }
+    ]
   }
 }

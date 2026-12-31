@@ -77,7 +77,14 @@
     "h1": "DeskPort 比較 Moonlight + Sunshine、Apollo、Parsec 與 RustDesk",
     "lead": "DeskPort 是衍生自 Moonlight Qt 並整合修補版 Sunshine 的獨立遠端桌面工作區。以下整理它在工作流程、跨平台虛擬顯示器、零安裝存取與網路隱私方面與主流工具的比較。",
     "table_caption": "DeskPort 與 Moonlight + Sunshine、Apollo、Parsec、RustDesk 工作流程與平台比較（查核日期：2026-12-31）",
-    "cols": ["比較面向", "DeskPort", "Moonlight + Sunshine", "Apollo（Sunshine 分支）", "Parsec", "RustDesk"],
+    "cols": [
+      "比較面向",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo（Sunshine 分支）",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "主要工作流程",
@@ -180,7 +187,12 @@
     "h1": "無頭 Mac mini 5K、Linux Wayland 與 Windows 自適應虛擬顯示器",
     "lead": "不必再忍受螢幕比例不合或購買 HDMI 假負載。DeskPort 會依你的筆電視窗、iPad、手機、瀏覽器或終端機尺寸動態建立原生虛擬螢幕，並在斷線後自動還原原本的螢幕排列。",
     "table_caption": "DeskPort 桌面主機於各作業系統上的原生虛擬顯示器能力",
-    "cols": ["主機系統", "虛擬顯示器機制", "自適應尺寸與 HiDPI", "前提與限制說明"],
+    "cols": [
+      "主機系統",
+      "虛擬顯示器機制",
+      "自適應尺寸與 HiDPI",
+      "前提與限制說明"
+    ],
     "rows": [
       [
         "macOS（Apple Silicon）",
@@ -277,5 +289,55 @@
     "tb": "零安裝終端機 TUI 與瀏覽器存取",
     "cmp_intro": "這是工作流程與平台的比較，依據所附連結的官方文件於 **2026-12-31** 查核，並非延遲或畫質評測。各產品的功能與平台限制可能會變動。",
     "cmp_more": "官網完整比較與常見問題："
+  },
+  "showcase": {
+    "hero_h1": "你的電腦，在任何螢幕上觸手可及。",
+    "eyebrow": "全系統 · 跨平台支援",
+    "title": "一個免費開源桌面應用，打通全系統主機與零安裝存取。",
+    "lead": "macOS、Linux 與 Windows 桌面端皆免費開源且內建主機與檢視端；另支援免裝用戶端的 SSH 終端機 TUI、HTTPS 瀏覽器與原生行動端。",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "主機 + 檢視 · 免費開源",
+        "desc": "Apple Silicon · 原生 5K HiDPI 虛擬螢幕 · 公證 DMG 與 Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "主機 + 檢視 · 免費開源",
+        "desc": "KDE Wayland / GNOME / Hyprland · DEB / RPM / Arch / AppImage / Nix",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "主機 + 檢視 · 免費開源",
+        "desc": "原生 x64 與 ARM64 · 內建虛擬顯示器驅動 · 完整安裝程式與可攜版",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "終端機 TUI",
+        "badge": "零安裝 · 免費開源",
+        "desc": "SSH deskport key · Kitty / Sixel / 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "Web 瀏覽器",
+        "badge": "零安裝 · 主機內建",
+        "desc": "內建 HTTPS WebRTC (:48992) · Tailscale 免碼與 TOTP · 雙向剪貼簿",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "原生行動用戶端",
+        "desc": "自適應橫直向解析度 · 直觸/觸控板、懸浮球與完整 PC 鍵盤",
+        "href": "#platforms"
+      }
+    ]
   }
 }

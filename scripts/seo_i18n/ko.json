@@ -77,7 +77,14 @@
     "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk",
     "lead": "DeskPort는 Moonlight Qt와 패치된 Sunshine을 기반으로 만든 독립 원격 데스크톱 워크스페이스입니다. 주요 대안들과 워크플로, 가상 디스플레이, 무설치 접근성과 프라이버시를 비교해 보세요.",
     "table_caption": "DeskPort, Moonlight + Sunshine, Apollo, Parsec, RustDesk 워크플로 및 플랫폼 비교 (2026-12-31 확인)",
-    "cols": ["비교 항목", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine 포크)", "Parsec", "RustDesk"],
+    "cols": [
+      "비교 항목",
+      "DeskPort",
+      "Moonlight + Sunshine",
+      "Apollo (Sunshine 포크)",
+      "Parsec",
+      "RustDesk"
+    ],
     "rows": [
       [
         "핵심 워크플로",
@@ -180,7 +187,12 @@
     "h1": "헤드리스 Mac mini 5K, Linux Wayland & Windows 자동 가상 디스플레이",
     "lead": "화면 비율 불일치나 HDMI 더미 플러그 고민을 끝내세요. DeskPort는 노트북 창, iPad, 스마트폰, 브라우저, 터미널 크기에 맞춘 네이티브 가상 디스플레이를 생성하고 연결 해제 시 원래 화면 배치를 복원합니다.",
     "table_caption": "DeskPort 데스크톱 호스트 OS별 네이티브 가상 디스플레이 지원",
-    "cols": ["호스트 OS", "가상 디스플레이 방식", "자동 크기 조절 & HiDPI", "요구 사항 및 제한"],
+    "cols": [
+      "호스트 OS",
+      "가상 디스플레이 방식",
+      "자동 크기 조절 & HiDPI",
+      "요구 사항 및 제한"
+    ],
     "rows": [
       [
         "macOS (Apple Silicon)",
@@ -277,5 +289,55 @@
     "tb": "무설치 터미널 TUI & 브라우저 접속",
     "cmp_intro": "이 표는 연결된 공식 문서를 기준으로 **2026-12-31**에 확인한 워크플로 및 플랫폼 비교이며, 지연 시간이나 화질 벤치마크가 아닙니다. 각 제품의 기능과 플랫폼 제한은 변경될 수 있습니다.",
     "cmp_more": "웹사이트 전체 비교 및 FAQ:"
+  },
+  "showcase": {
+    "hero_h1": "어떤 화면에서든, 내 컴퓨터를 그대로.",
+    "eyebrow": "모든 OS · 모든 화면 지원",
+    "title": "macOS·Linux·Windows부터 터미널 TUI·웹 브라우저까지 하나로.",
+    "lead": "무료 오픈소스 데스크톱 앱 하나로 보기와 공유를 모두 처리하고, 클라이언트 설치 없이 SSH 터미널이나 HTTPS 브라우저로도 바로 접속하세요.",
+    "cards": [
+      {
+        "id": "macos",
+        "name": "macOS",
+        "badge": "호스트 + 뷰어 · 무료 OSS",
+        "desc": "Apple Silicon · 네이티브 5K 가상 디스플레이 · 공증 DMG & Homebrew",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "linux",
+        "name": "Linux",
+        "badge": "호스트 + 뷰어 · 무료 OSS",
+        "desc": "KDE Wayland / GNOME / Hyprland · DEB / RPM / Arch / AppImage / Nix",
+        "href": "virtual-display.html"
+      },
+      {
+        "id": "windows",
+        "name": "Windows",
+        "badge": "호스트 + 뷰어 · 무료 OSS",
+        "desc": "네이티브 x64 & ARM64 · 가상 디스플레이 내장 · 설치 파일 & 포터블",
+        "href": "#platforms"
+      },
+      {
+        "id": "terminal",
+        "name": "터미널 TUI",
+        "badge": "무설치 · 무료 OSS",
+        "desc": "SSH deskport key · Kitty / Sixel / 24-bit · connect.sh / .ps1",
+        "href": "terminal-browser.html"
+      },
+      {
+        "id": "web",
+        "name": "웹 브라우저",
+        "badge": "무설치 · 호스트 내장",
+        "desc": "HTTPS WebRTC (:48992) · Tailscale 무코드 & TOTP · 양방향 클립보드",
+        "href": "terminal-browser.html#web-heading"
+      },
+      {
+        "id": "mobile",
+        "name": "iOS · iPadOS · Android",
+        "badge": "네이티브 모바일",
+        "desc": "가로·세로 비율 자동 맞춤 · 터치/트랙패드, 퀵볼 & PC 키보드",
+        "href": "#platforms"
+      }
+    ]
   }
 }
