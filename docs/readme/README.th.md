@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>เว็บไซต์และคู่มือ:</strong>
+  <a href="https://keithxc.github.io/deskport/th/">เว็บไซต์ทางการ</a> ·
+  <a href="https://keithxc.github.io/deskport/th/vs-moonlight-sunshine.html">เทียบกับ Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/th/virtual-display.html">คู่มือจอเสมือน (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/th/terminal-browser.html">เทอร์มินัล TUI ไม่ต้องติดตั้ง และเบราว์เซอร์ HTTPS</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## คุณสมบัติหลัก
@@ -387,21 +397,24 @@ flatpak run io.github.keithxc.DeskPort
 
 ## เปรียบเทียบกับผลิตภัณฑ์ที่คล้ายกัน
 
-นี่คือการเปรียบเทียบเวิร์กโฟลว์และแพลตฟอร์ม ตรวจสอบกับเอกสารทางการที่ลิงก์ไว้เมื่อ **2026-09-20**
-ไม่ใช่การวัดความหน่วงหรือคุณภาพภาพ ฟีเจอร์และข้อจำกัดของแพลตฟอร์มอาจเปลี่ยนแปลงได้
+นี่คือการเปรียบเทียบขั้นตอนการใช้งานและแพลตฟอร์มที่ตรวจสอบจากเอกสารทางการเมื่อ **2026-12-31** ไม่ใช่การทดสอบความหน่วงหรือคุณภาพภาพ ฟีเจอร์และข้อจำกัดอาจเปลี่ยนแปลงได้
 
-| ด้าน | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| เวิร์กโฟลว์หลัก | พื้นที่เดสก์ท็อประยะไกลถาวร ปรับขนาดอัตโนมัติ และส่งต่อระหว่างอุปกรณ์ | สตรีมเกม/เดสก์ท็อปผ่านแอปไคลเอนต์และโฮสต์แยกกัน | ควบคุมและช่วยเหลือระยะไกลทั่วไป | เดสก์ท็อประยะไกลแบบโต้ตอบและการทำงานร่วมกัน |
-| แพลตฟอร์มโฮสต์ | macOS Apple Silicon, Linux x86_64 และ Windows x64 | Windows, macOS, Linux และ FreeBSD ตามข้อจำกัดแพลตฟอร์ม | Windows, macOS และ Linux | Windows และ macOS; Linux เป็นโฮสต์ไม่ได้ |
-| ไคลเอนต์เดสก์ท็อป | macOS Apple Silicon, Linux x86_64 และ Windows x64 | Windows, macOS, Linux และอื่น ๆ | Windows, macOS และ Linux | Windows, macOS, Linux และเบราว์เซอร์ Chromium ที่รองรับ |
-| ไคลเอนต์มือถือ | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS และ Android | iOS/iPadOS และ Android; iOS เป็นโฮสต์ไม่ได้ | Android; ไม่มีไคลเอนต์ iOS/iPadOS |
-| รูปแบบการตั้งค่า | โฮสต์ในตัวในแพ็กเกจเดสก์ท็อปเนทีฟ; อนุมัติอุปกรณ์ใน DeskPort | ติดตั้งและตั้งค่า Sunshine แยก แล้วจับคู่ Moonlight | โครงสร้างเซิร์ฟเวอร์สาธารณะหรือเซิร์ฟเวอร์ที่โฮสต์เอง | บัญชีและแอป Parsec |
-| รูปแบบเครือข่าย/บริการ | ใช้ LAN/VPN ของคุณเอง; ไม่มีรีเลย์ของ DeskPort | สตรีมแบบโฮสต์เอง; ตั้งค่าการเข้าถึงเครือข่ายเอง | โครงสร้างสาธารณะหรือเซิร์ฟเวอร์ OSS/Pro ที่โฮสต์เอง | โครงสร้างบัญชี/บริการของ Parsec |
-| ซอร์สและการแจกจ่าย | เดสก์ท็อป GPL แพ็กเกจเดสก์ท็อปฟรี; แอป Apple แบบชำระเงินแจกจ่ายแยก | ไคลเอนต์และโฮสต์โอเพนซอร์ส | ไคลเอนต์โอเพนซอร์สและเซิร์ฟเวอร์ OSS; มีตัวเลือกเซิร์ฟเวอร์ Pro เชิงพาณิชย์ | แอป/บริการกรรมสิทธิ์ |
+| หัวข้อ | DeskPort | Moonlight + Sunshine | Apollo (Sunshine fork) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| การใช้งานหลัก | พื้นที่ทำงานรีโมตแบบเปิดค้างไว้ ซ่อนและเรียกกลับในปุ่มเดียว ปรับขนาดอัตโนมัติ และสลับอุปกรณ์ปลอดภัย | สตรีมเกมและเดสก์ท็อปความหน่วงต่ำผ่านแอปไคลเอนต์และโฮสต์แยกกัน | สตรีมบน Windows พร้อมจอเสมือนเฉพาะแต่ละไคลเอนต์ (Moonlight/Artemis) | รีโมตเดสก์ท็อปโต้ตอบและการทำงานร่วมกันเป็นทีม | ควบคุมระยะไกลทั่วไปและซัพพอร์ตไอที |
+| โฮสต์บนเดสก์ท็อป | macOS Apple Silicon, Linux x86_64, Windows x64 และ ARM64 (แอปเดียวครบ; Flatpak ดูได้อย่างเดียว) | Windows, macOS, Linux และ FreeBSD ตามข้อจำกัดแต่ละระบบ | เฉพาะ Windows (โฮสต์) | Windows และ macOS (Linux เป็นโฮสต์ไม่ได้) | Windows, macOS และ Linux |
+| จอเสมือนและการปรับขนาด | มีในตัวครบ: macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) และ Windows VDD พร้อมคืนค่าจอ | ต้องติดตั้งไดรเวอร์เสริม สคริปต์ หรือปลั๊ก HDMI หลอกตามแต่ละ OS | มีไดรเวอร์จอเสมือนในตัวสำหรับ Windows ปรับตามไคลเอนต์ | รองรับจอเสมือนบน Windows/macOS (หลายจอในแพ็กเกจเสียเงิน) | เน้นจอจริง/จอความเป็นส่วนตัว ไม่มีเวิร์กโฟลว์จอเสมือนอัตโนมัติ |
+| เบราว์เซอร์ / เทอร์มินัลแบบไม่ติดตั้ง | เบราว์เซอร์ HTTPS WebRTC ในตัว (:48992) + เทอร์มินัล TUI (Kitty/Sixel/24-bit ผ่าน connect.sh / connect.ps1) | ต้องติดตั้งแอป Moonlight | ต้องใช้แอป Moonlight หรือ Artemis | เว็บไคลเอนต์บน Chromium ที่รองรับ (ต้องมีบัญชี) | เว็บไคลเอนต์เสริมแบบโฮสต์เองหรือ Pro |
+| ไคลเอนต์มือถือ | แอปเนทีฟ iPhone/iPad (App Store) และ Android APK พร้อมทัช/แทร็กแพดและคีย์บอร์ด PC | iOS/iPadOS และ Android (Moonlight) | Android (Artemis) และไคลเอนต์ Moonlight | เฉพาะ Android ไม่มีแอป iOS/iPadOS | iOS/iPadOS และ Android (iOS ดูได้อย่างเดียว) |
+| การติดตั้งและจับคู่ | ติดตั้งแอปเดียวทั้งดูและแชร์ อนุมัติอุปกรณ์บนเครื่องโฮสต์และยืนยันการรับช่วงต่อ | ติดตั้งตั้งค่า Sunshine แยก แล้วจับคู่ Moonlight ด้วย PIN | ติดตั้ง Apollo บน Windows แล้วจับคู่กับ Artemis/Moonlight | บัญชีคลาวด์ Parsec และแอป | เซิร์ฟเวอร์ ID/รีเลย์สาธารณะ หรือตั้ง hbbs/hbbr เอง |
+| เครือข่ายและความเป็นส่วนตัว | LAN โดยตรงหรือ VPN ของคุณเอง (Tailscale/WireGuard) ไม่มีบัญชีคลาวด์หรือรีเลย์ | โฮสต์เองผ่าน LAN/VPN ของคุณ | โฮสต์เองผ่าน LAN/VPN ของคุณ | บัญชี Parsec และโครงสร้างสัญญาณบนคลาวด์ | รีเลย์สาธารณะหรือเซิร์ฟเวอร์ OSS/Pro ของคุณเอง |
+| ซอร์สโค้ดและลิขสิทธิ์ | เดสก์ท็อป/TUI/เว็บ ฟรี GPL-3.0 (+ No Claude ในโค้ดส่วนที่เขียนใหม่); แอปมือถือแบบเสียเงินแยกต่างหาก | โอเพนซอร์สทั้งไคลเอนต์และโฮสต์ | โฮสต์โอเพนซอร์ส (GPL-3.0) | ซอฟต์แวร์ปิดซอร์สและบริการเชิงพาณิชย์ | ไคลเอนต์และเซิร์ฟเวอร์ OSS โอเพนซอร์ส; มีรุ่น Pro เชิงพาณิชย์ |
+
+<!-- deskport-seo-cmp-link -->
+การเปรียบเทียบฉบับเต็มและคำถามที่พบบ่อยบนเว็บไซต์: [DeskPort เทียบกับ Moonlight + Sunshine, Apollo, Parsec และ RustDesk](https://keithxc.github.io/deskport/th/vs-moonlight-sunshine.html).
 
 แหล่งที่มา: [Moonlight](https://moonlight-stream.org/),
-[การติดตั้งและแพลตฟอร์มที่รองรับของ Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[การติดตั้งและแพลตฟอร์มที่รองรับของ Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [ไคลเอนต์ RustDesk](https://rustdesk.com/docs/en/client/),
 [การโฮสต์ RustDesk เอง](https://rustdesk.com/docs/en/self-host/),
 [ความเข้ากันได้ของแพลตฟอร์ม Parsec](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

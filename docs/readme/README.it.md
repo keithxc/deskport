@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>Sito web e guide:</strong>
+  <a href="https://keithxc.github.io/deskport/it/">Sito ufficiale</a> ·
+  <a href="https://keithxc.github.io/deskport/it/vs-moonlight-sunshine.html">vs Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/it/virtual-display.html">Guida display virtuali (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/it/terminal-browser.html">Terminale TUI senza installazione e browser HTTPS</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## Funzionalità principali
@@ -441,22 +451,24 @@ sono separati dall'installazione dell'applicazione; vedi la
 
 ## Confronto con prodotti simili
 
-Questo è un confronto di flussi di lavoro e piattaforme, verificato con la documentazione ufficiale
-collegata il **2026-09-20**, non un benchmark di latenza o qualità d'immagine. Funzionalità e
-limiti delle piattaforme dei prodotti possono cambiare.
+Questo è un confronto di flusso di lavoro e piattaforme verificato sulla documentazione ufficiale il **2026-12-31**, non un benchmark di latenza o qualità video. Funzioni e limiti possono cambiare.
 
-| Aspetto | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| Flusso principale | Spazio di lavoro remoto persistente, dimensionamento adattivo e passaggio tra dispositivi | Streaming di giochi/desktop tramite app client e host separate | Controllo remoto e assistenza generici | Desktop remoto interattivo e collaborazione |
-| Piattaforme host desktop | macOS Apple Silicon, Linux x86_64 e Windows x64 | Windows, macOS, Linux e FreeBSD, con limiti per piattaforma | Windows, macOS e Linux | Windows e macOS; Linux non può fare da host |
-| Client desktop | macOS Apple Silicon, Linux x86_64 e Windows x64 | Windows, macOS e Linux, tra gli altri | Windows, macOS e Linux | Windows, macOS, Linux e browser Chromium supportati |
-| Client mobili | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS e Android | iOS/iPadOS e Android; iOS non può fare da host | Android; nessun client iOS/iPadOS |
-| Modello di configurazione | Host integrato nei pacchetti desktop nativi; approvi i dispositivi in DeskPort | Installa e configura Sunshine separatamente, poi abbina Moonlight | Infrastruttura server pubblica o server self-hosted | Account e applicazione Parsec |
-| Modello di rete/servizio | Raggiungibilità tramite la tua LAN/VPN; nessun relay DeskPort | Streaming self-hosted; configura la raggiungibilità di rete | Infrastruttura pubblica o server OSS/Pro self-hosted | Infrastruttura di account/servizio Parsec |
-| Sorgente e distribuzione | Desktop GPL, pacchetti desktop gratuiti; app Apple a pagamento distribuita separatamente | Client e host open source | Client e server OSS open source; opzione server Pro commerciale | Applicazione/servizio proprietari |
+| Aspetto | DeskPort | Moonlight + Sunshine | Apollo (fork Sunshine) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| Flusso principale | Workspace remoto persistente, nascondi/richiama con un tasto, scala adattiva e passaggio sicuro | Streaming giochi/desktop a bassa latenza tramite client e host separati | Streaming Windows con display virtuali per client (Moonlight/Artemis) | Desktop remoto interattivo e collaborazione di team | Controllo remoto generale e supporto IT |
+| Host desktop | macOS Apple Silicon, Linux x86_64, Windows x64 e ARM64 (una sola app; Flatpak solo client) | Windows, macOS, Linux e FreeBSD con limiti per OS | Solo Windows (host) | Windows e macOS; Linux non fa da host | Windows, macOS e Linux |
+| Display virtuale e scala | Integrato su macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) e Windows VDD; ripristina layout | Richiede driver esterni, script o dummy plug a seconda dell'OS | Driver display virtuale Windows integrato per client | Display virtuali Windows/macOS (multi-monitor nei piani a pagamento) | Opzioni fisiche/privacy di base senza flusso virtuale unificato |
+| Browser / terminale senza installazione | Browser HTTPS WebRTC integrato (:48992) + Terminale TUI (Kitty/Sixel/24-bit via connect.sh / connect.ps1) | Richiede installazione app Moonlight | Richiede client Moonlight o Artemis | Client web Chromium supportato (account richiesto) | Client web self-hosted o Pro opzionale |
+| Client mobili | iPhone/iPad nativo (App Store) e APK Android con touch/trackpad + tastiera PC | iOS/iPadOS e Android (Moonlight) | Android (Artemis) e client Moonlight | Solo Android; nessun client iOS/iPadOS | iOS/iPadOS e Android (iOS solo client) |
+| Setup e associazione | Unica installazione desktop (viewer + host); approvazione locale e conferma subentro | Installare Sunshine a parte e associare Moonlight via PIN | Installare Apollo su Windows e associare Artemis/Moonlight | Account cloud Parsec e applicazione | Server ID/relay pubblici o server proprio hbbs/hbbr |
+| Rete e privacy | LAN diretta o VPN personale (Tailscale/WireGuard); zero account cloud o relay | Self-hosted; usa la tua LAN/VPN | Self-hosted; usa la tua LAN/VPN | Account Parsec e infrastruttura di segnalazione cloud | Relay pubblico o server self-hosted OSS/Pro |
+| Codice e licenza | Desktop/TUI/Web gratis GPL-3.0 (+ No Claude sul codice originale); app mobili a pagamento separate | Client e host open source | Host open source (GPL-3.0) | Software proprietario e servizio commerciale | Client e server OSS open source; piano Pro commerciale |
+
+<!-- deskport-seo-cmp-link -->
+Confronto completo e FAQ sul sito: [DeskPort vs Moonlight + Sunshine, Apollo, Parsec e RustDesk](https://keithxc.github.io/deskport/it/vs-moonlight-sunshine.html).
 
 Fonti: [Moonlight](https://moonlight-stream.org/),
-[installazione e supporto piattaforme di Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[installazione e supporto piattaforme di Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [client RustDesk](https://rustdesk.com/docs/en/client/),
 [self-hosting RustDesk](https://rustdesk.com/docs/en/self-host/),
 [compatibilità piattaforme Parsec](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

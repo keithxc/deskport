@@ -1,0 +1,281 @@
+{
+  "lang": "fr",
+  "dir": "ltr",
+  "ui": {
+    "home": "DeskPort",
+    "breadcrumb_aria": "Fil d'Ariane",
+    "nav_compare": "Comparer",
+    "expand_all": "Tout déplier",
+    "collapse_all": "Tout replier",
+    "faq_heading": "Questions fréquentes",
+    "other_guides": "Autres guides",
+    "cta_download": "Télécharger Desktop v2.9.8",
+    "cta_ios": "App Store (iPad & iPhone)",
+    "cta_android": "APK Android (v2.9.8)",
+    "cta_github": "Voir sur GitHub",
+    "cta_setup": "Installation & Support",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copy_failed": "Échec de la copie",
+    "cmd_host": "Générer une clé à usage unique (5 min) sur l'hôte",
+    "cmd_posix": "Connexion terminal sans installation sous macOS (arm64) & Linux (x86_64)",
+    "cmd_win": "Connexion terminal sans installation sous Windows (PowerShell)",
+    "cmd_ssh": "Connexion directe SSH + mode économie de données"
+  },
+  "home": {
+    "title": "DeskPort — Bureau à Distance Open Source & Écran Virtuel (Alternative Moonlight/Sunshine)",
+    "desc": "Bureau à distance open source à faible latence pour macOS, Linux Wayland et Windows (v2.9.8) avec écrans virtuels 5K/Wayland/Windows, terminal TUI sans installation (Kitty/Sixel), accès navigateur HTTPS WebRTC et clients iPhone, iPad et Android. Sans compte cloud.",
+    "guides_eyebrow": "Comparatifs & Guides Détaillés",
+    "guides_title": "Vous cherchez une alternative à Moonlight, Sunshine, Apollo, Parsec ou RustDesk ?",
+    "guides_lead": "Découvrez comment DeskPort combine écrans virtuels multiplateformes, accès sans installation (terminal/navigateur) et connexions LAN/VPN directes sans compte cloud.",
+    "cards": [
+      {
+        "slug": "vs-moonlight-sunshine.html",
+        "eyebrow": "Comparatif",
+        "title": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk",
+        "desc": "Comparaison point par point des flux de travail, hôtes OS, écrans virtuels, accès sans installation et licences — plus la cohabitation avec Sunshine.",
+        "cta": "Lire le comparatif complet →"
+      },
+      {
+        "slug": "virtual-display.html",
+        "eyebrow": "Écran virtuel",
+        "title": "Mac mini sans écran 5K, Linux Wayland & Windows avec Écran Virtuel",
+        "desc": "Créez des écrans virtuels HiDPI adaptatifs sur macOS Apple Silicon, KDE KWin, GNOME Mutter, Hyprland et Windows sans prise HDMI fictive.",
+        "cta": "Voir le guide écrans virtuels →"
+      },
+      {
+        "slug": "terminal-browser.html",
+        "eyebrow": "Accès sans installation",
+        "title": "Terminal TUI (SSH / Kitty / Sixel) & Navigateur HTTPS WebRTC",
+        "desc": "Affichez votre bureau dans un terminal via deskport key + connect.sh/connect.ps1 ou dans un navigateur via Tailscale/LAN sans rien installer côté client.",
+        "cta": "Voir le guide sans installation →"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Quelle est la différence entre DeskPort et Moonlight + Sunshine d'origine ?",
+        "a": "DeskPort est un dérivé indépendant qui réunit client et hôte Sunshine adapté dans une seule application desktop, intègre des écrans virtuels natifs sur macOS, Linux Wayland et Windows, garde la session en arrière-plan avec rappel par raccourci global et inclut un accès navigateur HTTPS WebRTC et un terminal TUI sans installation. Son protocole d'appairage propre n'est pas compatible avec Sunshine ou Moonlight d'origine."
+      },
+      {
+        "q": "DeskPort fonctionne-t-il sur un Mac mini sans écran ou Linux Wayland sans dongle HDMI ?",
+        "a": "Oui. Sur Mac Apple Silicon, DeskPort crée des écrans virtuels Quartz natifs jusqu'en 5K HiDPI et les supprime à la déconnexion. Sous Linux, il crée des sorties virtuelles sous KDE Wayland (KWin), GNOME (Mutter) et Hyprland compatibles, et Windows inclut un pilote VDD. Le démarrage à l'ouverture exige une session graphique active et ne déverrouille pas FileVault."
+      },
+      {
+        "q": "DeskPort est-il une alternative multiplateforme à Apollo sur macOS et Linux ?",
+        "a": "Apollo est un fork Windows populaire de Sunshine dédié aux écrans virtuels. DeskPort apporte ce confort d'écran virtuel automatique sur macOS Apple Silicon, Linux Wayland et Windows, avec rappel instantané, accès web WebRTC et terminal TUI."
+      },
+      {
+        "q": "Faut-il un compte cloud, un abonnement ou un relais tiers ?",
+        "a": "Non. Les paquets desktop, le terminal TUI et l'accès navigateur HTTPS sont gratuits et open source sous GPL-3.0 (clause No Claude sur le code original). Les connexions passent directement par votre LAN ou votre VPN (Tailscale/WireGuard). Les apps mobiles natives sont distribuées séparément."
+      }
+    ]
+  },
+  "vs": {
+    "title": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk | DeskPort",
+    "desc": "Comparaison honnête de DeskPort face à Moonlight + Sunshine, Apollo, Parsec et RustDesk sur macOS, Linux Wayland, Windows, écrans virtuels et accès sans installation.",
+    "breadcrumb": "Comparer : Moonlight, Sunshine, Apollo, Parsec & RustDesk",
+    "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk",
+    "lead": "DeskPort est un espace de travail de bureau à distance indépendant dérivé de Moonlight Qt et de Sunshine adapté. Voici comment son fonctionnement, ses écrans virtuels et son architecture se comparent aux alternatives.",
+    "table_caption": "Comparaison des workflows et plateformes : DeskPort, Moonlight + Sunshine, Apollo, Parsec et RustDesk (vérifié le 2026-12-31)",
+    "cols": ["Critère", "DeskPort", "Moonlight + Sunshine", "Apollo (fork Sunshine)", "Parsec", "RustDesk"],
+    "rows": [
+      [
+        "Usage principal",
+        "Espace de bureau persistant, masquer/rappeler en une touche, taille adaptative et reprise sécurisée",
+        "Streaming jeu/bureau basse latence via client et hôte séparés",
+        "Streaming Windows avec écrans virtuels par client (Moonlight/Artemis)",
+        "Bureau à distance interactif et collaboration d'équipe",
+        "Contrôle à distance généraliste et support informatique"
+      ],
+      [
+        "Hôtes desktop",
+        "macOS Apple Silicon, Linux x86_64, Windows x64 & ARM64 (une seule app ; Flatpak lecteur seul)",
+        "Windows, macOS, Linux et FreeBSD selon limites OS",
+        "Windows uniquement (hôte)",
+        "Windows et macOS ; Linux ne peut pas héberger",
+        "Windows, macOS et Linux"
+      ],
+      [
+        "Écran virtuel & mise à l'échelle",
+        "Intégré sur macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) & Windows VDD ; restaure les écrans",
+        "Nécessite pilotes tiers, scripts ou prises HDMI fictives selon l'OS",
+        "Pilote d'écran virtuel Windows intégré par client",
+        "Écrans virtuels Windows/macOS (multi-écrans sur offres payantes)",
+        "Options physiques/confidentialité de base sans flux virtuel unifié"
+      ],
+      [
+        "Navigateur / terminal sans installation",
+        "Navigateur HTTPS WebRTC intégré (:48992) + Terminal TUI (Kitty/Sixel/24-bit via connect.sh / connect.ps1)",
+        "Installation d'une app Moonlight requise",
+        "Client Moonlight ou Artemis requis",
+        "Client web Chromium compatible (compte requis)",
+        "Client web optionnel auto-hébergé ou Pro"
+      ],
+      [
+        "Clients mobiles",
+        "iPhone/iPad natif (App Store) & APK Android avec tactile/trackpad + clavier PC",
+        "iOS/iPadOS et Android (Moonlight)",
+        "Android (Artemis) & clients Moonlight",
+        "Android seul ; aucun client iOS/iPadOS",
+        "iOS/iPadOS et Android (iOS lecteur seul)"
+      ],
+      [
+        "Installation & appairage",
+        "Une seule installation desktop (client + hôte) ; approbation locale et confirmation de reprise",
+        "Installer et configurer Sunshine séparément puis appairer Moonlight par PIN",
+        "Installer Apollo sur Windows puis appairer Artemis/Moonlight",
+        "Compte cloud Parsec et application",
+        "Serveurs ID/relais publics ou serveur auto-hébergé hbbs/hbbr"
+      ],
+      [
+        "Réseau & vie privée",
+        "LAN direct ou votre propre VPN (Tailscale/WireGuard) ; zéro compte cloud ni relais",
+        "Auto-hébergé ; votre propre LAN/VPN",
+        "Auto-hébergé ; votre propre LAN/VPN",
+        "Compte Parsec et infrastructure de signalisation cloud",
+        "Relais public ou serveur auto-hébergé OSS/Pro"
+      ],
+      [
+        "Code source & licence",
+        "Desktop/TUI/Web gratuit GPL-3.0 (+ No Claude sur le code original) ; apps mobiles payantes séparées",
+        "Clients et hôte open source",
+        "Hôte open source (GPL-3.0)",
+        "Logiciel propriétaire et service commercial",
+        "Client et serveur OSS ouverts ; offre Pro commerciale"
+      ]
+    ],
+    "why_heading": "Pourquoi DeskPort en complément de Moonlight + Sunshine",
+    "why_points": [
+      "Une seule app au lieu de deux : installez DeskPort une fois sur macOS, Linux ou Windows pour consulter et partager, avec approbation locale et reprise de session propre.",
+      "Écrans virtuels natifs multiplateformes : plus besoin de dongles HDMI ou de scripts manuels sur macOS Apple Silicon, compositeurs Wayland compatibles et Windows.",
+      "Pensé pour le travail quotidien : fermez la fenêtre en gardant la session active en arrière-plan, rappelez-la avec Meta + ', libérez la saisie une fois masquée et synchronisez le presse-papiers à la demande.",
+      "Accès sans installation depuis un autre poste : lancez deskport key via SSH pour ouvrir le terminal TUI (Kitty/Sixel/24-bit) ou ouvrez le client web HTTPS WebRTC sur le port 48992."
+    ],
+    "coexist_heading": "Cohabitation et limites transparentes",
+    "coexist_body": "DeskPort utilise son propre exécutable, ses paramètres Qt, son identifiant et son port par défaut (48989) : il ne modifie jamais les réglages Moonlight ou Sunshine existants. Appairez toujours un client DeskPort avec un hôte DeskPort. Aucun serveur relais n'est fourni : utilisez votre LAN ou un VPN privé comme Tailscale ou WireGuard.",
+    "sources_note": "Vérifié d'après la documentation officielle de Moonlight, Sunshine, Apollo, Parsec et RustDesk le 2026-12-31. Comparatif fonctionnel et plateforme, pas un benchmark de latence ou d'image.",
+    "faqs": [
+      {
+        "q": "Puis-je connecter Moonlight officiel à un hôte DeskPort, ou DeskPort à Sunshine officiel ?",
+        "a": "Non. L'appairage local, les avis de reprise, la négociation d'écran virtuel, le presse-papiers et l'accès web exigent DeskPort des deux côtés."
+      },
+      {
+        "q": "J'utilise déjà Apollo sur Windows : quel intérêt avec DeskPort ?",
+        "a": "Pour du jeu uniquement sous Windows, Apollo est parfait. Si vous voulez le même confort d'écran virtuel automatique sur macOS Apple Silicon, Linux Wayland et Windows avec rappel instantané, accès navigateur et terminal TUI, DeskPort unifie tout."
+      },
+      {
+        "q": "Quand choisir plutôt RustDesk ou Parsec ?",
+        "a": "Choisissez RustDesk pour du support IT ponctuel derrière des NAT sans VPN, ou Parsec pour la collaboration multi-utilisateurs avec comptes cloud. Choisissez DeskPort pour un poste distant direct LAN/VPN sans compte avec écrans virtuels natifs."
+      },
+      {
+        "q": "DeskPort peut-il cohabiter avec Moonlight et Sunshine sur le même PC ?",
+        "a": "Oui. Ses répertoires, ports et identifiants sont entièrement isolés."
+      }
+    ]
+  },
+  "vd": {
+    "title": "Écran Virtuel Adaptatif pour Mac mini 5K, Linux Wayland & Windows | DeskPort",
+    "desc": "Créez des écrans virtuels 5K HiDPI sur Mac Apple Silicon sans moniteur, Linux Wayland (KDE KWin, GNOME Mutter, Hyprland) et Windows x64/ARM64 sans prise HDMI factice.",
+    "breadcrumb": "Écrans virtuels adaptatifs",
+    "h1": "Écrans Virtuels Adaptatifs pour Mac mini, Linux Wayland & Windows",
+    "lead": "Fini les ratios déformés et les prises HDMI fictives. DeskPort crée un écran virtuel natif adapté à votre portable, tablette, smartphone, navigateur ou terminal et restaure vos écrans à la déconnexion.",
+    "table_caption": "Prise en charge native des écrans virtuels selon l'OS hôte DeskPort",
+    "cols": ["OS hôte", "Mécanisme virtuel", "Taille adaptative & HiDPI", "Prérequis et limites"],
+    "rows": [
+      [
+        "macOS (Apple Silicon)",
+        "Écran virtuel natif Quartz / CoreGraphics (jusqu'à 5K HiDPI)",
+        "S'adapte à la fenêtre, iPad/iPhone ou navigateur ; nettoyé à la déconnexion",
+        "Nécessite Enregistrement d'écran, Accessibilité et session graphique ouverte ; ne déverrouille pas FileVault"
+      ],
+      [
+        "Linux KDE Wayland (KWin)",
+        "Sortie virtuelle native KWin (y compris repli KWin 6.8)",
+        "Résolution et échelle adaptatives pour desktop, mobile, navigateur et terminal",
+        "Paquets natifs, Nix et AppImage enregistrent les droits ; Flatpak lecteur seul"
+      ],
+      [
+        "Linux GNOME (Mutter) & Hyprland / X11",
+        "Sorties virtuelles/headless du compositeur avec restauration",
+        "Espace adaptatif sur compositeurs compatibles",
+        "Dépend des autorisations du compositeur, du portail de capture et du pilote GPU"
+      ],
+      [
+        "Windows (x64 & ARM64)",
+        "Pilote Virtual Display Driver (VDD) inclus dans l'installeur complet",
+        "Mise à l'échelle DPI système et restauration multi-écrans",
+        "Utiliser l'installeur Setup complet pour héberger (le ZIP portable est lecteur seul)"
+      ]
+    ],
+    "policies_heading": "Trois politiques d'affichage hôte",
+    "policies": [
+      "Principal virtuel avec miroirs : affiche un écran virtuel adapté au client tout en dupliquant les moniteurs physiques.",
+      "Principal virtuel avec autres écrans désactivés : isole la session sur un écran virtuel propre en éteignant les moniteurs physiques, puis restaure la disposition d'origine.",
+      "Espace étendu : ajoute l'écran virtuel à côté de vos écrans existants sur les hôtes compatibles."
+    ],
+    "mobile_heading": "Conçu pour iPad, iPhone, Android et postes multi-OS",
+    "mobile_body": "Depuis iPad, iPhone ou Android, DeskPort négocie proprement le mode portrait ou paysage au lieu d'écraser un écran 16:9 entre deux bandes noires, avec tactile/trackpad, Quick Ball et clavier PC complet.",
+    "limits_heading": "Précisions techniques transparentes",
+    "limits_body": "Un changement de résolution ou d'orientation reconnecte brièvement le flux vidéo plutôt qu'un redimensionnement à chaud sans coupure. Le démarrage à la connexion demande une session graphique active et ne contourne pas FileVault.",
+    "faqs": [
+      {
+        "q": "Faut-il un dongle HDMI ou DisplayPort fictif pour un Mac mini sans écran ?",
+        "a": "Non. Sur Apple Silicon, DeskPort crée un écran virtuel natif jusqu'à 5K HiDPI par logiciel et le supprime en fin de session."
+      },
+      {
+        "q": "L'écran virtuel Linux Wayland marche-t-il sur NixOS, Arch, Ubuntu et Fedora ?",
+        "a": "Oui sur les environnements KDE Wayland (KWin), GNOME Mutter et Hyprland compatibles avec les paquets DEB, RPM, Arch zst, Nix flake, archive portable ou AppImage (Flatpak est lecteur seul)."
+      },
+      {
+        "q": "DeskPort va-t-il dérégler mes moniteurs physiques ?",
+        "a": "DeskPort mémorise votre disposition avant de basculer et la rétablit automatiquement à la déconnexion."
+      }
+    ]
+  },
+  "tb": {
+    "title": "Terminal TUI sans Installation (SSH/Kitty/Sixel) & Navigateur HTTPS WebRTC | DeskPort",
+    "desc": "Affichez votre bureau à distance dans Kitty, Sixel ou un terminal 24-bit avec deskport key, ou ouvrez-le dans un navigateur via HTTPS WebRTC et Tailscale sans client.",
+    "breadcrumb": "Terminal TUI & accès navigateur",
+    "h1": "Bureau à Distance sans Installation : Terminal TUI & Navigateur HTTPS WebRTC",
+    "lead": "Seul l'ordinateur hôte a besoin de DeskPort. Depuis n'importe quel autre poste, connectez-vous directement dans un terminal SSH ou un navigateur moderne sans relais cloud.",
+    "tui_heading": "1. Connexion rapide dans le terminal (SSH + Kitty / Sixel / 24-bit)",
+    "tui_body": "Générez une clé à usage unique (5 minutes) sur tout hôte DeskPort (macOS, Linux ou Windows), puis interagissez avec le bureau directement dans votre terminal. Le lanceur sans installation vérifie SHA256SUMS.txt, met le binaire en cache local, adapte l'écran virtuel au terminal et transmet clavier et souris.",
+    "tui_points": [
+      "Choix automatique du protocole : Kitty Graphics (mémoire partagée ou compressé), Sixel (vérifié sur Windows Terminal 1.25+) ou demi-blocs Unicode 24-bit.",
+      "Mode économie de données (--data-saver ou Ctrl+] s) : plafonne à ~8 fps sans audio sur réseau cellulaire ou haute latence.",
+      "Ajoutez --window pour ouvrir une fenêtre native ; quittez proprement à tout moment via Ctrl+] Ctrl+]."
+    ],
+    "web_heading": "2. Accès navigateur HTTPS intégré (WebRTC sur le port 48992)",
+    "web_body": "Chaque hôte desktop DeskPort sert directement un client web HTTPS WebRTC — sans passerelle externe, sans compte cloud et sans extension navigateur.",
+    "web_points": [
+      "Connexion sans code via Tailscale pour les appareils du même tailnet (macOS, Linux, Windows) ; sur LAN, code TOTP 30 s avec mémorisation optionnelle 7 jours.",
+      "Changement de qualité à chaud (Éco / Équilibré / Net) et zoom 50%–200% sans coupure, avec indicateurs résolution, FPS, Mbps et RTT.",
+      "Tiroirs non intrusifs pour presse-papiers UTF-8 bidirectionnel (jusqu'à 128 Kio, sans sondage), touches modificatrices collantes, IME local, verrouillage clavier plein écran et 22 langues."
+    ],
+    "cli_heading": "3. Administration SSH et diagnostic CLI",
+    "cli_body": "Gérez vos hôtes sans écran entièrement en SSH : deskport doctor vérifie les droits de capture et de saisie, et deskport status --json affiche l'état en direct.",
+    "faqs": [
+      {
+        "q": "Dois-je installer DeskPort sur le poste client pour utiliser connect.sh ou connect.ps1 ?",
+        "a": "Non. Seul l'hôte a besoin de DeskPort. Les scripts téléchargent le binaire officiel, vérifient le hash SHA-256 via SHA256SUMS.txt et le mettent en cache localement."
+      },
+      {
+        "q": "Quels terminaux offrent le rendu TUI le plus net ?",
+        "a": "Les terminaux Kitty Graphics (Kitty, Ghostty, WezTerm) offrent le rendu le plus fin, suivis de Sixel (Windows Terminal 1.25+), avec repli automatique en demi-blocs 24-bit."
+      },
+      {
+        "q": "La vidéo de l'accès navigateur HTTPS transite-t-elle par un serveur cloud DeskPort ?",
+        "a": "Non. Le navigateur se connecte directement à votre hôte via votre LAN ou VPN privé (Tailscale ou WireGuard) en HTTPS local et WebRTC."
+      }
+    ]
+  },
+  "readme": {
+    "quick_label": "Site web & guides",
+    "site": "Site officiel",
+    "vs": "vs Moonlight + Sunshine / Apollo / Parsec / RustDesk",
+    "vd": "Guide écrans virtuels (macOS 5K / Linux Wayland / Windows)",
+    "tb": "Terminal TUI sans installation & accès navigateur",
+    "cmp_intro": "Ceci est une comparaison de flux de travail et de plateformes vérifiée d'après la documentation officielle le **2026-12-31**, et non un benchmark de latence ou de qualité d'image. Les fonctionnalités et limites peuvent évoluer.",
+    "cmp_more": "Comparatif complet et FAQ sur le site :"
+  }
+}

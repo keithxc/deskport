@@ -1,0 +1,281 @@
+{
+  "lang": "zh-TW",
+  "dir": "ltr",
+  "ui": {
+    "home": "DeskPort",
+    "breadcrumb_aria": "麵包屑導覽",
+    "nav_compare": "產品比較",
+    "expand_all": "全部展開",
+    "collapse_all": "全部收合",
+    "faq_heading": "常見問題",
+    "other_guides": "更多專題指南",
+    "cta_download": "下載桌面版 v2.9.8",
+    "cta_ios": "iPad / iPhone App Store",
+    "cta_android": "Android APK (v2.9.8)",
+    "cta_github": "前往 GitHub 專案",
+    "cta_setup": "設定與支援",
+    "copy": "複製",
+    "copied": "已複製",
+    "copy_failed": "複製失敗",
+    "cmd_host": "在主機端產生一次性 5 分鐘連線金鑰",
+    "cmd_posix": "macOS (arm64) 與 Linux (x86_64) 零安裝終端機直連",
+    "cmd_win": "Windows (PowerShell) 零安裝終端機直連",
+    "cmd_ssh": "SSH 管線一鍵直連 + 低頻寬省流模式"
+  },
+  "home": {
+    "title": "DeskPort — 開源低延遲遠端桌面與自適應虛擬顯示器（Moonlight/Sunshine 替代方案）",
+    "desc": "面向 macOS、Linux Wayland 與 Windows 的開源低延遲遠端桌面（v2.9.8），內建 5K/Wayland/Windows 虛擬顯示器、零安裝終端機 TUI（Kitty/Sixel）與 HTTPS WebRTC 瀏覽器存取，支援原生 iPhone/iPad/Android 用戶端，免雲端帳號。",
+    "guides_eyebrow": "產品比較與深入指南",
+    "guides_title": "正在尋找 Moonlight、Sunshine、Apollo、Parsec 或 RustDesk 的替代方案？",
+    "guides_lead": "了解 DeskPort 如何在不依賴雲端帳號與中繼伺服器的前提下，提供跨平台原生虛擬螢幕、終端機 TUI 與瀏覽器零安裝存取。",
+    "cards": [
+      {
+        "slug": "vs-moonlight-sunshine.html",
+        "eyebrow": "同類比較",
+        "title": "DeskPort 比較 Moonlight + Sunshine、Apollo、Parsec 與 RustDesk",
+        "desc": "從工作流程、主機系統、虛擬顯示器、零安裝存取、網路隱私與授權條款逐項比較，並說明如何與既有 Sunshine 共存。",
+        "cta": "檢視完整比較 →"
+      },
+      {
+        "slug": "virtual-display.html",
+        "eyebrow": "虛擬顯示器",
+        "title": "無頭 Mac mini 5K、Linux Wayland 與 Windows 自適應虛擬螢幕",
+        "desc": "免插 HDMI 虛擬插頭，在 macOS Apple Silicon、KDE KWin、GNOME Mutter、Hyprland 與 Windows 上依用戶端自動建立並清理虛擬螢幕。",
+        "cta": "探索虛擬螢幕指南 →"
+      },
+      {
+        "slug": "terminal-browser.html",
+        "eyebrow": "零安裝存取",
+        "title": "終端機 TUI（SSH / Kitty / Sixel）與 HTTPS WebRTC 瀏覽器遠端桌面",
+        "desc": "用戶端免裝 App：透過 deskport key + connect.sh/connect.ps1 在終端機直接操作遠端桌面，或透過 Tailscale / 區網瀏覽器直連。",
+        "cta": "檢視零安裝指南 →"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "DeskPort 和原版 Moonlight + Sunshine 有什麼差別？",
+        "a": "DeskPort 是基於 Moonlight Qt 與修補版 Sunshine 的獨立衍生專案：將檢視端與主機端整合為單一桌面 App，原生內建 macOS / Linux Wayland / Windows 自適應虛擬顯示器，支援關閉視窗背景常駐與一鍵喚回，並內建 HTTPS WebRTC 瀏覽器存取與零安裝終端機 TUI。由於採用獨立裝置綁定協定，DeskPort 不相容原版 Sunshine 主機或原版 Moonlight 用戶端。"
+      },
+      {
+        "q": "無螢幕 Mac mini 或 Linux Wayland 不插 HDMI 假負載也能用虛擬螢幕嗎？",
+        "a": "可以。在 Apple Silicon Mac 上，DeskPort 透過原生 Quartz API 動態建立最高 5K HiDPI 虛擬螢幕，斷線後自動清理；Linux 端支援 KDE Wayland (KWin)、GNOME (Mutter) 與 Hyprland 等合成器的自適應輸出；Windows 完整安裝程式內建虛擬顯示器驅動（VDD）。請注意：登入自動啟動仍需處於已登入的圖形工作階段，不會自動解鎖 FileVault。"
+      },
+      {
+        "q": "DeskPort 可以作為 Apollo 的 macOS / Linux 跨平台替代方案嗎？",
+        "a": "Apollo 是 Windows 上很受歡迎的虛擬螢幕 Sunshine 分支。如果你希望在 macOS Apple Silicon、Linux Wayland 與 Windows 上都享有開箱即用的自適應虛擬螢幕，再加上背景常駐喚回、瀏覽器存取與終端機 TUI，DeskPort 正是為此打造。"
+      },
+      {
+        "q": "DeskPort 需要註冊雲端帳號、訂閱或透過第三方中繼伺服器嗎？",
+        "a": "不需要。桌面端、終端機 TUI 與 HTTPS 瀏覽器存取皆為免費開源（GPL-3.0，原創貢獻附帶 No Claude 條款），連線直接走你的區域網路或 Tailscale / WireGuard 等私有 VPN。原生 iPhone/iPad 與 Android App 另行發行，用於支持憑證簽署與持續開發。"
+      }
+    ]
+  },
+  "vs": {
+    "title": "DeskPort 比較 Moonlight + Sunshine、Apollo、Parsec 與 RustDesk | DeskPort",
+    "desc": "客觀比較 DeskPort 與 Moonlight + Sunshine、Apollo、Parsec、RustDesk 在 macOS、Linux Wayland、Windows 虛擬螢幕、零安裝存取與網路架構上的差異。",
+    "breadcrumb": "比較：Moonlight、Sunshine、Apollo、Parsec 與 RustDesk",
+    "h1": "DeskPort 比較 Moonlight + Sunshine、Apollo、Parsec 與 RustDesk",
+    "lead": "DeskPort 是衍生自 Moonlight Qt 並整合修補版 Sunshine 的獨立遠端桌面工作區。以下整理它在工作流程、跨平台虛擬顯示器、零安裝存取與網路隱私方面與主流工具的比較。",
+    "table_caption": "DeskPort 與 Moonlight + Sunshine、Apollo、Parsec、RustDesk 工作流程與平台比較（查核日期：2026-12-31）",
+    "cols": ["比較面向", "DeskPort", "Moonlight + Sunshine", "Apollo（Sunshine 分支）", "Parsec", "RustDesk"],
+    "rows": [
+      [
+        "主要工作流程",
+        "常駐遠端桌面工作區、隱藏與一鍵喚回、自適應解析度、跨裝置安全接管",
+        "透過獨立用戶端與主機端進行低延遲遊戲/桌面串流",
+        "面向 Windows 的遊戲/桌面串流與每用戶端虛擬顯示器（搭配 Moonlight/Artemis）",
+        "互動式遠端桌面、創意工作與團隊協作",
+        "一般遠端控制與 IT 技術支援"
+      ],
+      [
+        "桌面主機平台",
+        "macOS Apple Silicon、Linux x86_64、Windows x64 與 ARM64（單一 App 內建主機；Flatpak 僅檢視）",
+        "Windows、macOS、Linux 與 FreeBSD（依各平台限制）",
+        "僅支援 Windows 主機端",
+        "Windows 與 macOS；Linux 無法作為主機",
+        "Windows、macOS 與 Linux"
+      ],
+      [
+        "虛擬螢幕與自適應縮放",
+        "內建跨平台方案：macOS 5K Quartz、Linux Wayland (KWin/Mutter/Hyprland) 與 Windows VDD，斷線自動復原配置",
+        "須依系統自行設定虛擬螢幕驅動、腳本或 HDMI 假負載",
+        "Windows 內建虛擬顯示器驅動並依用戶端配對解析度",
+        "Windows/macOS 支援虛擬螢幕（多虛擬螢幕需付費方案）",
+        "著重實體螢幕控制與隱私螢幕，無統一自適應虛擬螢幕流程"
+      ],
+      [
+        "零安裝瀏覽器 / 終端機",
+        "內建 HTTPS WebRTC 瀏覽器（:48992）+ 終端機 TUI（Kitty/Sixel/真彩半塊，支援 connect.sh / connect.ps1）",
+        "用戶端須安裝 Moonlight App",
+        "用戶端須安裝 Moonlight 或 Artemis",
+        "支援相容 Chromium 網頁端（須登入帳號）",
+        "提供自架或 Pro 網頁端"
+      ],
+      [
+        "行動用戶端",
+        "原生 iPhone/iPad（App Store）與 Android APK，支援直觸/觸控板與完整 PC 鍵盤",
+        "iOS/iPadOS 與 Android（Moonlight）",
+        "Android（Artemis）與 Moonlight 用戶端",
+        "僅 Android；無 iOS/iPadOS 用戶端",
+        "iOS/iPadOS 與 Android（iOS 僅檢視）"
+      ],
+      [
+        "安裝與配對",
+        "桌面端單一安裝即含檢視與共享；主機本機核准裝置與接管確認",
+        "須分別安裝設定 Sunshine 與 Moonlight，再以 PIN 配對",
+        "在 Windows 安裝 Apollo 主機，再配對 Artemis/Moonlight",
+        "須註冊 Parsec 雲端帳號並安裝 App",
+        "公用 ID/中繼伺服器，或自架 hbbs/hbbr 伺服器"
+      ],
+      [
+        "網路與隱私",
+        "直連區網或自備 VPN（Tailscale/WireGuard）；免雲端帳號、無中繼伺服器",
+        "自架串流；自行處理區網或 VPN 連線",
+        "自架串流；自行處理區網或 VPN 連線",
+        "依賴 Parsec 帳號與雲端信令基礎設施",
+        "公用中繼架構或自架 OSS/Pro 伺服器"
+      ],
+      [
+        "原始碼與授權",
+        "桌面/TUI/網頁端免費開源（GPL-3.0，原創程式碼附 No Claude 條款）；行動版付費另行發行",
+        "用戶端與主機端皆開源",
+        "主機端開源（GPL-3.0）",
+        "專有閉源軟體與商業服務",
+        "用戶端與 OSS 伺服器開源；另有商業 Pro 版"
+      ]
+    ],
+    "why_heading": "為什麼在 Moonlight + Sunshine 之外打造 DeskPort？",
+    "why_points": [
+      "單一桌面安裝包同時搞定檢視與共享：在 macOS、Linux 或 Windows 只要裝一個 DeskPort，免去分別維護 Sunshine WebUI 與 Moonlight，並具備本機裝置核准與接管確認。",
+      "跨平台原生虛擬顯示器：不用買 HDMI 假負載或手寫解析度腳本，在 macOS Apple Silicon、相容的 Linux Wayland 合成器與 Windows 上自動建立、縮放並清理虛擬螢幕。",
+      "專為日常遠端桌面工作打造：關閉視窗仍於背景維持連線，以全域快速鍵（Meta + '）一鍵喚回，隱藏時自動釋放遠端輸入，並支援按需同步剪貼簿。",
+      "臨時使用他人的電腦也能零安裝連線：透過 SSH 執行 deskport key 即可在終端機直接操作遠端桌面（Kitty / Sixel / 24-bit），或以瀏覽器開啟 48992 連接埠的 HTTPS WebRTC 介面。"
+    ],
+    "coexist_heading": "共存方式與清楚界線",
+    "coexist_body": "DeskPort 擁有獨立的執行檔、Qt 設定目錄、應用程式 ID 與預設連接埠（48989），不會讀取或更動既有的 Moonlight / Sunshine 設定與憑證。請以 DeskPort 用戶端搭配 DeskPort 主機；不相容原版 Sunshine 或原版 Moonlight。DeskPort 亦不提供公用中繼伺服器，跨網連線請使用 Tailscale 或 WireGuard 等自控 VPN。",
+    "sources_note": "依據 Moonlight、Sunshine、Apollo、Parsec 與 RustDesk 官方文件於 2026-12-31 查核。此表為工作流程與平台架構比較，並非延遲或畫質評測。",
+    "faqs": [
+      {
+        "q": "可以用原版 Moonlight 連 DeskPort 主機，或用 DeskPort 連原版 Sunshine 嗎？",
+        "a": "不行。DeskPort 的裝置綁定、接管通知、自適應虛擬螢幕協商、剪貼簿與瀏覽器存取，皆須由 DeskPort 用戶端搭配具備主機功能的 DeskPort 桌面版。"
+      },
+      {
+        "q": "我已在 Windows 用 Apollo，DeskPort 適合什麼情境？",
+        "a": "若你只在 Windows 上串流遊戲，Apollo 相當好用。若你需要在 macOS Apple Silicon、Linux Wayland（KDE/GNOME/Hyprland）與 Windows 上同時享有自動虛擬螢幕，加上日常背景喚回、HTTPS 瀏覽器與終端機 TUI，DeskPort 提供跨平台整合方案。"
+      },
+      {
+        "q": "什麼情況較適合 RustDesk 或 Parsec？",
+        "a": "若需無 VPN 環境下透過公用中繼做遠端技術支援，RustDesk 更合適；若需多人協作與雲端帳號管理，可考慮 Parsec；若想要零雲端帳號、直連區網/Tailscale 且內建跨平台虛擬螢幕的高流暢工作區，就選 DeskPort。"
+      },
+      {
+        "q": "DeskPort 能與既有的 Moonlight / Sunshine 同時安裝嗎？",
+        "a": "可以。DeskPort 使用完全獨立的設定目錄、連接埠與應用程式識別碼，彼此互不干擾。"
+      }
+    ]
+  },
+  "vd": {
+    "title": "無頭 Mac mini 5K、Linux Wayland 與 Windows 自適應虛擬顯示器遠端桌面 | DeskPort",
+    "desc": "免插 HDMI 虛擬插頭，透過 DeskPort 在 Apple Silicon Mac、Linux Wayland（KDE KWin / GNOME Mutter / Hyprland）與 Windows x64/ARM64 自動建立 5K HiDPI 虛擬螢幕。",
+    "breadcrumb": "自適應虛擬顯示器",
+    "h1": "無頭 Mac mini 5K、Linux Wayland 與 Windows 自適應虛擬顯示器",
+    "lead": "不必再忍受螢幕比例不合或購買 HDMI 假負載。DeskPort 會依你的筆電視窗、iPad、手機、瀏覽器或終端機尺寸動態建立原生虛擬螢幕，並在斷線後自動還原原本的螢幕排列。",
+    "table_caption": "DeskPort 桌面主機於各作業系統上的原生虛擬顯示器能力",
+    "cols": ["主機系統", "虛擬顯示器機制", "自適應尺寸與 HiDPI", "前提與限制說明"],
+    "rows": [
+      [
+        "macOS（Apple Silicon）",
+        "原生 Quartz / CoreGraphics 虛擬顯示器（最高 5K HiDPI）",
+        "自動符合桌面視窗、iPad/iPhone 比例或瀏覽器大小，斷線自動移除",
+        "需授予螢幕錄製與輔助使用權限，且須處於已登入圖形工作階段；不會解鎖 FileVault"
+      ],
+      [
+        "Linux KDE Wayland (KWin)",
+        "原生 KWin 虛擬輸出（含 KWin 6.8 回退相容路徑）",
+        "為桌面、行動裝置、瀏覽器與終端機用戶端動態調整解析度與縮放",
+        "原生套件、Nix 與 AppImage 會設定合成器權限；Flatpak 僅提供檢視"
+      ],
+      [
+        "Linux GNOME (Mutter) / Hyprland / X11",
+        "合成器虛擬/無頭輸出與受保護的顯示租約機制",
+        "於支援的合成器上提供自適應工作區並復原原有顯示狀態",
+        "實際支援度視合成器權限、擷取 portal 與顯卡驅動能力而定"
+      ],
+      [
+        "Windows（x64 與 ARM64）",
+        "完整安裝程式內建虛擬顯示器驅動（VDD）",
+        "支援系統 DPI 縮放自適應，並於工作階段結束時復原多螢幕配置",
+        "當作主機請使用完整 Setup 安裝程式（可攜式 ZIP 僅為檢視端）"
+      ]
+    ],
+    "policies_heading": "三種主機顯示策略",
+    "policies": [
+      "虛擬主螢幕 + 鏡像實體螢幕：建立符合用戶端比例的虛擬主螢幕，並讓實體螢幕同步鏡像。",
+      "虛擬主螢幕 + 關閉其他螢幕：讓遠端工作階段獨占乾淨的虛擬桌面並暫時關閉實體螢幕，斷線後自動還原原本的顯示器排列。",
+      "延伸工作區：在支援的主機上將虛擬螢幕設為延伸顯示器，為現有桌面增加獨立的遠端畫面。"
+    ],
+    "mobile_heading": "專為 iPad、iPhone、Android 與跨系統工作流打造",
+    "mobile_body": "從 iPad、iPhone 或 Android 連線電腦時，DeskPort 會自動協商橫向或直向解析度，不再把 16:9 畫面硬縮進充滿黑邊的平板或直向手機，並搭配直觸/觸控板、懸浮快捷球與完整 5/6 列 PC 鍵盤。",
+    "limits_heading": "誠實技術說明",
+    "limits_body": "調整解析度或切換橫直向時，視訊串流會短暫重連，並非無縫編碼器熱切換。可選的登入自動啟動與 macOS 復原功能需處於已登入圖形工作階段並經系統授權，不會繞過 FileVault 或自動登入。",
+    "faqs": [
+      {
+        "q": "無螢幕 Mac mini 遠端工作還需要買 HDMI / DP 假負載插頭嗎？",
+        "a": "不需要。在 Apple Silicon Mac 上，DeskPort 會以原生介面按需建立最高 5K HiDPI 虛擬螢幕並在結束時移除，只需維持已登入圖形工作階段並授予螢幕錄製與輔助使用權限。"
+      },
+      {
+        "q": "Linux Wayland 虛擬螢幕支援 NixOS、Arch、Ubuntu 與 Fedora 嗎？",
+        "a": "支援。在相容的 KDE Wayland (KWin)、GNOME Mutter 與 Hyprland 環境中，安裝 DEB、RPM、Arch zst、Nix Flake、可攜封存或 AppImage 即可啟用主機功能；Flatpak 僅支援檢視。"
+      },
+      {
+        "q": "斷線後我原本的多螢幕排列會亂掉嗎？",
+        "a": "DeskPort 會在套用虛擬螢幕策略前保存原始顯示配置，結束工作階段時自動還原。"
+      }
+    ]
+  },
+  "tb": {
+    "title": "零安裝終端機 TUI（SSH / Kitty / Sixel）與 HTTPS WebRTC 瀏覽器遠端桌面 | DeskPort",
+    "desc": "用戶端免裝軟體：透過 deskport key 在 Kitty、Sixel 或 24 位元真彩終端機中操作遠端桌面，或經由區網 / Tailscale 瀏覽器 HTTPS WebRTC 直連。",
+    "breadcrumb": "終端機 TUI 與瀏覽器存取",
+    "h1": "零安裝遠端桌面：終端機 TUI 與 HTTPS WebRTC 瀏覽器直連",
+    "lead": "只需在主機安裝 DeskPort。外出或臨時使用其他電腦時，直接在 SSH 終端機或任意現代瀏覽器連回桌面——全程走區網或私有 VPN，無雲端中繼。",
+    "tui_heading": "1. 終端機快速連線（SSH + Kitty / Sixel / 24-bit 真彩半塊）",
+    "tui_body": "在任意 DeskPort 桌面主機（macOS、Linux 或 Windows）產生一次性 5 分鐘連線金鑰，即可於本機終端機直接顯示並操作遠端桌面。零安裝啟動腳本會先驗證 SHA256SUMS.txt 雜湊並快取於本機，隨終端機視窗動態調整遠端虛擬螢幕，完整傳遞滑鼠與鍵盤輸入。",
+    "tui_points": [
+      "自動偵測最佳終端圖形協定：Kitty Graphics（共享記憶體或壓縮直傳）、Sixel（實測支援 Windows Terminal 1.25+），或通用 24-bit Unicode 半塊字元。",
+      "低頻寬省流模式（--data-saver 或 Ctrl+] s）：將幀率限制在約 8 fps 並關閉音訊，適合行動網路或高延遲跨區連線。",
+      "加上 --window 可改開原生 GUI 視窗；隨時以 Ctrl+] Ctrl+] 乾淨退出終端機工作階段。"
+    ],
+    "web_heading": "2. 內建 HTTPS 瀏覽器存取（48992 連接埠 WebRTC）",
+    "web_body": "每台啟用共享的 DeskPort 桌面主機皆原生內建 HTTPS WebRTC 網頁入口——免額外架設閘道、免雲端帳號、免安裝瀏覽器擴充功能。",
+    "web_points": [
+      "Tailscale 同帳號裝置在 macOS、Linux、Windows 主機上皆支援免碼直連；區網連線採用 30 秒 TOTP 動態碼，並可選擇記住此瀏覽器 7 天。",
+      "工作階段中可即時切換畫質（省流 / 均衡 / 清晰）與 50%–200% 縮放而不斷線，底列即時顯示解析度、幀率、Mbps 碼率與 RTT 延遲。",
+      "非破壞式抽屜面板：支援雙向 UTF-8 文字剪貼簿（上限 128 KiB，不背景輪詢）、黏滯修飾鍵列（Shift/Ctrl/Alt/Meta）、本機輸入法面板、全螢幕鍵盤鎖定與 22 種介面語言。"
+    ],
+    "cli_heading": "3. SSH 主機管理與 CLI 診斷",
+    "cli_body": "無螢幕主機可全程透過 SSH 維運：執行 deskport doctor 檢查擷取、合成器與輸入權限，執行 deskport status --json 檢視即時狀態，完全不需外接實體螢幕。",
+    "faqs": [
+      {
+        "q": "使用 connect.sh 或 connect.ps1 時，用戶端電腦要先安裝 DeskPort 嗎？",
+        "a": "不需要。只有主機端需要安裝 DeskPort。啟動腳本會自動下載對應平台的官方執行檔，核對 SHA256SUMS.txt 後於本機快取執行。"
+      },
+      {
+        "q": "哪些終端機跑終端機 TUI 畫質最清晰？",
+        "a": "支援 Kitty Graphics 的終端機（Kitty、Ghostty、WezTerm）最銳利，其次是支援 Sixel 的終端機（如 Windows Terminal 1.25+），其餘真彩終端機會自動回退至 24-bit Unicode 半塊模式。"
+      },
+      {
+        "q": "HTTPS 瀏覽器存取會把畫面送到 DeskPort 雲端伺服器嗎？",
+        "a": "不會。瀏覽器是透過你的區網或自控私有 VPN（例如 Tailscale / WireGuard）直接與主機建立本機 HTTPS 與 WebRTC 連線。"
+      }
+    ]
+  },
+  "readme": {
+    "quick_label": "官網與專題指南",
+    "site": "官方網站",
+    "vs": "比較 Moonlight + Sunshine / Apollo / Parsec / RustDesk",
+    "vd": "虛擬顯示器指南（macOS 5K / Linux Wayland / Windows）",
+    "tb": "零安裝終端機 TUI 與瀏覽器存取",
+    "cmp_intro": "這是工作流程與平台的比較，依據所附連結的官方文件於 **2026-12-31** 查核，並非延遲或畫質評測。各產品的功能與平台限制可能會變動。",
+    "cmp_more": "官網完整比較與常見問題："
+  }
+}

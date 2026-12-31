@@ -1,0 +1,281 @@
+{
+  "lang": "ms",
+  "dir": "ltr",
+  "ui": {
+    "home": "DeskPort",
+    "breadcrumb_aria": "Jejak navigasi",
+    "nav_compare": "Perbandingan",
+    "expand_all": "Kembangkan semua",
+    "collapse_all": "Kuncupkan semua",
+    "faq_heading": "Soalan lazim",
+    "other_guides": "Panduan lain",
+    "cta_download": "Muat Turun Desktop v2.9.8",
+    "cta_ios": "App Store (iPad & iPhone)",
+    "cta_android": "Android APK (v2.9.8)",
+    "cta_github": "Lihat di GitHub",
+    "cta_setup": "Tetapan & Sokongan",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "copy_failed": "Gagal menyalin",
+    "cmd_host": "Jana kunci sekali guna (5 minit) pada hos",
+    "cmd_posix": "Sambungan terminal tanpa pasang pada macOS (arm64) & Linux (x86_64)",
+    "cmd_win": "Sambungan terminal tanpa pasang pada Windows (PowerShell)",
+    "cmd_ssh": "Saluran SSH sebaris + mod jimat data"
+  },
+  "home": {
+    "title": "DeskPort — Desktop Jauh Sumber Terbuka & Paparan Maya (Alternatif Moonlight/Sunshine)",
+    "desc": "Desktop jauh sumber terbuka kependaman rendah untuk macOS, Linux Wayland dan Windows (v2.9.8) dengan paparan maya 5K/Wayland/Windows terbina dalam, terminal TUI tanpa pasang (Kitty/Sixel), akses pelayar HTTPS WebRTC serta klien iPhone/iPad/Android. Tanpa akaun awan.",
+    "guides_eyebrow": "Perbandingan & Panduan Mendalam",
+    "guides_title": "Mencari alternatif kepada Moonlight, Sunshine, Apollo, Parsec atau RustDesk?",
+    "guides_lead": "Ketahui cara DeskPort menggabungkan paparan maya merentas platform, akses tanpa pasang melalui terminal atau pelayar dan sambungan terus LAN/VPN tanpa akaun awan.",
+    "cards": [
+      {
+        "slug": "vs-moonlight-sunshine.html",
+        "eyebrow": "Perbandingan",
+        "title": "DeskPort lwn Moonlight + Sunshine, Apollo, Parsec & RustDesk",
+        "desc": "Perbandingan jujur aliran kerja, OS hos, paparan maya, akses tanpa pasang dan lesen — termasuk cara berjalan serentak dengan Sunshine.",
+        "cta": "Baca perbandingan penuh →"
+      },
+      {
+        "slug": "virtual-display.html",
+        "eyebrow": "Paparan Maya",
+        "title": "Paparan Maya Adaptif untuk Mac mini 5K Tanpa Monitor, Linux Wayland & Windows",
+        "desc": "Gunakan skrin maya HiDPI adaptif pada macOS Apple Silicon, KDE KWin, GNOME Mutter, Hyprland dan Windows tanpa palam HDMI tiruan.",
+        "cta": "Terokai paparan maya →"
+      },
+      {
+        "slug": "terminal-browser.html",
+        "eyebrow": "Akses Tanpa Pasang",
+        "title": "Terminal TUI (SSH / Kitty / Sixel) & Pelayar HTTPS WebRTC",
+        "desc": "Buka desktop jauh dalam terminal menggunakan deskport key + connect.sh/connect.ps1 atau melalui pelayar atas Tailscale/LAN tanpa memasang klien.",
+        "cta": "Lihat panduan tanpa pasang →"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Apakah perbezaan DeskPort berbanding Moonlight + Sunshine asal?",
+        "a": "DeskPort ialah terbitan bebas yang menggabungkan pemapar dan hos Sunshine tersuai dalam satu aplikasi desktop, menyertakan paparan maya natif pada macOS, Linux Wayland dan Windows, mengekalkan sesi latar belakang dengan pintasan panggil semula, serta menyediakan pelayar HTTPS WebRTC dan terminal TUI. Disebabkan protokol ikatan peranti sendiri, ia tidak serasi dengan Sunshine atau Moonlight asal."
+      },
+      {
+        "q": "Adakah DeskPort berfungsi pada Mac mini tanpa monitor atau Linux Wayland tanpa palam HDMI dummy?",
+        "a": "Ya. Pada Mac Apple Silicon, DeskPort mencipta paparan maya Quartz sehingga 5K HiDPI dan membuangnya apabila putus. Pada Linux, ia menyokong output maya pada KDE Wayland (KWin), GNOME (Mutter) dan Hyprland yang serasi, manakala pemasang Windows menyertakan pemacu VDD. Permulaan log masuk masih memerlukan sesi grafik aktif dan tidak menyahkunci FileVault."
+      },
+      {
+        "q": "Adakah DeskPort alternatif merentas platform kepada Apollo untuk macOS dan Linux?",
+        "a": "Apollo ialah cabang Sunshine popular khusus Windows bagi paparan maya. DeskPort menawarkan paparan maya automatik pada macOS Apple Silicon, Linux Wayland dan Windows secara serentak bersama panggil semula latar belakang, pelayar WebRTC dan terminal TUI."
+      },
+      {
+        "q": "Adakah DeskPort memerlukan akaun awan, langganan atau pelayan geganti?",
+        "a": "Tidak. Pakej desktop, terminal TUI dan akses pelayar HTTPS adalah percuma dan sumber terbuka di bawah GPL-3.0 (dengan klausa No Claude bagi sumbangan asal). Sambungan berjalan terus melalui LAN atau VPN anda sendiri (Tailscale/WireGuard). Aplikasi mudah alih natif diedarkan secara berasingan."
+      }
+    ]
+  },
+  "vs": {
+    "title": "DeskPort lwn Moonlight + Sunshine, Apollo, Parsec & RustDesk | DeskPort",
+    "desc": "Perbandingan objektif antara DeskPort, Moonlight + Sunshine, Apollo, Parsec dan RustDesk merentas macOS, Linux Wayland, Windows, paparan maya dan akses tanpa pasang.",
+    "breadcrumb": "Bandingkan: Moonlight, Sunshine, Apollo, Parsec & RustDesk",
+    "h1": "DeskPort lwn Moonlight + Sunshine, Apollo, Parsec & RustDesk",
+    "lead": "DeskPort ialah ruang kerja desktop jauh bebas yang diterbitkan daripada Moonlight Qt dan Sunshine tersuai. Berikut perbandingan aliran kerja, paparan maya, akses tanpa pasang dan seni binanya.",
+    "table_caption": "Perbandingan aliran kerja dan platform: DeskPort, Moonlight + Sunshine, Apollo, Parsec dan RustDesk (disemak 2026-12-31)",
+    "cols": ["Aspek", "DeskPort", "Moonlight + Sunshine", "Apollo (cabang Sunshine)", "Parsec", "RustDesk"],
+    "rows": [
+      [
+        "Aliran kerja utama",
+        "Ruang kerja jauh berterusan, sembunyi & panggil satu kekunci, saiz adaptif dan serah alih selamat",
+        "Penstriman permainan dan desktop kependaman rendah melalui aplikasi klien dan hos berasingan",
+        "Penstriman Windows dengan paparan maya setiap klien (klien Moonlight/Artemis)",
+        "Desktop jauh interaktif dan kerjasama pasukan",
+        "Kawalan jauh umum dan sokongan IT"
+      ],
+      [
+        "Hos desktop",
+        "macOS Apple Silicon, Linux x86_64, Windows x64 & ARM64 (satu aplikasi; Flatpak pemapar sahaja)",
+        "Windows, macOS, Linux dan FreeBSD tertakluk had OS",
+        "Windows sahaja (hos)",
+        "Windows dan macOS; Linux tidak boleh menjadi hos",
+        "Windows, macOS dan Linux"
+      ],
+      [
+        "Paparan maya & skala",
+        "Terbina dalam pada macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) & Windows VDD; pulih susun atur",
+        "Memerlukan pemacu pihak ketiga, skrip atau palam tiruan mengikut OS",
+        "Pemacu paparan maya Windows terbina dalam setiap klien",
+        "Paparan maya Windows/macOS (berbilang skrin pada pelan berbayar)",
+        "Pilihan skrin fizikal/privasi asas tanpa aliran paparan maya bersepadu"
+      ],
+      [
+        "Pelayar / terminal tanpa pasang",
+        "Pelayar HTTPS WebRTC terbina (:48992) + Terminal TUI (Kitty/Sixel/24-bit melalui connect.sh / connect.ps1)",
+        "Perlu memasang aplikasi Moonlight",
+        "Perlu klien Moonlight atau Artemis",
+        "Klien web Chromium disokong (akaun diperlukan)",
+        "Klien web pilihan hos sendiri atau Pro"
+      ],
+      [
+        "Klien mudah alih",
+        "iPhone/iPad natif (App Store) & APK Android dengan sentuh/pad jejak + papan kekunci PC",
+        "iOS/iPadOS dan Android (Moonlight)",
+        "Android (Artemis) & klien Moonlight",
+        "Android sahaja; tiada klien iOS/iPadOS",
+        "iOS/iPadOS dan Android (iOS pemapar sahaja)"
+      ],
+      [
+        "Pemasangan & gandingan",
+        "Satu pemasangan desktop (pemapar + hos); kelulusan peranti setempat & pengesahan ambil alih",
+        "Pasang Sunshine berasingan kemudian gandingkan Moonlight dengan PIN",
+        "Pasang Apollo pada Windows lalu gandingkan Artemis/Moonlight",
+        "Akaun awan Parsec dan aplikasi",
+        "Pelayan ID/geganti awam atau pelayan hbbs/hbbr sendiri"
+      ],
+      [
+        "Rangkaian & privasi",
+        "LAN terus atau VPN sendiri (Tailscale/WireGuard); tiada akaun awan atau geganti",
+        "Penstriman hos sendiri; guna LAN/VPN sendiri",
+        "Penstriman hos sendiri; guna LAN/VPN sendiri",
+        "Akaun Parsec dan infrastruktur isyarat awan",
+        "Geganti awam atau pelayan OSS/Pro sendiri"
+      ],
+      [
+        "Sumber & lesen",
+        "Desktop/TUI/Web percuma GPL-3.0 (+ No Claude pada kod asal); aplikasi mudah alih berbayar berasingan",
+        "Klien dan hos sumber terbuka",
+        "Hos sumber terbuka (GPL-3.0)",
+        "Aplikasi proprietari dan perkhidmatan komersial",
+        "Klien & pelayan OSS terbuka; peringkat Pro komersial"
+      ]
+    ],
+    "why_heading": "Mengapa DeskPort wujud di samping Moonlight + Sunshine",
+    "why_points": [
+      "Satu pemasangan desktop bukan dua alat: pasang DeskPort sekali pada macOS, Linux atau Windows untuk melihat dan berkongsi.",
+      "Paparan maya natif merentas platform: tiada palam HDMI dummy atau skrip manual pada Apple Silicon, Linux Wayland yang serasi dan Windows.",
+      "Ergonomik kerja harian: tutup tetingkap sambil mengekalkan sesi di latar belakang, panggil semula dengan Meta + ', lepaskan input apabila disembunyikan dan kongsi papan keratan atas permintaan.",
+      "Akses tanpa pasang dari komputer lain: jana deskport key melalui SSH untuk terminal TUI (Kitty/Sixel/24-bit) atau buka pelayar HTTPS WebRTC pada port 48992."
+    ],
+    "coexist_heading": "Berjalan serentak & batasan jelas",
+    "coexist_body": "DeskPort menggunakan binari, direktori tetapan Qt, ID aplikasi dan port lalai (48989) sendiri supaya tidak mengubah Moonlight atau Sunshine sedia ada. Gandingkan klien DeskPort hanya dengan hos DeskPort. Tiada pelayan geganti awam: gunakan LAN atau VPN anda sendiri (Tailscale/WireGuard).",
+    "sources_note": "Disemak berdasarkan dokumentasi rasmi Moonlight, Sunshine, Apollo, Parsec dan RustDesk pada 2026-12-31. Ini ialah perbandingan aliran kerja dan platform, bukan penanda aras kependaman atau kualiti imej.",
+    "faqs": [
+      {
+        "q": "Bolehkah Moonlight asal menyambung ke hos DeskPort atau DeskPort ke Sunshine asal?",
+        "a": "Tidak. Ikatan peranti, pemberitahuan ambil alih, rundingan paparan maya, papan keratan dan akses pelayar memerlukan DeskPort pada kedua-dua pihak."
+      },
+      {
+        "q": "Saya sudah menggunakan Apollo pada Windows — mengapa melihat DeskPort?",
+        "a": "Jika anda hanya menstrim permainan daripada Windows, Apollo sangat bagus. Jika anda mahu paparan maya automatik yang sama pada macOS Apple Silicon dan Linux Wayland serta panggil semula latar belakang, pelayar dan terminal TUI, DeskPort menyatukan semuanya."
+      },
+      {
+        "q": "Bilakah lebih sesuai memilih RustDesk atau Parsec?",
+        "a": "Pilih RustDesk untuk sokongan IT merentas NAT tanpa VPN melalui geganti awam, atau Parsec untuk kerjasama pasukan dengan akaun awan. Pilih DeskPort untuk sambungan terus LAN/VPN tanpa akaun dengan paparan maya natif."
+      },
+      {
+        "q": "Bolehkah DeskPort kekal dipasang bersama Moonlight dan Sunshine?",
+        "a": "Ya. Folder tetapan, port dan ID aplikasi terasing sepenuhnya."
+      }
+    ]
+  },
+  "vd": {
+    "title": "Paparan Maya Adaptif untuk Mac mini 5K Tanpa Monitor, Linux Wayland & Windows | DeskPort",
+    "desc": "Gunakan paparan maya 5K HiDPI pada Mac Apple Silicon tanpa monitor, Linux Wayland (KDE KWin, GNOME Mutter, Hyprland) dan Windows x64/ARM64 tanpa palam HDMI tiruan.",
+    "breadcrumb": "Paparan Maya Adaptif",
+    "h1": "Paparan Maya Adaptif untuk Mac mini, Linux Wayland & Windows",
+    "lead": "Hentikan masalah nisbah aspek tidak sepadan atau palam HDMI tiruan. DeskPort mencipta paparan maya natif mengikut komputer riba, tablet, telefon, pelayar atau terminal anda dan memulihkan susun atur asal apabila putus.",
+    "table_caption": "Sokongan paparan maya natif merentas OS hos desktop DeskPort",
+    "cols": ["OS Hos", "Mekanisme Paparan Maya", "Saiz Adaptif & HiDPI", "Syarat & Had"],
+    "rows": [
+      [
+        "macOS (Apple Silicon)",
+        "Paparan maya natif Quartz / CoreGraphics (sehingga 5K HiDPI)",
+        "Menyesuaikan tetingkap, nisbah iPad/iPhone atau pelayar; dibersihkan apabila putus",
+        "Memerlukan kebenaran Rakaman Skrin, Kebolehcapaian dan log masuk grafik aktif; tidak menyahkunci FileVault"
+      ],
+      [
+        "Linux KDE Wayland (KWin)",
+        "Output maya natif KWin (termasuk laluan sandaran KWin 6.8)",
+        "Resolusi dan skala dinamik untuk desktop, mudah alih, pelayar dan terminal",
+        "Pakej natif, Nix dan AppImage mendaftarkan kebenaran; Flatpak pemapar sahaja"
+      ],
+      [
+        "Linux GNOME (Mutter) & Hyprland / X11",
+        "Output maya/tanpa kepala kompositor dengan pemulihan",
+        "Ruang kerja adaptif pada kompositor yang mampu",
+        "Bergantung pada kebenaran kompositor, portal tangkapan dan pemacu GPU"
+      ],
+      [
+        "Windows (x64 & ARM64)",
+        "Virtual Display Driver (VDD) terbina dalam pemasang penuh",
+        "Skala DPI sistem dan pemulihan susun atur berbilang monitor",
+        "Gunakan pemasang Setup penuh untuk menjadi hos (ZIP mudah alih pemapar sahaja)"
+      ]
+    ],
+    "policies_heading": "Tiga dasar paparan hos",
+    "policies": [
+      "Utama maya + cermin skrin fizikal: memaparkan skrin maya sepadan klien sambil mencerminkan monitor fizikal.",
+      "Utama maya + matikan skrin lain: mengasingkan sesi pada kanvas maya bersih dengan mematikan monitor fizikal dan memulihkan susun atur asal apabila putus.",
+      "Ruang kerja lanjutan: menambah skrin maya di sebelah monitor sedia ada pada hos yang menyokong."
+    ],
+    "mobile_heading": "Dibina untuk iPad, iPhone, Android & stesen kerja berbilang OS",
+    "mobile_body": "Dari iPad, iPhone atau Android, DeskPort merundingkan nisbah potret atau landskap secara semula jadi berbanding memampatkan 16:9 dengan bar hitam, bersama sentuhan terus, pad jejak, Quick Ball dan papan kekunci PC penuh.",
+    "limits_heading": "Nota teknikal jujur",
+    "limits_body": "Perubahan resolusi atau orientasi menyambung semula strim video seketika dan bukannya penukaran pengekod tanpa jeda. Permulaan log masuk memerlukan sesi grafik aktif dan tidak memintas FileVault.",
+    "faqs": [
+      {
+        "q": "Adakah saya memerlukan palam HDMI atau DisplayPort tiruan untuk Mac mini tanpa monitor?",
+        "a": "Tidak. Pada Mac Apple Silicon, DeskPort mencipta paparan maya natif sehingga 5K HiDPI secara perisian dan membuangnya apabila sesi tamat."
+      },
+      {
+        "q": "Adakah paparan maya Linux Wayland berfungsi pada NixOS, Arch, Ubuntu dan Fedora?",
+        "a": "Ya, pada persekitaran KDE Wayland (KWin), GNOME Mutter dan Hyprland yang serasi melalui pakej DEB, RPM, Arch zst, Nix flake, arkib mudah alih atau AppImage (Flatpak pemapar sahaja)."
+      },
+      {
+        "q": "Adakah DeskPort akan merosakkan susunan monitor fizikal saya?",
+        "a": "DeskPort menyimpan susun atur anda sebelum bertukar dan memulihkannya secara automatik apabila sesi berakhir."
+      }
+    ]
+  },
+  "tb": {
+    "title": "Terminal TUI Tanpa Pasang (SSH/Kitty/Sixel) & Pelayar HTTPS WebRTC | DeskPort",
+    "desc": "Strim desktop jauh terus dalam terminal Kitty, Sixel atau 24-bit dengan deskport key, atau sambung daripada pelayar melalui HTTPS WebRTC dan Tailscale tanpa memasang klien.",
+    "breadcrumb": "Terminal TUI & Akses Pelayar",
+    "h1": "Desktop Jauh Tanpa Pasang: Terminal TUI & Pelayar HTTPS WebRTC",
+    "lead": "Hanya komputer hos perlu memasang DeskPort. Dari mana-mana komputer lain, sambung terus dalam terminal SSH atau pelayar moden tanpa geganti awan.",
+    "tui_heading": "1. Sambungan Pantas Terminal (SSH + Kitty / Sixel / 24-bit)",
+    "tui_body": "Jana kunci sekali guna 5 minit pada mana-mana hos DeskPort (macOS, Linux atau Windows) dan kawal desktop terus dalam terminal setempat anda. Pelancar tanpa pasang mengesahkan SHA256SUMS.txt, menyimpan cache setempat, melaraskan skrin maya mengikut terminal serta memajukan tetikus dan papan kekunci.",
+    "tui_points": [
+      "Pilihan protokol automatik: Kitty Graphics (memori kongsi atau mampat), Sixel (disahkan pada Windows Terminal 1.25+) atau separuh blok Unicode 24-bit.",
+      "Mod Jimat Data (--data-saver atau Ctrl+] s): mengehadkan ~8 fps tanpa audio untuk rangkaian selular atau kependaman tinggi.",
+      "Tambah --window untuk membuka tetingkap GUI natif; keluar bersih bila-bila masa dengan Ctrl+] Ctrl+]."
+    ],
+    "web_heading": "2. Akses Pelayar HTTPS Terbina (WebRTC pada port 48992)",
+    "web_body": "Setiap hos desktop DeskPort menyediakan klien web HTTPS WebRTC sendiri — tanpa get laluan luar, akaun awan atau sambungan pelayar.",
+    "web_points": [
+      "Log masuk tanpa kod melalui Tailscale bagi peranti dalam tailnet sama (macOS, Linux, Windows); pada LAN guna kod TOTP 30 saat dengan pilihan ingat 7 hari.",
+      "Tukar kualiti secara langsung (Jimat / Seimbang / Tajam) dan zum 50%–200% tanpa memutuskan sesi, dengan metrik resolusi, FPS, Mbps dan RTT.",
+      "Laci tidak mengganggu untuk papan keratan UTF-8 dua hala (sehingga 128 KiB tanpa tinjauan latar), pengubah suai melekat, panel IME setempat, kunci papan kekunci skrin penuh dan 22 bahasa."
+    ],
+    "cli_heading": "3. Pengurusan Hos SSH & Diagnostik CLI",
+    "cli_body": "Urus hos tanpa monitor sepenuhnya melalui SSH: jalankan deskport doctor untuk menyemak kebenaran tangkapan dan input serta deskport status --json bagi status semasa.",
+    "faqs": [
+      {
+        "q": "Perlukah DeskPort dipasang pada komputer klien untuk connect.sh atau connect.ps1?",
+        "a": "Tidak. Hanya hos memerlukan DeskPort. Skrip memuat turun binari rasmi, menyemak SHA-256 dengan SHA256SUMS.txt dan menjalankannya daripada cache setempat."
+      },
+      {
+        "q": "Terminal manakah yang memberikan paparan TUI paling tajam?",
+        "a": "Terminal Kitty Graphics (Kitty, Ghostty, WezTerm) paling tajam, diikuti Sixel (Windows Terminal 1.25+), manakala terminal truecolor lain beralih automatik ke separuh blok 24-bit."
+      },
+      {
+        "q": "Adakah akses pelayar HTTPS menghantar video melalui pelayan awan DeskPort?",
+        "a": "Tidak. Pelayar menyambung terus ke hos anda melalui LAN atau VPN peribadi (Tailscale/WireGuard) menggunakan HTTPS setempat dan WebRTC."
+      }
+    ]
+  },
+  "readme": {
+    "quick_label": "Laman web & panduan",
+    "site": "Laman rasmi",
+    "vs": "lwn Moonlight + Sunshine / Apollo / Parsec / RustDesk",
+    "vd": "Panduan paparan maya (macOS 5K / Linux Wayland / Windows)",
+    "tb": "Terminal TUI tanpa pasang & akses pelayar",
+    "cmp_intro": "Ini ialah perbandingan aliran kerja dan platform yang disemak mengikut dokumentasi rasmi berpaut pada **2026-12-31**, bukan penanda aras kependaman atau kualiti imej. Ciri dan had mungkin berubah.",
+    "cmp_more": "Perbandingan penuh & soalan lazim di laman web:"
+  }
+}

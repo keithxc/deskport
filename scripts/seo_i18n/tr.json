@@ -1,0 +1,281 @@
+{
+  "lang": "tr",
+  "dir": "ltr",
+  "ui": {
+    "home": "DeskPort",
+    "breadcrumb_aria": "Gezinme yolu",
+    "nav_compare": "Karşılaştır",
+    "expand_all": "Tümünü aç",
+    "collapse_all": "Tümünü kapat",
+    "faq_heading": "Sık sorulan sorular",
+    "other_guides": "Diğer rehberler",
+    "cta_download": "Masaüstü v2.9.8 İndir",
+    "cta_ios": "App Store (iPad ve iPhone)",
+    "cta_android": "Android APK (v2.9.8)",
+    "cta_github": "GitHub'da Görüntüle",
+    "cta_setup": "Kurulum ve Destek",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copy_failed": "Kopyalanamadı",
+    "cmd_host": "Ana bilgisayarda tek kullanımlık (5 dk) bağlantı anahtarı oluşturun",
+    "cmd_posix": "macOS (arm64) ve Linux (x86_64) üzerinde kurulumsuz terminal bağlantısı",
+    "cmd_win": "Windows (PowerShell) üzerinde kurulumsuz terminal bağlantısı",
+    "cmd_ssh": "Tek satır SSH bağlantısı + düşük bant genişliği veri tasarrufu"
+  },
+  "home": {
+    "title": "DeskPort — Açık Kaynak Uzak Masaüstü ve Sanal Ekran (Moonlight/Sunshine Alternatifi)",
+    "desc": "macOS, Linux Wayland ve Windows için düşük gecikmeli açık kaynak uzak masaüstü (v2.9.8): dahili 5K/Wayland/Windows sanal ekranlar, kurulumsuz terminal TUI (Kitty/Sixel), HTTPS WebRTC tarayıcı erişimi ve yerel iPhone/iPad/Android uygulamaları. Bulut hesabı gerekmez.",
+    "guides_eyebrow": "Karşılaştırmalar ve Rehberler",
+    "guides_title": "Moonlight, Sunshine, Apollo, Parsec veya RustDesk alternatifi mi arıyorsunuz?",
+    "guides_lead": "DeskPort'un bulut hesabı veya aktarım sunucusu olmadan çoklu platform sanal ekranları, kurulumsuz terminal/tarayıcı erişimini ve doğrudan LAN/VPN bağlantısını nasıl birleştirdiğini keşfedin.",
+    "cards": [
+      {
+        "slug": "vs-moonlight-sunshine.html",
+        "eyebrow": "Karşılaştırma",
+        "title": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec ve RustDesk",
+        "desc": "İş akışı, ana bilgisayar OS desteği, sanal ekran, kurulumsuz erişim ve lisans karşılaştırması — mevcut Sunshine kurulumlarıyla birlikte çalışma notlarıyla.",
+        "cta": "Tam karşılaştırmayı oku →"
+      },
+      {
+        "slug": "virtual-display.html",
+        "eyebrow": "Sanal Ekran",
+        "title": "Ekransız Mac mini 5K, Linux Wayland ve Windows Sanal Ekranları",
+        "desc": "HDMI sahte fişi olmadan macOS Apple Silicon, KDE KWin, GNOME Mutter, Hyprland ve Windows'ta uyarlanabilir HiDPI sanal ekranlar kullanın.",
+        "cta": "Sanal ekran rehberi →"
+      },
+      {
+        "slug": "terminal-browser.html",
+        "eyebrow": "Kurulumsuz Erişim",
+        "title": "Terminal TUI (SSH / Kitty / Sixel) ve HTTPS WebRTC Tarayıcı Erişimi",
+        "desc": "deskport key + connect.sh/connect.ps1 ile terminal içinden masaüstünüze bağlanın veya istemci kurmadan Tailscale/LAN üzerinden tarayıcıyla açın.",
+        "cta": "Kurulumsuz erişim rehberi →"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "DeskPort'un standart Moonlight + Sunshine'dan farkı nedir?",
+        "a": "DeskPort, görüntüleyici ve uyarlanmış Sunshine ana sunucusunu tek masaüstü uygulamasında birleştiren bağımsız bir türevdir. macOS, Linux Wayland ve Windows'ta yerel sanal ekranlar, arka planda oturum tutma ve kısayolla geri çağırma, HTTPS WebRTC tarayıcı erişimi ve kurulumsuz terminal TUI içerir. Kendi eşleştirme protokolünü kullandığı için standart Sunshine veya Moonlight ile uyumlu değildir."
+      },
+      {
+        "q": "Ekransız Mac mini veya Linux Wayland'da HDMI dummy fişi olmadan çalışır mı?",
+        "a": "Evet. Apple Silicon Mac'lerde 5K HiDPI'a kadar yerel Quartz sanal ekran oluşturur ve çıkışta temizler. Linux'ta uyumlu KDE Wayland (KWin), GNOME (Mutter) ve Hyprland ortamlarında sanal çıkış destekler; Windows kurulumu VDD sürücüsü içerir. Oturum açılışında başlatma yine de etkin grafik oturumu gerektirir ve FileVault kilidini açmaz."
+      },
+      {
+        "q": "DeskPort, macOS ve Linux için Apollo alternatifi midir?",
+        "a": "Apollo, Windows odaklı popüler bir sanal ekranlı Sunshine çatalıdır. DeskPort aynı otomatik sanal ekran rahatlığını macOS Apple Silicon, Linux Wayland ve Windows genelinde sunar; üstelik arka plan çağrısı, tarayıcı ve terminal TUI ile."
+      },
+      {
+        "q": "Bulut hesabı, abonelik veya aktarım (relay) sunucusu gerekir mi?",
+        "a": "Hayır. Masaüstü paketleri, terminal TUI ve HTTPS tarayıcı erişimi GPL-3.0 (özgün katkılarda No Claude maddesiyle) kapsamında ücretsiz ve açık kaynaktır. Bağlantılar doğrudan LAN veya kendi VPN'iniz (Tailscale/WireGuard) üzerinden çalışır. Yerel mobil uygulamalar ayrı dağıtılır."
+      }
+    ]
+  },
+  "vs": {
+    "title": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec ve RustDesk | DeskPort",
+    "desc": "DeskPort ile Moonlight + Sunshine, Apollo, Parsec ve RustDesk'in macOS, Linux Wayland, Windows, sanal ekran ve kurulumsuz erişim açısından dürüst karşılaştırması.",
+    "breadcrumb": "Karşılaştır: Moonlight, Sunshine, Apollo, Parsec ve RustDesk",
+    "h1": "DeskPort vs Moonlight + Sunshine, Apollo, Parsec ve RustDesk",
+    "lead": "DeskPort, Moonlight Qt ve uyarlanmış Sunshine temelinde geliştirilen bağımsız bir uzak masaüstü çalışma alanıdır. Popüler alternatiflerle farklarını aşağıda inceleyebilirsiniz.",
+    "table_caption": "DeskPort, Moonlight + Sunshine, Apollo, Parsec ve RustDesk iş akışı ve platform karşılaştırması (2026-12-31 kontrol edildi)",
+    "cols": ["Kriter", "DeskPort", "Moonlight + Sunshine", "Apollo (Sunshine çatalı)", "Parsec", "RustDesk"],
+    "rows": [
+      [
+        "Ana iş akışı",
+        "Kalıcı uzak masaüstü, tek tuşla gizle/çağır, uyarlanabilir boyut ve güvenli devralma",
+        "Ayrı istemci ve sunucu uygulamalarıyla düşük gecikmeli oyun/masaüstü akışı",
+        "İstemciye özel sanal ekranlı Windows oyun/masaüstü akışı (Moonlight/Artemis)",
+        "Etkileşimli uzak masaüstü ve ekip iş birliği",
+        "Genel uzaktan kontrol ve BT desteği"
+      ],
+      [
+        "Masaüstü ana bilgisayarlar",
+        "macOS Apple Silicon, Linux x86_64, Windows x64 ve ARM64 (tek uygulama; Flatpak yalnız istemci)",
+        "Windows, macOS, Linux ve FreeBSD (platform sınırlarıyla)",
+        "Yalnızca Windows (ana bilgisayar)",
+        "Windows ve macOS; Linux ana bilgisayar olamaz",
+        "Windows, macOS ve Linux"
+      ],
+      [
+        "Sanal ekran ve ölçekleme",
+        "Dahili: macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) ve Windows VDD; düzeni geri yükler",
+        "İşletim sistemine göre harici sürücü, betik veya dummy fiş gerektirir",
+        "Windows'ta istemci başına dahili sanal ekran sürücüsü",
+        "Windows/macOS sanal ekranları (çoklu ekran ücretli planlarda)",
+        "Temel fiziksel/gizlilik ekranı; birleşik uyarlanabilir sanal ekran yok"
+      ],
+      [
+        "Kurulumsuz tarayıcı / terminal",
+        "Dahili HTTPS WebRTC tarayıcı (:48992) + Terminal TUI (Kitty/Sixel/24-bit, connect.sh / connect.ps1)",
+        "Moonlight istemci kurulumu gerekir",
+        "Moonlight veya Artemis istemcisi gerekir",
+        "Desteklenen Chromium web istemcisi (hesap gerekir)",
+        "İsteğe bağlı kendi sunucunuzda veya Pro web istemcisi"
+      ],
+      [
+        "Mobil istemciler",
+        "Yerel iPhone/iPad (App Store) ve Android APK (dokunmatik/izleme dörtgeni + PC klavyesi)",
+        "iOS/iPadOS ve Android (Moonlight)",
+        "Android (Artemis) ve Moonlight istemcileri",
+        "Yalnızca Android; iOS/iPadOS istemcisi yok",
+        "iOS/iPadOS ve Android (iOS yalnız izleme)"
+      ],
+      [
+        "Kurulum ve eşleştirme",
+        "Tek masaüstü kurulumu (istemci + sunucu); yerel cihaz onayı ve devralma teyidi",
+        "Sunshine'ı ayrı kurup yapılandırma ve Moonlight PIN eşleştirme",
+        "Windows'a Apollo kurulumu ve Artemis/Moonlight eşleştirme",
+        "Parsec bulut hesabı ve uygulaması",
+        "Genel ID/relay sunucuları veya kendi hbbs/hbbr sunucunuz"
+      ],
+      [
+        "Ağ ve gizlilik",
+        "Doğrudan LAN veya kendi VPN'iniz (Tailscale/WireGuard); bulut hesabı ve relay yok",
+        "Kendi barındırdığınız akış; kendi LAN/VPN'iniz",
+        "Kendi barındırdığınız akış; kendi LAN/VPN'iniz",
+        "Parsec hesabı ve bulut sinyalleşme altyapısı",
+        "Genel relay veya kendi OSS/Pro sunucunuz"
+      ],
+      [
+        "Kaynak ve lisans",
+        "Ücretsiz GPL-3.0 (+ özgün kodda No Claude) masaüstü/TUI/Web; ayrı ücretli mobil uygulamalar",
+        "Açık kaynak istemciler ve sunucu",
+        "Açık kaynak sunucu (GPL-3.0)",
+        "Kapalı kaynak uygulama ve ticari hizmet",
+        "Açık kaynak istemci ve OSS sunucu; ticari Pro katmanı"
+      ]
+    ],
+    "why_heading": "Moonlight + Sunshine yanında neden DeskPort?",
+    "why_points": [
+      "İki araç yerine tek kurulum: macOS, Linux veya Windows'ta DeskPort'u bir kez kurarak hem bağlanın hem ekran paylaşın.",
+      "Çapraz platform yerel sanal ekranlar: Apple Silicon, uyumlu Linux Wayland ve Windows'ta HDMI dummy fişi veya özel betik olmadan otomatik sanal ekran.",
+      "Günlük masaüstü ergonomisi: pencereyi kapatsanız da oturum arka planda sürer, Meta + ' ile anında çağrılır, gizlenince giriş serbest kalır ve pano isteğe bağlı paylaşılır.",
+      "Başka bilgisayardan kurulumsuz erişim: SSH ile deskport key oluşturup terminal TUI'de (Kitty/Sixel/24-bit) açın veya 48992 portundaki HTTPS WebRTC tarayıcısını kullanın."
+    ],
+    "coexist_heading": "Birlikte çalışma ve net sınırlar",
+    "coexist_body": "DeskPort kendi yürütülebilir dosyasını, Qt ayar alanını, uygulama kimliğini ve varsayılan portunu (48989) kullanır; mevcut Moonlight veya Sunshine ayarlarınıza dokunmaz. DeskPort istemcisi yalnızca DeskPort ana bilgisayarıyla eşleşir. Genel aktarım sunucusu sunmaz; uzaktan erişim için LAN veya Tailscale/WireGuard VPN kullanın.",
+    "sources_note": "2026-12-31 tarihinde Moonlight, Sunshine, Apollo, Parsec ve RustDesk resmi belgelerine göre kontrol edilmiştir. Bu bir iş akışı ve platform karşılaştırmasıdır; gecikme veya görüntü kalitesi kıyaslaması değildir.",
+    "faqs": [
+      {
+        "q": "Standart Moonlight ile DeskPort'a veya DeskPort ile standart Sunshine'a bağlanabilir miyim?",
+        "a": "Hayır. Cihaz bağlama, devralma bildirimi, uyarlanabilir sanal ekran, pano ve tarayıcı erişimi her iki uçta DeskPort gerektirir."
+      },
+      {
+        "q": "Windows'ta zaten Apollo kullanıyorum — DeskPort'a neden bakmalıyım?",
+        "a": "Yalnızca Windows oyun akışı için Apollo harikadır. Aynı otomatik sanal ekran deneyimini macOS Apple Silicon, Linux Wayland ve Windows genelinde arka plan çağırma, tarayıcı ve terminal TUI ile istiyorsanız DeskPort hepsini birleştirir."
+      },
+      {
+        "q": "Ne zaman RustDesk veya Parsec seçmeliyim?",
+        "a": "VPN olmadan genel aktarım sunucusu üzerinden uzaktan destek için RustDesk, yönetilen bulut hesaplarıyla ekip çalışması için Parsec uygundur. Hesapsız doğrudan LAN/VPN ve yerel sanal ekran için DeskPort'u seçin."
+      },
+      {
+        "q": "DeskPort, Moonlight ve Sunshine ile aynı bilgisayarda yüklü kalabilir mi?",
+        "a": "Evet. Yapılandırma klasörleri, portlar ve uygulama kimlikleri tamamen bağımsızdır."
+      }
+    ]
+  },
+  "vd": {
+    "title": "Ekransız Mac mini 5K, Linux Wayland ve Windows için Uyarlanabilir Sanal Ekran | DeskPort",
+    "desc": "HDMI dummy fişi olmadan ekransız Apple Silicon Mac'lerde, Linux Wayland'da (KDE KWin, GNOME Mutter, Hyprland) ve Windows x64/ARM64'te 5K HiDPI sanal ekranlar kullanın.",
+    "breadcrumb": "Uyarlanabilir Sanal Ekranlar",
+    "h1": "Mac mini, Linux Wayland ve Windows için Uyarlanabilir Sanal Ekranlar",
+    "lead": "Uyumsuz en-boy oranları ve HDMI sahte fişleriyle uğraşmayın. DeskPort dizüstü, tablet, telefon, tarayıcı veya terminalinize göre yerel sanal ekran oluşturur ve bağlantıyı kesince ekran düzeninizi geri yükler.",
+    "table_caption": "DeskPort masaüstü ana işletim sistemlerinde yerel sanal ekran desteği",
+    "cols": ["Ana İşletim Sistemi", "Sanal Ekran Mekanizması", "Uyarlanabilir Boyut ve HiDPI", "Gereksinimler ve Sınırlar"],
+    "rows": [
+      [
+        "macOS (Apple Silicon)",
+        "Yerel Quartz / CoreGraphics sanal ekran (5K HiDPI'a kadar)",
+        "Pencere, iPad/iPhone veya tarayıcı boyutuna uyar; çıkışta temizlenir",
+        "Ekran Kaydı, Erişilebilirlik izinleri ve etkin grafik oturumu gerekir; FileVault açmaz"
+      ],
+      [
+        "Linux KDE Wayland (KWin)",
+        "Yerel KWin sanal çıkışı (KWin 6.8 yedek yolu dahil)",
+        "Masaüstü, mobil, tarayıcı ve terminal için dinamik çözünürlük ve ölçek",
+        "Yerel paketler, Nix ve AppImage gerekli izinleri tanımlar; Flatpak yalnız istemci"
+      ],
+      [
+        "Linux GNOME (Mutter) ve Hyprland / X11",
+        "Geri yüklemeli compositor sanal/headless çıkışları",
+        "Desteklenen compositor'larda uyarlanabilir çalışma alanı",
+        "Compositor izinleri, yakalama portalı ve GPU sürücüsüne bağlıdır"
+      ],
+      [
+        "Windows (x64 ve ARM64)",
+        "Tam kurulum paketinde dahili Virtual Display Driver (VDD)",
+        "Sistem DPI ölçeklemesi ve çoklu monitör düzeni geri yükleme",
+        "Ana bilgisayar için tam Setup kurulumunu kullanın (taşınabilir ZIP yalnız istemci)"
+      ]
+    ],
+    "policies_heading": "Üç ana bilgisayar ekran politikası",
+    "policies": [
+      "Sanal birincil + yansıtma: fiziksel monitörleri yansıtırken istemciye uygun sanal ekran sunar.",
+      "Sanal birincil + diğer ekranları kapatma: fiziksel ekranları kapatarak temiz sanal tuvalde çalışır ve çıkınca orijinal düzeni geri yükler.",
+      "Genişletilmiş çalışma alanı: uyumlu ana bilgisayarlarda mevcut monitörlerin yanına ek sanal ekran açar."
+    ],
+    "mobile_heading": "iPad, iPhone, Android ve çoklu OS için tasarlandı",
+    "mobile_body": "iPad, iPhone veya Android'den bağlanırken 16:9 ekranı siyah bantlarla sıkıştırmak yerine dikey veya yatay oranı doğal olarak müzakere eder; dokunmatik/izleme dörtgeni, Quick Ball ve tam PC klavyesiyle destekler.",
+    "limits_heading": "Açık teknik notlar",
+    "limits_body": "Çözünürlük veya yön değişiminde video akışı kısa süreli yeniden bağlanır. İsteğe bağlı oturum başlangıcı ve macOS kurtarma etkin grafik oturumu gerektirir ve FileVault'u atlamaz.",
+    "faqs": [
+      {
+        "q": "Ekransız Mac mini için HDMI veya DisplayPort dummy fişi gerekir mi?",
+        "a": "Hayır. Apple Silicon Mac'lerde DeskPort 5K HiDPI'a kadar yerel sanal ekranı yazılımla oluşturur ve oturum bitince kaldırır."
+      },
+      {
+        "q": "Linux Wayland sanal ekranı NixOS, Arch, Ubuntu ve Fedora'da çalışır mı?",
+        "a": "Evet, DEB, RPM, Arch zst, Nix flake, taşınabilir arşiv veya AppImage paketleriyle uyumlu KDE Wayland (KWin), GNOME Mutter ve Hyprland ortamlarında (Flatpak yalnız görüntüleyicidir)."
+      },
+      {
+        "q": "Bağlantıyı kesince fiziksel monitör düzenim bozulur mu?",
+        "a": "DeskPort değişiklik öncesi düzeni kaydeder ve oturum kapanınca otomatik olarak geri yükler."
+      }
+    ]
+  },
+  "tb": {
+    "title": "Kurulumsuz Terminal TUI (SSH/Kitty/Sixel) ve HTTPS WebRTC Tarayıcı Erişimi | DeskPort",
+    "desc": "deskport key ile Kitty, Sixel veya 24-bit terminallerde uzak masaüstü açın ya da istemci kurmadan HTTPS WebRTC ve Tailscale üzerinden tarayıcıyla bağlanın.",
+    "breadcrumb": "Terminal TUI ve Tarayıcı Erişimi",
+    "h1": "Kurulumsuz Uzak Masaüstü: Terminal TUI ve HTTPS WebRTC Tarayıcı",
+    "lead": "DeskPort'un yalnızca ana bilgisayarda kurulu olması yeterlidir. Başka bir bilgisayardan bulut aktarımı olmadan doğrudan SSH terminalinde veya modern tarayıcıda bağlanın.",
+    "tui_heading": "1. Hızlı Terminal Bağlantısı (SSH + Kitty / Sixel / 24-bit)",
+    "tui_body": "Herhangi bir DeskPort masaüstü ana bilgisayarında (macOS, Linux, Windows) 5 dakikalık tek kullanımlık anahtar üretin ve yerel terminalinizde etkileşimli masaüstünü açın. Başlatıcı SHA256SUMS.txt doğrulaması yapar, ikili dosyayı önbelleğe alır, sanal ekranı terminale göre boyutlandırır ve fare/klavye iletir.",
+    "tui_points": [
+      "Otomatik protokol seçimi: Kitty Graphics (paylaşımlı bellek veya sıkıştırılmış), Sixel (Windows Terminal 1.25+ üzerinde doğrulandı) veya evrensel 24-bit Unicode yarı bloklar.",
+      "Veri Tasarrufu (--data-saver veya Ctrl+] s): mobil bağlantılar için ~8 fps sınırı ve sessiz mod.",
+      "Yerel GUI penceresi için --window ekleyin; istediğiniz an Ctrl+] Ctrl+] ile temiz çıkış yapın."
+    ],
+    "web_heading": "2. Dahili HTTPS Tarayıcı Erişimi (48992 portunda WebRTC)",
+    "web_body": "Ana bilgisayar özellikli her DeskPort kurulumu kendi HTTPS WebRTC web istemcisini sunar — harici ağ geçidi, bulut hesabı veya tarayıcı eklentisi gerekmez.",
+    "web_points": [
+      "Aynı Tailscale ağındaki cihazlarda macOS, Linux ve Windows'ta kodsuz giriş; LAN'da 30 saniyelik TOTP kodu ve isteğe bağlı 7 günlük tarayıcı eşleştirme.",
+      "Bağlantıyı kesmeden canlı kalite (Veri Tasarrufu / Dengeli / Keskin) ve %50–%200 yakınlaştırma değişimi, canlı çözünürlük, FPS, Mbps ve RTT göstergesi.",
+      "Çift yönlü UTF-8 pano (128 KiB'ye kadar, arka plan yoklaması olmadan), yapışkan değiştirici tuşlar, yerel IME paneli, tam ekran klavye kilidi ve 22 dil."
+    ],
+    "cli_heading": "3. SSH Ana Bilgisayar Yönetimi ve CLI Tanılama",
+    "cli_body": "Ekransız ana bilgisayarları tamamen SSH üzerinden yönetin: deskport doctor yakalama ve giriş izinlerini denetler, deskport status --json canlı durumu raporlar.",
+    "faqs": [
+      {
+        "q": "connect.sh veya connect.ps1 için istemci bilgisayara DeskPort kurmam gerekir mi?",
+        "a": "Hayır. Yalnızca ana bilgisayarda DeskPort gerekir. Betikler resmi ikili dosyayı indirir, SHA256SUMS.txt ile doğrular ve yerel önbellekten çalıştırır."
+      },
+      {
+        "q": "En keskin Terminal TUI görüntüsünü hangi terminaller verir?",
+        "a": "Kitty Graphics destekli terminaller (Kitty, Ghostty, WezTerm) en keskin görüntüyü verir; ardından Sixel (Windows Terminal 1.25+) gelir ve diğer truecolor terminaller otomatik olarak 24-bit yarı bloklara geçer."
+      },
+      {
+        "q": "HTTPS Tarayıcı Erişimi görüntüyü DeskPort bulut sunucusundan mı geçirir?",
+        "a": "Hayır. Tarayıcı, LAN veya özel VPN'iniz (Tailscale ya da WireGuard) üzerinden yerel HTTPS ve WebRTC ile doğrudan ana bilgisayarınıza bağlanır."
+      }
+    ]
+  },
+  "readme": {
+    "quick_label": "Web sitesi ve rehberler",
+    "site": "Resmi web sitesi",
+    "vs": "vs Moonlight + Sunshine / Apollo / Parsec / RustDesk",
+    "vd": "Sanal Ekran rehberi (macOS 5K / Linux Wayland / Windows)",
+    "tb": "Kurulumsuz Terminal TUI ve Tarayıcı Erişimi",
+    "cmp_intro": "Bu bir iş akışı ve platform karşılaştırmasıdır; bağlantılı resmi belgelere göre **2026-12-31** tarihinde kontrol edilmiştir ve gecikme ya da görüntü kalitesi testi değildir. Özellikler ve sınırlar değişebilir.",
+    "cmp_more": "Web sitesinde tam karşılaştırma ve SSS:"
+  }
+}

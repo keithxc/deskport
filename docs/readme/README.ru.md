@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>Сайт и руководства:</strong>
+  <a href="https://keithxc.github.io/deskport/ru/">Официальный сайт</a> ·
+  <a href="https://keithxc.github.io/deskport/ru/vs-moonlight-sunshine.html">против Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/ru/virtual-display.html">Руководство по виртуальным дисплеям (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/ru/terminal-browser.html">Терминал TUI без установки и браузер HTTPS</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## Основные возможности
@@ -172,22 +182,24 @@ Flatpak обеспечивает только просмотр. Файлы вы�
 
 ## Сравнение с похожими продуктами
 
-Это сравнение рабочих процессов и платформ, сверенное с указанной официальной
-документацией **2026-09-20**; это не тест задержки или качества изображения. Функции
-продуктов и ограничения платформ могут меняться.
+Это сравнение рабочих процессов и платформ, проверенное по официальной документации **2026-12-31**, а не бенчмарк задержки или качества изображения. Возможности и ограничения могут меняться.
 
-| Аспект | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| Основной сценарий | Постоянное рабочее пространство удалённого рабочего стола, адаптивный размер и передача между устройствами | Стриминг игр/рабочего стола через отдельные клиентское и хост-приложения | Универсальное удалённое управление и поддержка | Интерактивный удалённый рабочий стол и совместная работа |
-| Настольные платформы хоста | macOS Apple Silicon, Linux x86_64 и Windows x64 | Windows, macOS, Linux и FreeBSD с учётом ограничений платформ | Windows, macOS и Linux | Windows и macOS; Linux не может быть хостом |
-| Настольные клиенты | macOS Apple Silicon, Linux x86_64 и Windows x64 | Windows, macOS, Linux и другие | Windows, macOS и Linux | Windows, macOS, Linux и поддерживаемые браузеры на Chromium |
-| Мобильные клиенты | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS и Android | iOS/iPadOS и Android; iOS не может быть хостом | Android; клиента для iOS/iPadOS нет |
-| Модель настройки | Встроенный хост в нативных настольных пакетах; одобрение устройств в DeskPort | Отдельная установка и настройка Sunshine, затем сопряжение с Moonlight | Публичная серверная инфраструктура или собственный сервер | Аккаунт и приложение Parsec |
-| Сетевая/сервисная модель | Собственная доступность через LAN/VPN; без ретранслятора DeskPort | Самостоятельно размещаемый стриминг; настройка сетевой доступности | Публичная инфраструктура или собственный сервер OSS/Pro | Инфраструктура аккаунтов/сервиса Parsec |
-| Исходный код и распространение | Настольная версия под GPL, бесплатные настольные пакеты; платное приложение Apple распространяется отдельно | Клиенты и хост с открытым исходным кодом | Клиент с открытым кодом и сервер OSS; коммерческий вариант Pro-сервера | Проприетарное приложение/сервис |
+| Критерий | DeskPort | Moonlight + Sunshine | Apollo (форк Sunshine) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| Основной сценарий | Постоянный удалённый рабочий стол, скрытие/вызов одной клавишей, автоподстройка экрана и передача сессии | Низколатентный стриминг игр и рабочего стола через отдельные клиент и хост | Стриминг с Windows с виртуальным экраном под каждого клиента (Moonlight/Artemis) | Интерактивный удалённый доступ и совместная работа | Общее удалённое управление и ИТ-поддержка |
+| Хосты (ПК) | macOS Apple Silicon, Linux x86_64, Windows x64 и ARM64 (в одном приложении; Flatpak только просмотр) | Windows, macOS, Linux и FreeBSD с учётом ограничений ОС | Только Windows (хост) | Windows и macOS; Linux не может быть хостом | Windows, macOS и Linux |
+| Виртуальный дисплей и масштаб | Встроен для macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) и Windows VDD; восстанавливает мониторы | Требуются сторонние драйверы, скрипты или HDMI-заглушки по ОС | Встроенный виртуальный драйвер для Windows под каждого клиента | Виртуальные экраны Windows/macOS (мультиэкран в платных тарифах) | Базовая работа с физическими экранами без единого виртуального дисплея |
+| Браузер / терминал без установки | Встроенный HTTPS WebRTC (:48992) + терминал TUI (Kitty/Sixel/24-bit через connect.sh / connect.ps1) | Нужно установить клиент Moonlight | Нужен клиент Moonlight или Artemis | Веб-клиент для поддерживаемых Chromium (нужен аккаунт) | Опциональный self-hosted/Pro веб-клиент |
+| Мобильные клиенты | Нативные iPhone/iPad (App Store) и Android APK с тачем/трекпадом и ПК-клавиатурой | iOS/iPadOS и Android (Moonlight) | Android (Artemis) и клиенты Moonlight | Только Android; нет клиента iOS/iPadOS | iOS/iPadOS и Android (iOS только просмотр) |
+| Настройка и привязка | Одно приложение (клиент + хост); локальное одобрение устройств и подтверждение перехвата | Отдельная установка Sunshine и привязка Moonlight по PIN | Установка Apollo на Windows и привязка Artemis/Moonlight | Облачный аккаунт Parsec и приложение | Публичные ID/ретрансляторы или собственный сервер hbbs/hbbr |
+| Сеть и приватность | Прямой LAN или свой VPN (Tailscale/WireGuard); без облачного аккаунта и ретрансляторов | Self-hosted стриминг; свой LAN/VPN | Self-hosted стриминг; свой LAN/VPN | Аккаунт Parsec и облачная сигнализация | Публичный ретранслятор или собственный OSS/Pro сервер |
+| Исходный код и лицензия | Бесплатные GPL-3.0 (+ No Claude на оригинальный код) ПК/TUI/Web; платные мобильные приложения отдельно | Открытые клиенты и хост | Открытый хост (GPL-3.0) | Проприетарное ПО и коммерческий сервис | Открытый клиент и OSS-сервер; коммерческий Pro |
+
+<!-- deskport-seo-cmp-link -->
+Полное сравнение и FAQ на сайте: [DeskPort против Moonlight + Sunshine, Apollo, Parsec и RustDesk](https://keithxc.github.io/deskport/ru/vs-moonlight-sunshine.html).
 
 Источники: [Moonlight](https://moonlight-stream.org/),
-[Sunshine installation and platform support](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[Sunshine installation and platform support](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [RustDesk clients](https://rustdesk.com/docs/en/client/),
 [RustDesk self-hosting](https://rustdesk.com/docs/en/self-host/),
 [Parsec platform compatibility](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

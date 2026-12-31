@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>Web sitesi ve rehberler:</strong>
+  <a href="https://keithxc.github.io/deskport/tr/">Resmi web sitesi</a> ·
+  <a href="https://keithxc.github.io/deskport/tr/vs-moonlight-sunshine.html">vs Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/tr/virtual-display.html">Sanal Ekran rehberi (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/tr/terminal-browser.html">Kurulumsuz Terminal TUI ve Tarayıcı Erişimi</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## Temel özellikler
@@ -424,22 +434,24 @@ izinleri ve güvenlik duvarı ayarı uygulama kurulumundan ayrıdır; bkz.
 
 ## Benzer ürünlerle karşılaştırma
 
-Bu bir iş akışı ve platform karşılaştırmasıdır; bağlantısı verilen resmî belgelerle **2026-09-20**
-tarihinde kontrol edilmiştir ve bir gecikme veya görüntü kalitesi kıyaslaması değildir. Ürün özellikleri
-ve platform sınırları değişebilir.
+Bu bir iş akışı ve platform karşılaştırmasıdır; bağlantılı resmi belgelere göre **2026-12-31** tarihinde kontrol edilmiştir ve gecikme ya da görüntü kalitesi testi değildir. Özellikler ve sınırlar değişebilir.
 
-| Konu | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| Ana iş akışı | Kalıcı uzak masaüstü çalışma alanı, uyarlanabilir boyut ve cihaz devri | Ayrı istemci ve ana bilgisayar uygulamalarıyla oyun/masaüstü akışı | Genel uzaktan kontrol ve destek | Etkileşimli uzak masaüstü ve iş birliği |
-| Masaüstü ana bilgisayar platformları | macOS Apple Silicon, Linux x86_64 ve Windows x64 | Platform sınırlarıyla Windows, macOS, Linux ve FreeBSD | Windows, macOS ve Linux | Windows ve macOS; Linux ana bilgisayar olamaz |
-| Masaüstü istemcileri | macOS Apple Silicon, Linux x86_64 ve Windows x64 | Diğerlerinin yanı sıra Windows, macOS ve Linux | Windows, macOS ve Linux | Windows, macOS, Linux ve desteklenen Chromium tarayıcıları |
-| Mobil istemciler | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS ve Android | iOS/iPadOS ve Android; iOS ana bilgisayar olamaz | Android; iOS/iPadOS istemcisi yok |
-| Kurulum modeli | Yerel masaüstü paketlerinde paketlenmiş ana bilgisayar; cihazları DeskPort'ta onaylayın | Sunshine'ı ayrı kurup yapılandırın, ardından Moonlight'ı eşleştirin | Herkese açık sunucu altyapısı veya kendi barındırdığınız sunucu | Parsec hesabı ve uygulaması |
-| Ağ/hizmet modeli | Kendi LAN/VPN erişiminiz; DeskPort aktarma sunucusu yok | Kendi barındırdığınız akış; ağ erişimini yapılandırın | Herkese açık altyapı veya kendi barındırdığınız OSS/Pro sunucu | Parsec hesap/hizmet altyapısı |
-| Kaynak ve dağıtım | GPL masaüstü, ücretsiz masaüstü paketleri; ücretli Apple uygulaması ayrı dağıtılır | Açık kaynak istemciler ve ana bilgisayar | Açık kaynak istemci ve OSS sunucu; ticari Pro sunucu seçeneği | Tescilli uygulama/hizmet |
+| Kriter | DeskPort | Moonlight + Sunshine | Apollo (Sunshine çatalı) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| Ana iş akışı | Kalıcı uzak masaüstü, tek tuşla gizle/çağır, uyarlanabilir boyut ve güvenli devralma | Ayrı istemci ve sunucu uygulamalarıyla düşük gecikmeli oyun/masaüstü akışı | İstemciye özel sanal ekranlı Windows oyun/masaüstü akışı (Moonlight/Artemis) | Etkileşimli uzak masaüstü ve ekip iş birliği | Genel uzaktan kontrol ve BT desteği |
+| Masaüstü ana bilgisayarlar | macOS Apple Silicon, Linux x86_64, Windows x64 ve ARM64 (tek uygulama; Flatpak yalnız istemci) | Windows, macOS, Linux ve FreeBSD (platform sınırlarıyla) | Yalnızca Windows (ana bilgisayar) | Windows ve macOS; Linux ana bilgisayar olamaz | Windows, macOS ve Linux |
+| Sanal ekran ve ölçekleme | Dahili: macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) ve Windows VDD; düzeni geri yükler | İşletim sistemine göre harici sürücü, betik veya dummy fiş gerektirir | Windows'ta istemci başına dahili sanal ekran sürücüsü | Windows/macOS sanal ekranları (çoklu ekran ücretli planlarda) | Temel fiziksel/gizlilik ekranı; birleşik uyarlanabilir sanal ekran yok |
+| Kurulumsuz tarayıcı / terminal | Dahili HTTPS WebRTC tarayıcı (:48992) + Terminal TUI (Kitty/Sixel/24-bit, connect.sh / connect.ps1) | Moonlight istemci kurulumu gerekir | Moonlight veya Artemis istemcisi gerekir | Desteklenen Chromium web istemcisi (hesap gerekir) | İsteğe bağlı kendi sunucunuzda veya Pro web istemcisi |
+| Mobil istemciler | Yerel iPhone/iPad (App Store) ve Android APK (dokunmatik/izleme dörtgeni + PC klavyesi) | iOS/iPadOS ve Android (Moonlight) | Android (Artemis) ve Moonlight istemcileri | Yalnızca Android; iOS/iPadOS istemcisi yok | iOS/iPadOS ve Android (iOS yalnız izleme) |
+| Kurulum ve eşleştirme | Tek masaüstü kurulumu (istemci + sunucu); yerel cihaz onayı ve devralma teyidi | Sunshine'ı ayrı kurup yapılandırma ve Moonlight PIN eşleştirme | Windows'a Apollo kurulumu ve Artemis/Moonlight eşleştirme | Parsec bulut hesabı ve uygulaması | Genel ID/relay sunucuları veya kendi hbbs/hbbr sunucunuz |
+| Ağ ve gizlilik | Doğrudan LAN veya kendi VPN'iniz (Tailscale/WireGuard); bulut hesabı ve relay yok | Kendi barındırdığınız akış; kendi LAN/VPN'iniz | Kendi barındırdığınız akış; kendi LAN/VPN'iniz | Parsec hesabı ve bulut sinyalleşme altyapısı | Genel relay veya kendi OSS/Pro sunucunuz |
+| Kaynak ve lisans | Ücretsiz GPL-3.0 (+ özgün kodda No Claude) masaüstü/TUI/Web; ayrı ücretli mobil uygulamalar | Açık kaynak istemciler ve sunucu | Açık kaynak sunucu (GPL-3.0) | Kapalı kaynak uygulama ve ticari hizmet | Açık kaynak istemci ve OSS sunucu; ticari Pro katmanı |
+
+<!-- deskport-seo-cmp-link -->
+Web sitesinde tam karşılaştırma ve SSS: [DeskPort vs Moonlight + Sunshine, Apollo, Parsec ve RustDesk](https://keithxc.github.io/deskport/tr/vs-moonlight-sunshine.html).
 
 Kaynaklar: [Moonlight](https://moonlight-stream.org/),
-[Sunshine kurulumu ve platform desteği](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[Sunshine kurulumu ve platform desteği](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [RustDesk istemcileri](https://rustdesk.com/docs/en/client/),
 [RustDesk kendi sunucunda barındırma](https://rustdesk.com/docs/en/self-host/),
 [Parsec platform uyumluluğu](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

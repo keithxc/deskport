@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>དྲ་ཚིགས་དང་ལམ་སྟོན:</strong>
+  <a href="https://keithxc.github.io/deskport/bo/">གཞུང་འབྲེལ་དྲ་ཚིགས</a> ·
+  <a href="https://keithxc.github.io/deskport/bo/vs-moonlight-sunshine.html">Moonlight + Sunshine / Apollo / Parsec / RustDesk དང་བསྡུར་བ</a> ·
+  <a href="https://keithxc.github.io/deskport/bo/virtual-display.html">རྟོག་བཟོའི་བརྙན་ཤེལ་ལམ་སྟོན (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/bo/terminal-browser.html">སྒྲིག་འཇུག་མེད་པའི་མཐུད་སྣེ TUI དང་བརྡ་འཚོལ་ཆས</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## གཙོ་བོའི་ཁྱད་ཆོས།
@@ -381,21 +391,24 @@ Nixpkgs ནང་ `pkgs.deskport` སྤྱོད་རུང་དུ་མི�
 
 ## འདྲ་མཚུངས་ཐོན་རྫས་དང་བསྡུར་བ།
 
-འདི་ནི་ལས་ཀའི་རྒྱུན་དང་སྟེགས་བུའི་བསྡུར་བ་ཡིན། **2026-09-20** ཉིན་འབྲེལ་མཐུད་ཀྱི་གཞུང་འབྲེལ་ཡིག་ཆ་དང་བསྡུར་ནས་ཞིབ་བཤེར་བྱས། འགོར་ཚད་དམ་པར་རིས་
-སྤུས་ཚད་ཀྱི་ཚད་འཇལ་མིན། ཐོན་རྫས་ཀྱི་ཁྱད་ཆོས་དང་སྟེགས་བུའི་ཚད་བཀག་འགྱུར་སྲིད།
+འདི་ནི་ལས་ཀའི་བརྒྱུད་རིམ་དང་སྟེགས་བུའི་བསྡུར་བ་སྟེ། སྦྲེལ་མཐུད་བྱས་པའི་གཞུང་འབྲེལ་ཡིག་ཆར་གཞི་བཅོལ་ནས **2026-12-31** ལ་ཞིབ་བཤེར་བྱས་པ་ལས། འགོར་ཚད་དམ་བརྙན་གསལ་གྱི་ཚོད་ལྟ་མིན།
 
-| ཕྱོགས | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| ལས་ཀའི་རྒྱུན་གཙོ་བོ | རྟག་བརྟན་རྒྱང་རིང་ཅོག་ངོས་ལས་ཀའི་ས་ཁུལ། ཆེ་ཆུང་རང་འགྱུར་དང་སྒྲིག་ཆས་བར་སྤྲོད་ལེན | client དང་ host ཉེར་སྤྱོད་ལོགས་སུ་བརྒྱུད་རྩེད་མོ/ཅོག་ངོས་རྒྱུན་བསྐུར | སྤྱིར་བཏང་རྒྱང་རིང་ཚོད་འཛིན་དང་རོགས་རམ | ཕན་ཚུན་འབྲེལ་བའི་རྒྱང་རིང་ཅོག་ངོས་དང་མཉམ་ལས |
-| ཅོག་ངོས་ host སྟེགས་བུ | macOS Apple Silicon, Linux x86_64 དང་ Windows x64 | Windows, macOS, Linux དང་ FreeBSD (སྟེགས་བུའི་ཚད་བཀག་ལྟར) | Windows, macOS དང་ Linux | Windows དང་ macOS; Linux host བྱེད་མི་ཐུབ |
-| ཅོག་ངོས་ client | macOS Apple Silicon, Linux x86_64 དང་ Windows x64 | Windows, macOS, Linux སོགས | Windows, macOS དང་ Linux | Windows, macOS, Linux དང་རྒྱབ་སྐྱོར་ཡོད་པའི་ Chromium བརྡ་འཚོལ་ཆས |
-| ཁ་པར་ client | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS དང་ Android | iOS/iPadOS དང་ Android; iOS host བྱེད་མི་ཐུབ | Android; iOS/iPadOS client མེད |
-| སྒྲིག་འགོད་རྣམ་པ | རང་བཞིན་ཅོག་ངོས་ཐུམ་སྒྲིལ་ནང་ host ཚུད; DeskPort ནང་སྒྲིག་ཆས་ཆོག་མཆན | Sunshine ལོགས་སུ་སྒྲིག་འཇུག་དང་སྒྲིག་འགོད་བྱས་རྗེས་ Moonlight ཆ་སྒྲིག | སྤྱི་སྤྱོད་ཞབས་ཞུ་འཕྲུལ་ཆས་ཡང་ན་རང་བཀོད་ཞབས་ཞུ་འཕྲུལ་ཆས | Parsec རྩིས་ཐོ་དང་ཉེར་སྤྱོད |
-| དྲ་རྒྱ/ཞབས་ཞུའི་རྣམ་པ | རང་གི་ LAN/VPN འབྱོར་ཐུབ; DeskPort relay མེད | རང་བཀོད་རྒྱུན་བསྐུར; དྲ་རྒྱའི་འབྱོར་ཐུབ་སྒྲིག་འགོད | སྤྱི་སྤྱོད་གཞི་རྟེན་ཡང་ན་རང་བཀོད་ OSS/Pro ཞབས་ཞུ་འཕྲུལ་ཆས | Parsec རྩིས་ཐོ/ཞབས་ཞུའི་གཞི་རྟེན |
-| ཁུངས་ཡིག་དང་ཁྱབ་སྤེལ | GPL ཅོག་ངོས། རིན་མེད་ཐུམ་སྒྲིལ; རིན་ཅན་ Apple ཉེར་སྤྱོད་ལོགས་སུ་ཁྱབ་སྤེལ | ཁུངས་ཡིག་སྒོ་ཕྱེ་བའི་ client དང་ host | ཁུངས་ཡིག་སྒོ་ཕྱེ་བའི་ client དང་ OSS ཞབས་ཞུ་འཕྲུལ་ཆས; ཚོང་ལས་ Pro གདམ་ག | སྒེར་དབང་ཉེར་སྤྱོད/ཞབས་ཞུ |
+| ཕྱོགས | DeskPort | Moonlight + Sunshine | Apollo (Sunshine ཡན་ལག) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| གཙོ་བོའི་ལས་རིམ | རྒྱུན་མཐུད་རྒྱང་བསྟེན་ཅོག་ངོས། སྦས་པ་དང་མཐེབ་གཅིག་འབོད་ལེན། རང་འགུལ་ཆེ་ཆུང་དང་བདེ་འཇགས་བརྗེ་ལེན | ལོགས་སུ་ཡོད་པའི་ client དང་ host བརྒྱུད་རྩེད་མོ་དང་ཅོག་ངོས་རྒྱུན་བསྐུར | Windows ཐོག་ client རེ་རེར་རྟོག་བཟོའི་བརྙན་ཤེལ་ཡོད་པའི་རྒྱུན་བསྐུར (Moonlight/Artemis) | ཕན་ཚུན་འབྲེལ་མཐུད་རྒྱང་བསྟེན་ཅོག་ངོས་དང་མཉམ་ལས | སྤྱིར་བཏང་རྒྱང་སྟངས་འཛིན་དང་ལག་རྩལ་རོགས་སྐྱོར |
+| ཅོག་ངོས་ Host | macOS Apple Silicon, Linux x86_64, Windows x64 & ARM64 (ཉེར་སྤྱོད་གཅིག; Flatpak ལྟ་བ་ཁོ་ན) | Windows, macOS, Linux དང་ FreeBSD (སྟེགས་བུའི་ཚད་བཀག་ཡོད) | Windows ཁོ་ན (host) | Windows དང་ macOS; Linux ཡིས་ host བྱེད་མི་ཐུབ | Windows, macOS དང་ Linux |
+| རྟོག་བཟོའི་བརྙན་ཤེལ | ནང་འཇུག་ཚུད: macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) & Windows VDD; སྒྲིག་བཀོད་སླར་གསོ | OS ལྟར་སྐུལ་བྱེད་དམ་ HDMI རྫུན་མཐུད་ལོགས་སུ་སྒྲིག་དགོས | Windows ནང་རྟོག་བཟོའི་བརྙན་ཤེལ་སྐུལ་བྱེད་ནང་འཇུག་ཚུད | Windows/macOS རྟོག་བཟོའི་བརྙན་ཤེལ (མང་པོ་ལ་རིན་སྤྲོད་དགོས) | དངོས་པོའི་བརྙན་ཤེལ་གཙོ་བོ། གཅིག་གྱུར་རྟོག་བཟོའི་བརྙན་ཤེལ་མེད |
+| སྒྲིག་འཇུག་མེད་པའི་འབྲེལ་མཐུད | ནང་འཇུག་ HTTPS WebRTC བརྡ་འཚོལ་ཆས (:48992) + མཐུད་སྣེ TUI (Kitty/Sixel/24-bit, connect.sh / connect.ps1) | Moonlight client སྒྲིག་འཇུག་དགོས | Moonlight ཡང་ན་ Artemis client དགོས | རྒྱབ་སྐྱོར་ཡོད་པའི་ Chromium དྲ་ལམ (རྩིས་ཐོ་དགོས) | རང་བཀོད་ཡང་ན་ Pro དྲ་ལམ་ client |
+| ཁ་པར་ Client | iPhone/iPad (App Store) & Android APK རེག་སྟངས་དང་ PC མཐེབ་གཞོང་ཚུད | iOS/iPadOS དང་ Android (Moonlight) | Android (Artemis) དང་ Moonlight client | Android ཁོ་ན; iOS/iPadOS client མེད | iOS/iPadOS དང་ Android (iOS ལྟ་བ་ཁོ་ན) |
+| སྒྲིག་འགོད་དང་ཆ་སྒྲིག | ཉེར་སྤྱོད་གཅིག་གིས་ client + host ཚང་མ་སྒྲུབ; ས་གནས་ཆོག་མཆན་དང་བརྗེ་ལེན་ངོས་འཛིན | Sunshine ལོགས་སུ་སྒྲིག་འགོད་དང་ Moonlight PIN ཆ་སྒྲིག | Windows ཐོག་ Apollo སྒྲིག་འཇུག་དང་ Artemis/Moonlight ཆ་སྒྲིག | Parsec སྤྲིན་རྩིས་ཐོ་དང་ཉེར་སྤྱོད | སྤྱི་སྤྱོད་ ID/relay ཡང་ན་རང་བཀོད་ hbbs/hbbr |
+| དྲ་རྒྱ་དང་སྒེར་གསང | རང་གི་ LAN ཡང་ན་ VPN (Tailscale/WireGuard) ཐད་ཀར་འབྲེལ; སྤྲིན་རྩིས་ཐོ་དང་ relay མེད | རང་བཀོད་རྒྱུན་བསྐུར; རང་གི་ LAN/VPN | རང་བཀོད་རྒྱུན་བསྐུར; རང་གི་ LAN/VPN | Parsec རྩིས་ཐོ་དང་སྤྲིན་བརྡ་གཏོང་གཞི་རྟེན | སྤྱི་སྤྱོད་ relay ཡང་ན་རང་བཀོད་ OSS/Pro ཞབས་ཞུ་འཕྲུལ་ཆས |
+| ཁུངས་ཡིག་དང་ཆོག་མཆན | རིན་མེད་ GPL-3.0 (+ No Claude མ་རྩོམ་ཆ་རྐྱེན) ཅོག་ངོས/TUI/དྲ་ལམ; ཁ་པར་ཉེར་སྤྱོད་རིན་ཅན་ལོགས་སུ | ཁུངས་ཡིག་སྒོ་ཕྱེ་བའི་ client དང་ host | ཁུངས་ཡིག་སྒོ་ཕྱེ་བའི་ host (GPL-3.0) | སྒེར་དབང་མཉེན་ཆས་དང་ཚོང་ལས་ཞབས་ཞུ | ཁུངས་ཡིག་སྒོ་ཕྱེ་བའི་ client དང་ OSS ཞབས་ཞུ; ཚོང་ལས་ Pro |
+
+<!-- deskport-seo-cmp-link -->
+དྲ་ཚིགས་ཐོག་གི་བསྡུར་བ་ཆ་ཚང་དང་དྲི་བ: [DeskPort དང་ Moonlight + Sunshine, Apollo, Parsec, RustDesk བསྡུར་བ](https://keithxc.github.io/deskport/bo/vs-moonlight-sunshine.html).
 
 ཁུངས: [Moonlight](https://moonlight-stream.org/),
-[Sunshine སྒྲིག་འཇུག་དང་སྟེགས་བུ་རྒྱབ་སྐྱོར](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[Sunshine སྒྲིག་འཇུག་དང་སྟེགས་བུ་རྒྱབ་སྐྱོར](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [RustDesk client](https://rustdesk.com/docs/en/client/),
 [RustDesk རང་བཀོད](https://rustdesk.com/docs/en/self-host/),
 [Parsec སྟེགས་བུ་མཐུན་སྦྱོར](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

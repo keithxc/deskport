@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>الموقع والأدلة:</strong>
+  <a href="https://keithxc.github.io/deskport/ar/">الموقع الرسمي</a> ·
+  <a href="https://keithxc.github.io/deskport/ar/vs-moonlight-sunshine.html">مقارنة مع Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/ar/virtual-display.html">دليل الشاشات الافتراضية (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/ar/terminal-browser.html">طرفية TUI دون تثبيت ومتصفح HTTPS</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## الميزات الرئيسية
@@ -407,21 +417,24 @@ flake المشروع `pkgs.deskport` متاحًا في Nixpkgs. إدخال ال�
 
 ## مقارنة بمنتجات مشابهة
 
-هذه مقارنة لأسلوب العمل والمنصات، جرى التحقق منها مقابل الوثائق الرسمية المرتبطة في **2026-09-20**،
-وليست قياسًا لزمن الاستجابة أو جودة الصورة. قد تتغير ميزات المنتجات وحدود المنصات.
+هذه مقارنة لسير العمل والمنصات تم التحقق منها وفق الوثائق الرسمية المرتبطة بتاريخ **2026-12-31**، وليست قياساً للكمون أو جودة الصورة. قد تتغير الميزات والحدود.
 
-| الجانب | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| أسلوب العمل الرئيسي | مساحة سطح مكتب بعيد دائمة وحجم تكيّفي وتسليم بين الأجهزة | بث الألعاب/سطح المكتب عبر تطبيقي عميل ومضيف منفصلين | تحكم ودعم عن بُعد عام | سطح مكتب بعيد تفاعلي وتعاون |
-| منصات المضيف | macOS Apple Silicon وLinux x86_64 وWindows x64 | Windows وmacOS وLinux وFreeBSD، وفق حدود كل منصة | Windows وmacOS وLinux | Windows وmacOS؛ لا يمكن لـ Linux الاستضافة |
-| عملاء سطح المكتب | macOS Apple Silicon وLinux x86_64 وWindows x64 | Windows وmacOS وLinux وغيرها | Windows وmacOS وLinux | Windows وmacOS وLinux ومتصفحات Chromium المدعومة |
-| عملاء الأجهزة المحمولة | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS وAndroid | iOS/iPadOS وAndroid؛ لا يمكن لـ iOS الاستضافة | Android؛ لا يوجد عميل iOS/iPadOS |
-| نموذج الإعداد | مضيف مدمج في حزم سطح المكتب الأصلية؛ الموافقة على الأجهزة في DeskPort | تثبيت Sunshine وتهيئته منفصلًا ثم اقتران Moonlight | بنية خوادم عامة أو خادم مستضاف ذاتيًا | حساب وتطبيق Parsec |
-| نموذج الشبكة/الخدمة | وصول عبر شبكتك المحلية/VPN؛ لا يوجد خادم ترحيل لـ DeskPort | بث مستضاف ذاتيًا؛ هيّئ الوصول الشبكي | بنية عامة أو خادم OSS/Pro مستضاف ذاتيًا | بنية حسابات/خدمات Parsec |
-| المصدر والتوزيع | سطح مكتب بترخيص GPL وحزم مجانية؛ تطبيق Apple مدفوع يوزَّع منفصلًا | عملاء ومضيف مفتوحو المصدر | عميل مفتوح المصدر وخادم OSS؛ خيار خادم Pro تجاري | تطبيق/خدمة مملوكة |
+| المعيار | DeskPort | Moonlight + Sunshine | Apollo (تفريع Sunshine) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| سير العمل الأساسي | مساحة عمل بعيدة دائمة، إخفاء واستدعاء باختصار واحد، تحجيم متكيف وتسليم آمن للجلسة | بث ألعاب وسطح مكتب منخفض الكمون عبر تطبيقي عميل ومضيف منفصلين | بث من Windows مع شاشات افتراضية لكل عميل (عملاء Moonlight/Artemis) | سطح مكتب بعيد تفاعلي وتعاون جماعي | تحكم بعيد عام ودعم تقني |
+| مضيفو سطح المكتب | macOS Apple Silicon و Linux x86_64 و Windows x64 و ARM64 (تطبيق واحد؛ Flatpak للعرض فقط) | Windows و macOS و Linux و FreeBSD وفق قيود كل نظام | Windows فقط (كمضيف) | Windows و macOS؛ لا يمكن لـ Linux الاستضافة | Windows و macOS و Linux |
+| الشاشة الافتراضية والتحجيم | مدمجة في macOS (5K Quartz) و Linux Wayland (KWin/Mutter/Hyprland) و Windows VDD مع استعادة الترتيب | تتطلب تعريفات خارجية أو سكربتات أو قطع HDMI وهمية حسب النظام | تعريف شاشة افتراضية مدمج لنظام Windows لكل عميل | شاشات افتراضية على Windows/macOS (متعددة في الخطط المدفوعة) | خيارات شاشة فعلية/خصوصية أساسية دون تدفق شاشة افتراضية موحد |
+| متصفح / طرفية دون تثبيت | متصفح HTTPS WebRTC مدمج (:48992) + طرفية TUI (Kitty/Sixel/24-bit عبر connect.sh / connect.ps1) | يتطلب تثبيت تطبيق Moonlight | يتطلب عميل Moonlight أو Artemis | عميل ويب على متصفحات Chromium المدعومة (يتطلب حساباً) | عميل ويب اختياري ذاتي الاستضافة أو Pro |
+| عملاء الجوال | تطبيق أصلي لـ iPhone/iPad (App Store) و Android APK باللمس ولوحة اللمس ولوحة مفاتيح PC | iOS/iPadOS و Android (Moonlight) | Android (Artemis) وعملاء Moonlight | Android فقط؛ لا يوجد عميل iOS/iPadOS | iOS/iPadOS و Android (iOS للعرض فقط) |
+| الإعداد والاقتران | تثبيت واحد لسطح المكتب (عارض + مضيف)؛ موافقة محلية وتأكيد الاستحواذ | تثبيت وإعداد Sunshine منفصلاً ثم اقتران Moonlight برمز PIN | تثبيت Apollo على Windows ثم اقتران Artemis/Moonlight | حساب Parsec السحابي والتطبيق | خوادم ID/توجيه عامة أو خادم hbbs/hbbr ذاتي |
+| الشبكة والخصوصية | اتصال مباشر عبر LAN أو VPN خاص بك (Tailscale/WireGuard)؛ بلا حساب سحابي أو وسيط | بث ذاتي الاستضافة عبر LAN/VPN خاص بك | بث ذاتي الاستضافة عبر LAN/VPN خاص بك | حساب Parsec وبنية إشارات سحابية | وسيط عام أو خادم OSS/Pro ذاتي الاستضافة |
+| المصدر والترخيص | سطح مكتب/TUI/ويب مجاني GPL-3.0 (+ بند No Claude للمساهمات الأصلية)؛ تطبيقات جوال مدفوعة منفصلة | عملاء ومضيف مفتوحو المصدر | مضيف مفتوح المصدر (GPL-3.0) | برمجيات مملوكة وخدمة تجارية | عميل وخادم OSS مفتوحان؛ فئة Pro تجارية |
+
+<!-- deskport-seo-cmp-link -->
+المقارنة الكاملة والأسئلة الشائعة على الموقع: [مقارنة DeskPort مع Moonlight + Sunshine و Apollo و Parsec و RustDesk](https://keithxc.github.io/deskport/ar/vs-moonlight-sunshine.html).
 
 المصادر: [Moonlight](https://moonlight-stream.org/)،
-[تثبيت Sunshine ودعم المنصات](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html)،
+[تثبيت Sunshine ودعم المنصات](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo)،
 [عملاء RustDesk](https://rustdesk.com/docs/en/client/)،
 [الاستضافة الذاتية لـ RustDesk](https://rustdesk.com/docs/en/self-host/)،
 [توافق منصات Parsec](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility)،

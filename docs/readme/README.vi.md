@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>Trang web & hướng dẫn:</strong>
+  <a href="https://keithxc.github.io/deskport/vi/">Trang web chính thức</a> ·
+  <a href="https://keithxc.github.io/deskport/vi/vs-moonlight-sunshine.html">so với Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/vi/virtual-display.html">Hướng dẫn màn hình ảo (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/vi/terminal-browser.html">Terminal TUI không cài đặt & trình duyệt HTTPS</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## Tính năng chính
@@ -400,21 +410,24 @@ biệt với việc cài ứng dụng; xem [hướng dẫn cài đặt Linux](..
 
 ## So sánh với sản phẩm tương tự
 
-Đây là so sánh về quy trình làm việc và nền tảng, đối chiếu với tài liệu chính thức được liên kết vào **2026-09-20**,
-không phải phép đo độ trễ hay chất lượng hình ảnh. Tính năng sản phẩm và giới hạn nền tảng có thể thay đổi.
+Đây là bảng so sánh quy trình làm việc và nền tảng được đối chiếu với tài liệu chính thức vào ngày **2026-12-31**, không phải bài đo độ trễ hay chất lượng hình ảnh. Tính năng và giới hạn có thể thay đổi.
 
-| Khía cạnh | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| Quy trình chính | Không gian máy tính từ xa liên tục, kích thước thích ứng và chuyển giao giữa thiết bị | Truyền phát game/màn hình qua ứng dụng khách và máy chủ riêng | Điều khiển và hỗ trợ từ xa nói chung | Máy tính từ xa tương tác và cộng tác |
-| Nền tảng máy chủ | macOS Apple Silicon, Linux x86_64 và Windows x64 | Windows, macOS, Linux và FreeBSD, tùy giới hạn nền tảng | Windows, macOS và Linux | Windows và macOS; Linux không làm máy chủ được |
-| Ứng dụng khách máy tính | macOS Apple Silicon, Linux x86_64 và Windows x64 | Windows, macOS, Linux và các nền tảng khác | Windows, macOS và Linux | Windows, macOS, Linux và trình duyệt Chromium được hỗ trợ |
-| Ứng dụng khách di động | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS và Android | iOS/iPadOS và Android; iOS không làm máy chủ được | Android; không có ứng dụng iOS/iPadOS |
-| Mô hình thiết lập | Máy chủ tích hợp trong gói gốc; phê duyệt thiết bị trong DeskPort | Cài và cấu hình Sunshine riêng, rồi ghép nối Moonlight | Hạ tầng máy chủ công cộng hoặc máy chủ tự lưu trữ | Tài khoản và ứng dụng Parsec |
-| Mô hình mạng/dịch vụ | Tự lo khả năng kết nối LAN/VPN; không có máy chủ chuyển tiếp DeskPort | Truyền phát tự lưu trữ; tự cấu hình khả năng kết nối | Hạ tầng công cộng hoặc máy chủ OSS/Pro tự lưu trữ | Hạ tầng tài khoản/dịch vụ Parsec |
-| Mã nguồn và phân phối | Bản máy tính GPL, gói miễn phí; ứng dụng Apple trả phí phân phối riêng | Ứng dụng khách và máy chủ mã nguồn mở | Ứng dụng khách mã nguồn mở và máy chủ OSS; tùy chọn máy chủ Pro thương mại | Ứng dụng/dịch vụ độc quyền |
+| Tiêu chí | DeskPort | Moonlight + Sunshine | Apollo (nhánh Sunshine) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| Quy trình chính | Không gian làm việc bền bỉ, ẩn và gọi lại một phím, tự khớp kích thước và bàn giao an toàn | Stream game và màn hình độ trễ thấp qua hai ứng dụng client/host riêng | Stream từ Windows kèm màn hình ảo riêng từng thiết bị (Moonlight/Artemis) | Remote desktop tương tác và cộng tác nhóm | Điều khiển từ xa tổng quát và hỗ trợ IT |
+| Máy chủ desktop | macOS Apple Silicon, Linux x86_64, Windows x64 & ARM64 (chung một app; Flatpak chỉ xem) | Windows, macOS, Linux và FreeBSD tùy giới hạn từng hệ điều hành | Chỉ Windows (host) | Windows và macOS; Linux không thể làm host | Windows, macOS và Linux |
+| Màn hình ảo & tự động co giãn | Tích hợp sẵn trên macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) & Windows VDD; tự khôi phục bố cục | Cần tự cài driver bên thứ ba, script hoặc đầu cắm HDMI giả theo từng OS | Driver màn hình ảo tích hợp sẵn cho Windows theo từng client | Màn hình ảo Windows/macOS (nhiều màn hình ảo ở gói trả phí) | Tùy chọn màn hình vật lý/riêng tư cơ bản, không có luồng màn hình ảo thống nhất |
+| Trình duyệt / terminal không cài đặt | Trình duyệt HTTPS WebRTC tích hợp (:48992) + Terminal TUI (Kitty/Sixel/24-bit qua connect.sh / connect.ps1) | Cần cài ứng dụng Moonlight | Cần ứng dụng Moonlight hoặc Artemis | Trình duyệt Chromium được hỗ trợ (cần tài khoản) | Tùy chọn web client tự host hoặc gói Pro |
+| Ứng dụng di động | iPhone/iPad gốc (App Store) & Android APK hỗ trợ chạm/trackpad + bàn phím PC | iOS/iPadOS và Android (Moonlight) | Android (Artemis) & client Moonlight | Chỉ Android; không có ứng dụng iOS/iPadOS | iOS/iPadOS và Android (iOS chỉ xem) |
+| Cài đặt & ghép nối | Cài một app duy nhất cho cả xem và chia sẻ; duyệt thiết bị tại chỗ và xác nhận tiếp quản | Cài và cấu hình Sunshine riêng rồi ghép nối Moonlight bằng PIN | Cài Apollo trên Windows rồi ghép nối Artemis/Moonlight | Tài khoản đám mây Parsec và ứng dụng | Máy chủ ID/relay công cộng hoặc tự dựng hbbs/hbbr |
+| Mạng & quyền riêng tư | LAN trực tiếp hoặc VPN riêng (Tailscale/WireGuard); không tài khoản đám mây hay relay | Tự host; dùng LAN/VPN riêng | Tự host; dùng LAN/VPN riêng | Tài khoản Parsec và hạ tầng tín hiệu đám mây | Relay công cộng hoặc máy chủ OSS/Pro tự host |
+| Mã nguồn & giấy phép | Miễn phí GPL-3.0 (+ No Claude cho mã gốc) bản desktop/TUI/Web; app di động trả phí riêng | Client và host mã nguồn mở | Host mã nguồn mở (GPL-3.0) | Phần mềm độc quyền và dịch vụ thương mại | Client và máy chủ OSS mở; có gói Pro thương mại |
+
+<!-- deskport-seo-cmp-link -->
+Xem so sánh đầy đủ và câu hỏi thường gặp trên trang web: [DeskPort so với Moonlight + Sunshine, Apollo, Parsec & RustDesk](https://keithxc.github.io/deskport/vi/vs-moonlight-sunshine.html).
 
 Nguồn: [Moonlight](https://moonlight-stream.org/),
-[cài đặt và nền tảng hỗ trợ của Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[cài đặt và nền tảng hỗ trợ của Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [ứng dụng khách RustDesk](https://rustdesk.com/docs/en/client/),
 [tự lưu trữ RustDesk](https://rustdesk.com/docs/en/self-host/),
 [khả năng tương thích nền tảng Parsec](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

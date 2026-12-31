@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="授權條款" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>官網與專題指南:</strong>
+  <a href="https://keithxc.github.io/deskport/zh-TW/">官方網站</a> ·
+  <a href="https://keithxc.github.io/deskport/zh-TW/vs-moonlight-sunshine.html">比較 Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/zh-TW/virtual-display.html">虛擬顯示器指南（macOS 5K / Linux Wayland / Windows）</a> ·
+  <a href="https://keithxc.github.io/deskport/zh-TW/terminal-browser.html">零安裝終端機 TUI 與瀏覽器存取</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## 主要功能
@@ -161,21 +171,24 @@ Flatpak 僅提供檢視功能。發布檔案附有 [SHA-256 檢查碼](https://g
 
 ## 與同類產品比較
 
-這是工作流程與平台的比較，依據所附連結的官方文件於 **2026-09-20** 查核，
-並非延遲或畫質評測。各產品的功能與平台限制可能會變動。
+這是工作流程與平台的比較，依據所附連結的官方文件於 **2026-12-31** 查核，並非延遲或畫質評測。各產品的功能與平台限制可能會變動。
 
-| 面向 | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| 主要工作流程 | 常駐的遠端桌面工作區、自動調整大小與跨裝置接管 | 透過各自獨立的用戶端與主機 App 進行遊戲/桌面串流 | 一般遠端控制與技術支援 | 互動式遠端桌面與協作 |
-| 桌面主機平台 | macOS Apple Silicon、Linux x86_64 與 Windows x64 | Windows、macOS、Linux 與 FreeBSD，依各平台限制而定 | Windows、macOS 與 Linux | Windows 與 macOS；Linux 無法作為主機 |
-| 桌面用戶端 | macOS Apple Silicon、Linux x86_64 與 Windows x64 | Windows、macOS、Linux 等 | Windows、macOS 與 Linux | Windows、macOS、Linux 與支援的 Chromium 瀏覽器 |
-| 行動用戶端 | iPhone/iPad（App Store）· Android（GitHub APK） | iOS/iPadOS 與 Android | iOS/iPadOS 與 Android；iOS 無法作為主機 | Android；沒有 iOS/iPadOS 用戶端 |
-| 設定方式 | 原生桌面套件內建主機；在 DeskPort 中核准裝置 | 另外安裝並設定 Sunshine，再與 Moonlight 配對 | 公用伺服器或自架伺服器 | Parsec 帳號與 App |
-| 網路/服務模式 | 自備區域網路/VPN 連線；沒有 DeskPort 中繼 | 自架串流；需自行設定網路連通 | 公用基礎架構或自架 OSS/Pro 伺服器 | Parsec 帳號/服務基礎架構 |
-| 原始碼與發行 | GPL 桌面版，桌面套件免費；付費 Apple App 另行發行 | 開源用戶端與主機 | 開源用戶端與 OSS 伺服器；另有商業 Pro 伺服器 | 專有 App/服務 |
+| 比較面向 | DeskPort | Moonlight + Sunshine | Apollo（Sunshine 分支） | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| 主要工作流程 | 常駐遠端桌面工作區、隱藏與一鍵喚回、自適應解析度、跨裝置安全接管 | 透過獨立用戶端與主機端進行低延遲遊戲/桌面串流 | 面向 Windows 的遊戲/桌面串流與每用戶端虛擬顯示器（搭配 Moonlight/Artemis） | 互動式遠端桌面、創意工作與團隊協作 | 一般遠端控制與 IT 技術支援 |
+| 桌面主機平台 | macOS Apple Silicon、Linux x86_64、Windows x64 與 ARM64（單一 App 內建主機；Flatpak 僅檢視） | Windows、macOS、Linux 與 FreeBSD（依各平台限制） | 僅支援 Windows 主機端 | Windows 與 macOS；Linux 無法作為主機 | Windows、macOS 與 Linux |
+| 虛擬螢幕與自適應縮放 | 內建跨平台方案：macOS 5K Quartz、Linux Wayland (KWin/Mutter/Hyprland) 與 Windows VDD，斷線自動復原配置 | 須依系統自行設定虛擬螢幕驅動、腳本或 HDMI 假負載 | Windows 內建虛擬顯示器驅動並依用戶端配對解析度 | Windows/macOS 支援虛擬螢幕（多虛擬螢幕需付費方案） | 著重實體螢幕控制與隱私螢幕，無統一自適應虛擬螢幕流程 |
+| 零安裝瀏覽器 / 終端機 | 內建 HTTPS WebRTC 瀏覽器（:48992）+ 終端機 TUI（Kitty/Sixel/真彩半塊，支援 connect.sh / connect.ps1） | 用戶端須安裝 Moonlight App | 用戶端須安裝 Moonlight 或 Artemis | 支援相容 Chromium 網頁端（須登入帳號） | 提供自架或 Pro 網頁端 |
+| 行動用戶端 | 原生 iPhone/iPad（App Store）與 Android APK，支援直觸/觸控板與完整 PC 鍵盤 | iOS/iPadOS 與 Android（Moonlight） | Android（Artemis）與 Moonlight 用戶端 | 僅 Android；無 iOS/iPadOS 用戶端 | iOS/iPadOS 與 Android（iOS 僅檢視） |
+| 安裝與配對 | 桌面端單一安裝即含檢視與共享；主機本機核准裝置與接管確認 | 須分別安裝設定 Sunshine 與 Moonlight，再以 PIN 配對 | 在 Windows 安裝 Apollo 主機，再配對 Artemis/Moonlight | 須註冊 Parsec 雲端帳號並安裝 App | 公用 ID/中繼伺服器，或自架 hbbs/hbbr 伺服器 |
+| 網路與隱私 | 直連區網或自備 VPN（Tailscale/WireGuard）；免雲端帳號、無中繼伺服器 | 自架串流；自行處理區網或 VPN 連線 | 自架串流；自行處理區網或 VPN 連線 | 依賴 Parsec 帳號與雲端信令基礎設施 | 公用中繼架構或自架 OSS/Pro 伺服器 |
+| 原始碼與授權 | 桌面/TUI/網頁端免費開源（GPL-3.0，原創程式碼附 No Claude 條款）；行動版付費另行發行 | 用戶端與主機端皆開源 | 主機端開源（GPL-3.0） | 專有閉源軟體與商業服務 | 用戶端與 OSS 伺服器開源；另有商業 Pro 版 |
+
+<!-- deskport-seo-cmp-link -->
+官網完整比較與常見問題： [DeskPort 比較 Moonlight + Sunshine、Apollo、Parsec 與 RustDesk](https://keithxc.github.io/deskport/zh-TW/vs-moonlight-sunshine.html).
 
 資料來源：[Moonlight](https://moonlight-stream.org/)、
-[Sunshine installation and platform support](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html)、
+[Sunshine installation and platform support](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo)、
 [RustDesk clients](https://rustdesk.com/docs/en/client/)、
 [RustDesk self-hosting](https://rustdesk.com/docs/en/self-host/)、
 [Parsec platform compatibility](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility)、

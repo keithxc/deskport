@@ -46,7 +46,14 @@ LANGUAGE_INFO = {
 }
 SITE_LANGUAGES = {directory: info[0] for directory, info in LANGUAGE_INFO.items()}
 RTL = {'ar'}
-PAGES = ('index.html', 'support.html', 'privacy.html')
+PAGES = (
+    'index.html',
+    'support.html',
+    'privacy.html',
+    'vs-moonlight-sunshine.html',
+    'virtual-display.html',
+    'terminal-browser.html',
+)
 SUPPORT_LINK = re.compile(r'<a href="support\.html"[^>]*>[^<]*</a>')
 
 

@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>공식 웹사이트 및 가이드:</strong>
+  <a href="https://keithxc.github.io/deskport/ko/">공식 웹사이트</a> ·
+  <a href="https://keithxc.github.io/deskport/ko/vs-moonlight-sunshine.html">Moonlight + Sunshine / Apollo / Parsec / RustDesk 비교</a> ·
+  <a href="https://keithxc.github.io/deskport/ko/virtual-display.html">가상 디스플레이 가이드 (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/ko/terminal-browser.html">무설치 터미널 TUI & 브라우저 접속</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## 주요 기능
@@ -170,21 +180,24 @@ AppImage에는 전용 glibc 런타임이 포함되어 있으며, 네이티브 �
 
 ## 유사 제품과의 비교
 
-이 표는 워크플로와 플랫폼 비교이며, 링크된 공식 문서를 **2026-09-20**에 확인한 내용입니다.
-지연 시간이나 화질 벤치마크가 아닙니다. 제품 기능과 플랫폼 제한은 바뀔 수 있습니다.
+이 표는 연결된 공식 문서를 기준으로 **2026-12-31**에 확인한 워크플로 및 플랫폼 비교이며, 지연 시간이나 화질 벤치마크가 아닙니다. 각 제품의 기능과 플랫폼 제한은 변경될 수 있습니다.
 
-| 항목 | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| 주요 워크플로 | 상시 원격 데스크톱 작업 공간, 적응형 크기 조정, 기기 간 인계 | 별도의 클라이언트·호스트 앱을 통한 게임/데스크톱 스트리밍 | 범용 원격 제어 및 지원 | 대화형 원격 데스크톱 및 협업 |
-| 데스크톱 호스트 플랫폼 | macOS Apple Silicon, Linux x86_64, Windows x64 | Windows, macOS, Linux, FreeBSD(플랫폼별 제한 있음) | Windows, macOS, Linux | Windows, macOS; Linux는 호스트 불가 |
-| 데스크톱 클라이언트 | macOS Apple Silicon, Linux x86_64, Windows x64 | Windows, macOS, Linux 등 | Windows, macOS, Linux | Windows, macOS, Linux, 지원되는 Chromium 브라우저 |
-| 모바일 클라이언트 | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS, Android | iOS/iPadOS, Android; iOS는 호스트 불가 | Android; iOS/iPadOS 클라이언트 없음 |
-| 설정 방식 | 네이티브 데스크톱 패키지에 호스트 내장, DeskPort에서 기기 승인 | Sunshine을 별도 설치·설정한 뒤 Moonlight와 페어링 | 공용 서버 인프라 또는 자체 호스팅 서버 | Parsec 계정과 애플리케이션 |
-| 네트워크/서비스 방식 | LAN/VPN 연결은 직접 마련, DeskPort 릴레이 없음 | 자체 호스팅 스트리밍, 네트워크 연결 직접 설정 | 공용 인프라 또는 자체 호스팅 OSS/Pro 서버 | Parsec 계정/서비스 인프라 |
-| 소스와 배포 | GPL 데스크톱, 무료 데스크톱 패키지, 유료 Apple 앱은 별도 배포 | 오픈 소스 클라이언트와 호스트 | 오픈 소스 클라이언트와 OSS 서버, 상용 Pro 서버 옵션 | 독점 애플리케이션/서비스 |
+| 비교 항목 | DeskPort | Moonlight + Sunshine | Apollo (Sunshine 포크) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| 핵심 워크플로 | 상주 원격 데스크톱 워크스페이스, 숨김·원키 호출, 자동 해상도 맞춤, 안전한 세션 인계 | 별도 클라이언트·호스트 앱을 통한 저지연 게임·데스크톱 스트리밍 | 클라이언트별 가상 디스플레이를 갖춘 Windows 게임·데스크톱 스트리밍(Moonlight/Artemis) | 대화형 원격 데스크톱 및 팀 협업 | 범용 원격 제어 및 IT 지원 |
+| 데스크톱 호스트 | macOS Apple Silicon, Linux x86_64, Windows x64 & ARM64 (단일 앱 내장; Flatpak은 뷰어 전용) | Windows, macOS, Linux, FreeBSD (플랫폼별 제한) | Windows 호스트 전용 | Windows 및 macOS (Linux 호스트 불가) | Windows, macOS, Linux |
+| 가상 디스플레이 & 자동 크기 조절 | 기본 내장: macOS 5K Quartz, Linux Wayland(KWin/Mutter/Hyprland), Windows VDD. 종료 시 화면 배치 복원 | OS별 별도 드라이버, 스크립트 또는 더미 플러그 필요 | Windows 가상 디스플레이 드라이버 내장 및 클라이언트별 해상도 매칭 | Windows/macOS 가상 디스플레이 지원(다중 가상 화면은 유료 요금제) | 물리 화면·프라이버시 화면 중심, 통합 자동 가상 디스플레이 없음 |
+| 무설치 브라우저 / 터미널 | 내장 HTTPS WebRTC 브라우저(:48992) + 터미널 TUI(Kitty/Sixel/24bit, connect.sh / connect.ps1) | Moonlight 클라이언트 설치 필요 | Moonlight 또는 Artemis 클라이언트 필요 | 지원 Chromium 웹 클라이언트(계정 필요) | 셀프호스트 또는 Pro 웹 클라이언트 |
+| 모바일 클라이언트 | 네이티브 iPhone/iPad(App Store) 및 Android APK (터치/트랙패드 + PC 키보드) | iOS/iPadOS 및 Android (Moonlight) | Android(Artemis) 및 Moonlight 클라이언트 | Android 전용 (iOS/iPadOS 없음) | iOS/iPadOS 및 Android (iOS 호스트 불가) |
+| 설치 및 페어링 | 단일 데스크톱 앱으로 뷰어·호스트 겸용; 호스트 로컬 승인 및 인계 확인 | Sunshine 별도 설치·설정 후 Moonlight와 PIN 페어링 | Windows에 Apollo 설치 후 Artemis/Moonlight 페어링 | Parsec 클라우드 계정 및 앱 | 공용 ID/릴레이 서버 또는 셀프호스트 hbbs/hbbr |
+| 네트워크 및 프라이버시 | LAN 또는 개인 VPN(Tailscale/WireGuard) 직접 연결; 클라우드 계정·릴레이 없음 | 셀프호스트 스트리밍 (LAN/VPN 직접 구성) | 셀프호스트 스트리밍 (LAN/VPN 직접 구성) | Parsec 계정 및 클라우드 시그널링 인프라 | 공용 릴레이 또는 셀프호스트 OSS/Pro 서버 |
+| 소스 및 라이선스 | 데스크톱/TUI/웹 무료 오픈소스(GPL-3.0 + 원본 No Claude 조항); 모바일 앱 별도 유료 배포 | 오픈소스 클라이언트 및 호스트 | 오픈소스 호스트 (GPL-3.0) | 독점 소프트웨어 및 상용 서비스 | 오픈소스 클라이언트·OSS 서버 + 상용 Pro |
+
+<!-- deskport-seo-cmp-link -->
+웹사이트 전체 비교 및 FAQ: [DeskPort vs Moonlight + Sunshine, Apollo, Parsec & RustDesk](https://keithxc.github.io/deskport/ko/vs-moonlight-sunshine.html).
 
 출처: [Moonlight](https://moonlight-stream.org/),
-[Sunshine installation and platform support](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[Sunshine installation and platform support](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [RustDesk clients](https://rustdesk.com/docs/en/client/),
 [RustDesk self-hosting](https://rustdesk.com/docs/en/self-host/),
 [Parsec platform compatibility](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

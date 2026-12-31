@@ -46,6 +46,16 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
+<!-- deskport-seo-links-start -->
+<p align="center">
+  <strong>वेबसाइट और गाइड:</strong>
+  <a href="https://keithxc.github.io/deskport/hi/">आधिकारिक वेबसाइट</a> ·
+  <a href="https://keithxc.github.io/deskport/hi/vs-moonlight-sunshine.html">बनाम Moonlight + Sunshine / Apollo / Parsec / RustDesk</a> ·
+  <a href="https://keithxc.github.io/deskport/hi/virtual-display.html">वर्चुअल डिस्प्ले गाइड (macOS 5K / Linux Wayland / Windows)</a> ·
+  <a href="https://keithxc.github.io/deskport/hi/terminal-browser.html">ज़ीरो-इंस्टॉल टर्मिनल TUI और ब्राउज़र एक्सेस</a>
+</p>
+<!-- deskport-seo-links-end -->
+
 ---
 
 ## मुख्य विशेषताएँ
@@ -411,21 +421,24 @@ Flathub पर DeskPort लिस्टिंग की ज़रूरत न�
 
 ## मिलते-जुलते उत्पादों से तुलना
 
-यह कार्यप्रवाह और प्लेटफ़ॉर्म की तुलना है, जिसे **2026-09-20** को लिंक किए गए आधिकारिक दस्तावेज़ों से जाँचा गया;
-यह लेटेंसी या छवि गुणवत्ता का बेंचमार्क नहीं है। उत्पाद सुविधाएँ और प्लेटफ़ॉर्म सीमाएँ बदल सकती हैं।
+यह वर्कफ़्लो और प्लेटफ़ॉर्म की तुलना है, जिसे लिंक किए गए आधिकारिक दस्तावेज़ों से **2026-12-31** को सत्यापित किया गया है, न कि लेटेंसी या छवि गुणवत्ता का बेंचमार्क। सुविधाएँ और सीमाएँ बदल सकती हैं।
 
-| पहलू | DeskPort | Moonlight + Sunshine | RustDesk | Parsec |
-| --- | --- | --- | --- | --- |
-| मुख्य कार्यप्रवाह | स्थायी रिमोट डेस्कटॉप वर्कस्पेस, अनुकूली आकार और डिवाइस हैंडऑफ़ | अलग क्लाइंट और होस्ट ऐप से गेम/डेस्कटॉप स्ट्रीमिंग | सामान्य रिमोट कंट्रोल और सहायता | इंटरैक्टिव रिमोट डेस्कटॉप और सहयोग |
-| डेस्कटॉप होस्ट प्लेटफ़ॉर्म | macOS Apple Silicon, Linux x86_64 और Windows x64 | प्लेटफ़ॉर्म सीमाओं के साथ Windows, macOS, Linux और FreeBSD | Windows, macOS और Linux | Windows और macOS; Linux होस्ट नहीं कर सकता |
-| डेस्कटॉप क्लाइंट | macOS Apple Silicon, Linux x86_64 और Windows x64 | Windows, macOS और Linux, आदि | Windows, macOS और Linux | Windows, macOS, Linux और समर्थित Chromium ब्राउज़र |
-| मोबाइल क्लाइंट | iPhone/iPad (App Store) · Android (GitHub APK) | iOS/iPadOS और Android | iOS/iPadOS और Android; iOS होस्ट नहीं कर सकता | Android; कोई iOS/iPadOS क्लाइंट नहीं |
-| सेटअप मॉडल | नेटिव डेस्कटॉप पैकेज में बंडल होस्ट; DeskPort में डिवाइस स्वीकृत करें | Sunshine अलग से इंस्टॉल और कॉन्फ़िगर करें, फिर Moonlight पेयर करें | सार्वजनिक सर्वर इन्फ्रास्ट्रक्चर या सेल्फ़-होस्टेड सर्वर | Parsec अकाउंट और ऐप |
-| नेटवर्क/सेवा मॉडल | अपनी LAN/VPN पहुँच; कोई DeskPort रिले नहीं | सेल्फ़-होस्टेड स्ट्रीमिंग; नेटवर्क पहुँच कॉन्फ़िगर करें | सार्वजनिक इन्फ्रास्ट्रक्चर या सेल्फ़-होस्टेड OSS/Pro सर्वर | Parsec अकाउंट/सेवा इन्फ्रास्ट्रक्चर |
-| सोर्स और वितरण | GPL डेस्कटॉप, मुफ़्त डेस्कटॉप पैकेज; सशुल्क Apple ऐप अलग से वितरित | ओपन-सोर्स क्लाइंट और होस्ट | ओपन-सोर्स क्लाइंट और OSS सर्वर; व्यावसायिक Pro सर्वर विकल्प | मालिकाना ऐप/सेवा |
+| पहलू | DeskPort | Moonlight + Sunshine | Apollo (Sunshine फ़ोर्क) | Parsec | RustDesk |
+| --- | --- | --- | --- | --- | --- |
+| मुख्य वर्कफ़्लो | स्थायी रिमोट वर्कस्पेस, छिपाएँ और एक कुंजी से वापस लाएँ, एडाप्टिव साइजिंग, सुरक्षित टेकओवर | अलग क्लाइंट व होस्ट ऐप से लो-लेटेंसी गेम/डेस्कटॉप स्ट्रीमिंग | प्रति-क्लाइंट वर्चुअल डिस्प्ले के साथ Windows स्ट्रीमिंग (Moonlight/Artemis) | इंटरैक्टिव रिमोट डेस्कटॉप और टीम सहयोग | सामान्य रिमोट कंट्रोल और IT सपोर्ट |
+| डेस्कटॉप होस्ट | macOS Apple Silicon, Linux x86_64, Windows x64 और ARM64 (एक ही ऐप; Flatpak केवल व्यूअर) | Windows, macOS, Linux और FreeBSD (OS सीमाओं के साथ) | केवल Windows (होस्ट) | Windows और macOS; Linux होस्ट नहीं कर सकता | Windows, macOS और Linux |
+| वर्चुअल डिस्प्ले व स्केलिंग | बिल्ट-इन: macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) और Windows VDD; लेआउट रीस्टोर | OS के अनुसार अलग ड्राइवर, स्क्रिप्ट या डमी प्लग की आवश्यकता | Windows में प्रति-क्लाइंट बिल्ट-इन वर्चुअल डिस्प्ले ड्राइवर | Windows/macOS वर्चुअल डिस्प्ले (मल्टी-मॉनिटर पेड प्लान में) | बुनियादी फिजिकल/प्राइवेसी स्क्रीन; एकीकृत वर्चुअल डिस्प्ले नहीं |
+| ज़ीरो-इंस्टॉल ब्राउज़र / टर्मिनल | बिल्ट-इन HTTPS WebRTC ब्राउज़र (:48992) + टर्मिनल TUI (Kitty/Sixel/24-bit, connect.sh / connect.ps1) | Moonlight क्लाइंट इंस्टॉल करना आवश्यक | Moonlight या Artemis क्लाइंट आवश्यक | समर्थित Chromium वेब क्लाइंट (अकाउंट आवश्यक) | वैकल्पिक सेल्फ़-होस्टेड या Pro वेब क्लाइंट |
+| मोबाइल क्लाइंट | नेटिव iPhone/iPad (App Store) और Android APK (टच/ट्रैकपैड + PC कीबोर्ड) | iOS/iPadOS और Android (Moonlight) | Android (Artemis) और Moonlight क्लाइंट | केवल Android; iOS/iPadOS क्लाइंट नहीं | iOS/iPadOS और Android (iOS केवल व्यूअर) |
+| सेटअप व पेयरिंग | व्यूअर + होस्ट के लिए एक ही डेस्कटॉप इंस्टॉल; लोकल स्वीकृति व टेकओवर पुष्टि | Sunshine अलग इंस्टॉल कर Moonlight से PIN पेयरिंग | Windows पर Apollo इंस्टॉल कर Artemis/Moonlight पेयरिंग | Parsec क्लाउड अकाउंट और ऐप | पब्लिक ID/रिले सर्वर या अपना hbbs/hbbr सर्वर |
+| नेटवर्क व गोपनीयता | सीधा LAN या आपका VPN (Tailscale/WireGuard); कोई क्लाउड अकाउंट या रिले नहीं | सेल्फ़-होस्टेड स्ट्रीमिंग; अपना LAN/VPN | सेल्फ़-होस्टेड स्ट्रीमिंग; अपना LAN/VPN | Parsec अकाउंट और क्लाउड सिग्नलिंग | पब्लिक रिले या सेल्फ़-होस्टेड OSS/Pro सर्वर |
+| सोर्स व लाइसेंस | निःशुल्क GPL-3.0 (+ मूल कोड पर No Claude) डेस्कटॉप/TUI/वेब; अलग पेड मोबाइल ऐप | ओपन-सोर्स क्लाइंट और होस्ट | ओपन-सोर्स होस्ट (GPL-3.0) | प्रोप्राइटरी ऐप और कमर्शियल सेवा | ओपन-सोर्स क्लाइंट व OSS सर्वर; कमर्शियल Pro प्लान |
+
+<!-- deskport-seo-cmp-link -->
+वेबसाइट पर पूरी तुलना और FAQ: [DeskPort बनाम Moonlight + Sunshine, Apollo, Parsec और RustDesk](https://keithxc.github.io/deskport/hi/vs-moonlight-sunshine.html).
 
 स्रोत: [Moonlight](https://moonlight-stream.org/),
-[Sunshine इंस्टॉलेशन और प्लेटफ़ॉर्म समर्थन](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html),
+[Sunshine इंस्टॉलेशन और प्लेटफ़ॉर्म समर्थन](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html), [Apollo](https://github.com/ClassicOldSong/Apollo),
 [RustDesk क्लाइंट](https://rustdesk.com/docs/en/client/),
 [RustDesk सेल्फ़-होस्टिंग](https://rustdesk.com/docs/en/self-host/),
 [Parsec प्लेटफ़ॉर्म संगतता](https://support.parsec.app/hc/en-us/articles/32381568346644-Hardware-and-Software-Compatibility),

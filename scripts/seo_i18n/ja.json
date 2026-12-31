@@ -1,0 +1,281 @@
+{
+  "lang": "ja",
+  "dir": "ltr",
+  "ui": {
+    "home": "DeskPort",
+    "breadcrumb_aria": "パンくずリスト",
+    "nav_compare": "製品比較",
+    "expand_all": "すべて開く",
+    "collapse_all": "すべて閉じる",
+    "faq_heading": "よくある質問",
+    "other_guides": "関連ガイド",
+    "cta_download": "デスクトップ版 v2.9.8 をダウンロード",
+    "cta_ios": "iPad / iPhone App Store",
+    "cta_android": "Android APK (v2.9.8)",
+    "cta_github": "GitHub で見る",
+    "cta_setup": "設定とサポート",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copy_failed": "コピー失敗",
+    "cmd_host": "ホスト側で1回限り（5分間有効）の接続キーを発行",
+    "cmd_posix": "macOS (arm64) / Linux (x86_64) ゼロインストール端末接続",
+    "cmd_win": "Windows (PowerShell) ゼロインストール端末接続",
+    "cmd_ssh": "SSH パイプ1行接続＋低帯域データセーバー"
+  },
+  "home": {
+    "title": "DeskPort — オープンソース低遅延リモートデスクトップ＆仮想ディスプレイ（Moonlight/Sunshine 代替）",
+    "desc": "macOS・Linux Wayland・Windows 向けの低遅延オープンソースリモートデスクトップ（v2.9.8）。5K/Wayland/Windows 仮想ディスプレイ、ゼロインストール端末 TUI（Kitty/Sixel）、HTTPS WebRTC ブラウザ接続、iPhone/iPad/Android ネイティブアプリを搭載。クラウドアカウント不要。",
+    "guides_eyebrow": "比較と詳細ガイド",
+    "guides_title": "Moonlight・Sunshine・Apollo・Parsec・RustDesk の代替をお探しですか？",
+    "guides_lead": "クラウドアカウントやリレーサーバーなしで、クロスプラットフォーム仮想ディスプレイやゼロインストール端末/ブラウザ接続を実現する仕組みを解説します。",
+    "cards": [
+      {
+        "slug": "vs-moonlight-sunshine.html",
+        "eyebrow": "比較",
+        "title": "DeskPort vs Moonlight + Sunshine・Apollo・Parsec・RustDesk",
+        "desc": "ワークフロー、対応ホスト OS、仮想ディスプレイ、ゼロインストール接続、ライセンスを一覧比較。既存 Sunshine との共存方法も解説します。",
+        "cta": "詳しい比較を読む →"
+      },
+      {
+        "slug": "virtual-display.html",
+        "eyebrow": "仮想ディスプレイ",
+        "title": "ヘッドレス Mac mini 5K・Linux Wayland・Windows 仮想ディスプレイ",
+        "desc": "HDMI ダミープラグ不要。macOS Apple Silicon・KDE KWin・GNOME Mutter・Hyprland・Windows で端末に合わせた仮想画面を自動生成・復元します。",
+        "cta": "仮想ディスプレイガイド →"
+      },
+      {
+        "slug": "terminal-browser.html",
+        "eyebrow": "ゼロインストール接続",
+        "title": "ターミナル TUI（SSH / Kitty / Sixel）＆ HTTPS WebRTC ブラウザ接続",
+        "desc": "deskport key と connect.sh/connect.ps1 で端末内に直接デスクトップを表示。Tailscale や LAN 上のブラウザからもアプリ不要で接続できます。",
+        "cta": "ゼロインストールガイド →"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "DeskPort はオリジナルの Moonlight + Sunshine と何が違いますか？",
+        "a": "DeskPort は Moonlight Qt とパッチ適用済み Sunshine を1つのデスクトップアプリに統合した独立派生版です。macOS・Linux Wayland・Windows 向けのネイティブ仮想ディスプレイ、ウィンドウ非表示時の常駐＆ショートカット即復帰、HTTPS WebRTC ブラウザ接続、ゼロインストール端末 TUI を標準搭載しています。独自のデバイスバインド方式のため、原版 Sunshine や原版 Moonlight とは非互換です。"
+      },
+      {
+        "q": "ヘッドレス Mac mini や Linux Wayland で HDMI ダミープラグなしに使えますか？",
+        "a": "はい。Apple Silicon Mac では Quartz API で最大 5K HiDPI の仮想ディスプレイを動的生成し、切断時に自動削除します。Linux では対応する KDE Wayland (KWin)・GNOME (Mutter)・Hyprland 環境で仮想出力を作成でき、Windows 版には仮想ディスプレイドライバ（VDD）が同梱されています。ただしログイン自動起動には有効なグラフィカルログインセッションが必要で、FileVault の自動解除は行いません。"
+      },
+      {
+        "q": "Apollo の macOS / Linux 向け代替として使えますか？",
+        "a": "Apollo は Windows 向けの仮想ディスプレイ対応 Sunshine フォークとして人気ですが、DeskPort は macOS Apple Silicon・Linux Wayland・Windows のすべてで同じように自動仮想ディスプレイを提供し、さらに常駐復帰やブラウザ・端末接続まで一体化しています。"
+      },
+      {
+        "q": "クラウドアカウントやリレーサーバー、サブスクリプションは必要ですか？",
+        "a": "不要です。デスクトップ版・端末 TUI・HTTPS ブラウザ接続は無料のオープンソース（GPL-3.0、独自コードに No Claude 条項あり）で、LAN または Tailscale / WireGuard などの自前 VPN で直接接続します。iPhone/iPad および Android のネイティブアプリは署名・継続開発支援のため別配布されています。"
+      }
+    ]
+  },
+  "vs": {
+    "title": "DeskPort vs Moonlight + Sunshine・Apollo・Parsec・RustDesk | DeskPort",
+    "desc": "DeskPort と Moonlight + Sunshine・Apollo・Parsec・RustDesk を、仮想ディスプレイ、対応 OS、ゼロインストール接続、プライバシーの観点で公平に比較。",
+    "breadcrumb": "比較：Moonlight・Sunshine・Apollo・Parsec・RustDesk",
+    "h1": "DeskPort vs Moonlight + Sunshine・Apollo・Parsec・RustDesk",
+    "lead": "DeskPort は Moonlight Qt と修補済み Sunshine を土台にした独立のリモートデスクトップワークスペースです。主要ツールとのワークフローや機能の違いを整理しました。",
+    "table_caption": "DeskPort・Moonlight + Sunshine・Apollo・Parsec・RustDesk の機能・対応プラットフォーム比較（2026-12-31 確認）",
+    "cols": ["比較項目", "DeskPort", "Moonlight + Sunshine", "Apollo（Sunshine フォーク）", "Parsec", "RustDesk"],
+    "rows": [
+      [
+        "主なワークフロー",
+        "常駐リモートワークスペース、非表示＆ワンキー復帰、解像度自動追従、安全な引き継ぎ",
+        "別々のクライアント／ホストアプリによる低遅延ゲーム・デスクトップ配信",
+        "Windows 向け仮想ディスプレイ付きゲーム／デスクトップ配信（Moonlight/Artemis 連携）",
+        "対話型リモートデスクトップとチーム共同作業",
+        "汎用リモート操作・IT サポート"
+      ],
+      [
+        "デスクトップホスト",
+        "macOS Apple Silicon・Linux x86_64・Windows x64/ARM64（1アプリに内蔵。Flatpak は視聴専用）",
+        "Windows・macOS・Linux・FreeBSD（各 OS の制限あり）",
+        "Windows ホスト専用",
+        "Windows・macOS（Linux はホスト不可）",
+        "Windows・macOS・Linux"
+      ],
+      [
+        "仮想ディスプレイ＆解像度追従",
+        "標準内蔵：macOS 5K Quartz・Linux Wayland (KWin/Mutter/Hyprland)・Windows VDD。切断時に配置復元",
+        "OS ごとに別途ドライバ・スクリプト・ダミープラグが必要",
+        "Windows 向け仮想ディスプレイドライバ内蔵・クライアント別解像度追従",
+        "Windows/macOS 仮想ディスプレイ対応（複数仮想画面は有料プラン）",
+        "物理画面操作・プライバシー画面中心で統一的な仮想ディスプレイは非搭載"
+      ],
+      [
+        "ゼロインストール（ブラウザ／端末）",
+        "HTTPS WebRTC ブラウザ（:48992）＋端末 TUI（Kitty/Sixel/24bit、connect.sh / connect.ps1）",
+        "Moonlight クライアントのインストールが必要",
+        "Moonlight または Artemis クライアントが必要",
+        "対応 Chromium ブラウザ対応（アカウント必須）",
+        "セルフホスト／Pro 版 Web クライアントあり"
+      ],
+      [
+        "モバイルクライアント",
+        "ネイティブ iPhone/iPad（App Store）＆ Android APK（タッチ／トラックパッド＋PC キーボード）",
+        "iOS/iPadOS・Android（Moonlight）",
+        "Android（Artemis）・Moonlight クライアント",
+        "Android のみ（iOS/iPadOS 非対応）",
+        "iOS/iPadOS・Android（iOS はホスト不可）"
+      ],
+      [
+        "セットアップ＆ペアリング",
+        "1つのアプリで視聴と共有に対応。ホスト側でローカル承認＆引き継ぎ確認",
+        "Sunshine を別途構築し、Moonlight と PIN ペアリング",
+        "Windows に Apollo を導入し、Artemis/Moonlight とペアリング",
+        "Parsec クラウドアカウント＋専用アプリ",
+        "公開 ID／リレー基盤または自前 hbbs/hbbr サーバー"
+      ],
+      [
+        "ネットワーク＆プライバシー",
+        "LAN または自前 VPN（Tailscale/WireGuard）直接接続。クラウドアカウント・リレーなし",
+        "セルフホスト配信（LAN/VPN は各自構成）",
+        "セルフホスト配信（LAN/VPN は各自構成）",
+        "Parsec アカウントとクラウドシグナリング基盤",
+        "公開リレーまたは自前 OSS/Pro サーバー"
+      ],
+      [
+        "ソースとライセンス",
+        "デスクトップ／TUI／Web は無料オープンソース（GPL-3.0 + 独自コード No Claude）、モバイルは有料別配布",
+        "クライアント・ホストともオープンソース",
+        "ホストはオープンソース（GPL-3.0）",
+        "プロプライエタリ／商用サービス",
+        "OSS クライアント＆サーバー＋商用 Pro プラン"
+      ]
+    ],
+    "why_heading": "Moonlight + Sunshine とは別に DeskPort を作った理由",
+    "why_points": [
+      "1つのアプリで視聴も共有も完結：macOS・Linux・Windows に DeskPort を1つ入れるだけで完了し、ローカル承認と安全なセッション引き継ぎを備えます。",
+      "OS を問わないネイティブ仮想ディスプレイ：ダミープラグや手動スクリプトなしで、macOS Apple Silicon・対応 Linux Wayland・Windows で自動生成＆復元します。",
+      "日常のデスクトップ作業に最適化：ウィンドウを閉じてもバックグラウンド接続を維持し、Meta + ' で即復帰。非表示時は入力を解放し、オンデマンドでクリップボード共有できます。",
+      "出先の別マシンからもゼロインストール接続：SSH で deskport key を発行し、ターミナル TUI（Kitty/Sixel/24bit）またはポート 48992 の HTTPS WebRTC ブラウザから即接続できます。"
+    ],
+    "coexist_heading": "共存と仕様上の境界",
+    "coexist_body": "DeskPort は独自の実行ファイル・Qt 設定領域・アプリ ID・既定ポート（48989）を使うため、既存の Moonlight や Sunshine の設定や認証情報に一切触れません。接続は DeskPort 同士で行い、原版 Sunshine／Moonlight とは互換性がありません。公開リレーは持たないため、外出先からは Tailscale や WireGuard などの VPN を利用してください。",
+    "sources_note": "Moonlight・Sunshine・Apollo・Parsec・RustDesk の公式ドキュメントに基づき 2026-12-31 に確認。ワークフローとプラットフォーム構成の比較であり、遅延や画質のベンチマークではありません。",
+    "faqs": [
+      {
+        "q": "原版 Moonlight から DeskPort ホスト、または DeskPort から原版 Sunshine に接続できますか？",
+        "a": "できません。デバイス承認・引き継ぎ通知・仮想ディスプレイ交渉・クリップボード・ブラウザ接続には、DeskPort クライアントとホスト対応 DeskPort デスクトップの組み合わせが必要です。"
+      },
+      {
+        "q": "Windows で Apollo を使っていますが、DeskPort に乗り換えるメリットは？",
+        "a": "Windows ゲーム配信だけなら Apollo が適しています。macOS Apple Silicon・Linux Wayland・Windows を横断して同じ自動仮想ディスプレイを使い、さらに常駐復帰やブラウザ・端末 TUI まで活用したい場合に DeskPort が向いています。"
+      },
+      {
+        "q": "RustDesk や Parsec を選ぶべきなのはどんなときですか？",
+        "a": "VPN なしで外部端末を遠隔サポートしたい場合は RustDesk、複数人での画面共同作業やクラウド管理が必要なら Parsec が適しています。クラウド不要で高応答な自分専用ワークスペースなら DeskPort をお試しください。"
+      },
+      {
+        "q": "既存の Moonlight や Sunshine と同じ PC に入れておけますか？",
+        "a": "はい。設定ディレクトリもポートも完全に分離されているため共存できます。"
+      }
+    ]
+  },
+  "vd": {
+    "title": "ヘッドレス Mac mini 5K・Linux Wayland・Windows 対応アダプティブ仮想ディスプレイ | DeskPort",
+    "desc": "HDMI ダミープラグ不要。Apple Silicon Mac・Linux Wayland（KDE KWin / GNOME Mutter / Hyprland）・Windows x64/ARM64 で 5K HiDPI 仮想ディスプレイを自動生成。",
+    "breadcrumb": "アダプティブ仮想ディスプレイ",
+    "h1": "ヘッドレス Mac mini 5K・Linux Wayland・Windows のアダプティブ仮想ディスプレイ",
+    "lead": "モニター比率の不一致や HDMI ダミープラグはもう不要です。DeskPort はノート PC・iPad・スマホ・ブラウザ・端末の画面に合わせて仮想ディスプレイを自動生成し、切断時に元の配置を復元します。",
+    "table_caption": "各ホスト OS における DeskPort のネイティブ仮想ディスプレイ対応",
+    "cols": ["ホスト OS", "仮想ディスプレイ方式", "自動リサイズ＆HiDPI", "要件と制限"],
+    "rows": [
+      [
+        "macOS（Apple Silicon）",
+        "ネイティブ Quartz / CoreGraphics 仮想ディスプレイ（最大 5K HiDPI）",
+        "クライアントウィンドウ・iPad/iPhone・ブラウザの比率に追従し切断時に削除",
+        "画面収録・アクセシビリティ権限と有効な GUI ログインが必要。FileVault は解除不可"
+      ],
+      [
+        "Linux KDE Wayland (KWin)",
+        "ネイティブ KWin 仮想出力（KWin 6.8 フォールバック経路含む）",
+        "デスクトップ・モバイル・ブラウザ・端末向けに解像度と倍率を自動調整",
+        "ネイティブパッケージ・Nix・AppImage が必要な権限を登録。Flatpak は視聴専用"
+      ],
+      [
+        "Linux GNOME (Mutter) / Hyprland / X11",
+        "コンポジタ仮想／ヘッドレス出力と安全なディスプレイリース復元",
+        "対応コンポジタでワークスペースサイズを自動適応し終了時に復元",
+        "コンポジタ権限・キャプチャポータル・GPU ドライバに依存"
+      ],
+      [
+        "Windows（x64 / ARM64）",
+        "フルインストーラー同梱の仮想ディスプレイドライバ（VDD）",
+        "システム DPI スケーリング対応・切断時にマルチモニター配置を復元",
+        "ホスト機能にはフル Setup インストーラーを使用（ポータブル ZIP は視聴専用）"
+      ]
+    ],
+    "policies_heading": "3つのホストディスプレイポリシー",
+    "policies": [
+      "仮想プライマリ＋物理画面ミラー：クライアントに合わせた仮想画面を主ディスプレイにしつつ物理画面とミラー表示。",
+      "仮想プライマリ＋他画面オフ：リモート作業中は物理モニターを消灯して仮想画面のみを使い、切断時に元の配置を自動復元。",
+      "拡張ワークスペース：対応ホストで物理画面の隣に仮想画面を追加し、独立した拡張デスクトップとして利用。"
+    ],
+    "mobile_heading": "iPad・iPhone・Android と複数 OS 環境に最適",
+    "mobile_body": "iPad やスマホから接続しても、16:9 画面に黒帯を付けるのではなく縦横比に合わせた解像度を自動交渉。直接タッチ・トラックパッド切替、クイックボール、5/6 段 PC キーボードで快適に操作できます。",
+    "limits_heading": "技術的な補足",
+    "limits_body": "解像度変更や縦横切替時には映像ストリームが一瞬再接続されます（無停止のエンコーダ切替ではありません）。ログイン時起動や macOS 復旧は有効な GUI セッションと OS 承認が前提で、FileVault の自動解除は行いません。",
+    "faqs": [
+      {
+        "q": "ヘッドレス運用する Mac mini に HDMI ダミープラグは必要ですか？",
+        "a": "不要です。Apple Silicon Mac では DeskPort が最大 5K HiDPI の仮想ディスプレイを動的に作成し、切断時に自動削除します。"
+      },
+      {
+        "q": "Linux Wayland の仮想ディスプレイは NixOS・Arch・Ubuntu・Fedora で使えますか？",
+        "a": "対応する KDE Wayland (KWin)・GNOME Mutter・Hyprland 環境であれば、DEB・RPM・Arch zst・Nix Flake・ポータブル版・AppImage でホスト利用できます（Flatpak は視聴専用）。"
+      },
+      {
+        "q": "切断後に元のマルチモニター配置が崩れませんか？",
+        "a": "ポリシー適用前のディスプレイ配置を保存し、セッション終了時に自動で復元します。"
+      }
+    ]
+  },
+  "tb": {
+    "title": "ゼロインストール端末 TUI（SSH/Kitty/Sixel）＆ HTTPS WebRTC ブラウザ接続 | DeskPort",
+    "desc": "クライアント導入不要。deskport key で Kitty・Sixel・24bit ターミナル内にデスクトップを表示、または Tailscale・LAN から HTTPS WebRTC ブラウザで直接接続。",
+    "breadcrumb": "ターミナル TUI ＆ ブラウザ接続",
+    "h1": "ゼロインストール接続：ターミナル TUI ＆ HTTPS WebRTC ブラウザ",
+    "lead": "インストールが必要なのはホスト側だけ。出先の PC からは SSH ターミナルや手元のブラウザだけで、クラウド中継なしの直接接続ができます。",
+    "tui_heading": "1. ターミナルクイック接続（SSH + Kitty / Sixel / 24bit 半ブロック）",
+    "tui_body": "ホスト側で1回限り（5分間有効）の接続キーを発行すれば、ローカルの端末エミュレータ内でリモートデスクトップを直接操作できます。ゼロインストール起動スクリプトは SHA256SUMS.txt を検証してキャッシュし、端末サイズに合わせて仮想画面を自動リサイズします。",
+    "tui_points": [
+      "端末能力に応じて自動選択：Kitty Graphics（共有メモリ／圧縮直伝）、Sixel（Windows Terminal 1.25+ で検証済）、または汎用 24-bit Unicode 半ブロック。",
+      "低帯域データセーバー（--data-saver または Ctrl+] s）：約 8 fps・音声オフに抑え、モバイル回線でも安定動作。",
+      "--window を付ければネイティブ GUI ウィンドウで起動可能。終了は Ctrl+] Ctrl+] でクリーンに切断できます。"
+    ],
+    "web_heading": "2. 内蔵 HTTPS ブラウザ接続（ポート 48992・WebRTC）",
+    "web_body": "ホスト対応の DeskPort デスクトップには HTTPS WebRTC サーバーが標準内蔵されており、外部ゲートウェイも拡張機能もクラウドアカウントも不要です。",
+    "web_points": [
+      "同一 Tailscale アカウント端末からは macOS・Linux・Windows ホストへコード不要で自動接続。LAN 接続では 30 秒 TOTP コードと最大 7 日間のブラウザ記憶に対応。",
+      "接続を切らずに画質（省データ／バランス／高精細）と 50%〜200% ズームをリアルタイム切替。解像度・FPS・Mbps・RTT も常時表示。",
+      "双方向 UTF-8 クリップボード（最大 128 KiB・バックグラウンド監視なし）、スティッキー修飾キー、IME パネル、全画面キーボードロック、22 言語 UI を搭載。"
+    ],
+    "cli_heading": "3. SSH によるヘッドレス運用と CLI 診断",
+    "cli_body": "物理モニターなしでも SSH 経由で完結：deskport doctor でキャプチャ・コンポジタ・入力権限を診断し、deskport status --json で稼働状態を確認できます。",
+    "faqs": [
+      {
+        "q": "connect.sh や connect.ps1 を使う際、クライアント PC に DeskPort のインストールは必要ですか？",
+        "a": "不要です。スクリプトが対応プラットフォームの公式バイナリを取得し、SHA256SUMS.txt を検証したうえでローカルキャッシュから起動します。"
+      },
+      {
+        "q": "もっとも鮮明に表示できるターミナルはどれですか？",
+        "a": "Kitty Graphics 対応端末（Kitty・Ghostty・WezTerm）が最も精細で、次いで Sixel 対応端末（Windows Terminal 1.25+ など）、その他の TrueColor 端末は 24-bit 半ブロックに自動フォールバックします。"
+      },
+      {
+        "q": "HTTPS ブラウザ接続の映像は外部クラウドを経由しますか？",
+        "a": "いいえ。LAN または自前の VPN（Tailscale / WireGuard など）経由でホストとブラウザが直接 WebRTC 通信します。"
+      }
+    ]
+  },
+  "readme": {
+    "quick_label": "公式サイト＆ガイド",
+    "site": "公式サイト",
+    "vs": "Moonlight + Sunshine / Apollo / Parsec / RustDesk との比較",
+    "vd": "仮想ディスプレイガイド（macOS 5K / Linux Wayland / Windows）",
+    "tb": "ゼロインストール端末 TUI ＆ ブラウザ接続",
+    "cmp_intro": "これはワークフローとプラットフォームの比較で、リンク先の公式ドキュメントに基づき **2026-12-31** に確認したものです。レイテンシや画質のベンチマークではありません。各製品の機能やプラットフォームの制限は変わる可能性があります。",
+    "cmp_more": "公式サイトの詳しい比較と FAQ："
+  }
+}

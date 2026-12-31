@@ -1,0 +1,281 @@
+{
+  "lang": "vi",
+  "dir": "ltr",
+  "ui": {
+    "home": "DeskPort",
+    "breadcrumb_aria": "Đường dẫn điều hướng",
+    "nav_compare": "So sánh",
+    "expand_all": "Mở rộng tất cả",
+    "collapse_all": "Thu gọn tất cả",
+    "faq_heading": "Câu hỏi thường gặp",
+    "other_guides": "Hướng dẫn khác",
+    "cta_download": "Tải bản Desktop v2.9.8",
+    "cta_ios": "App Store (iPad & iPhone)",
+    "cta_android": "Android APK (v2.9.8)",
+    "cta_github": "Xem trên GitHub",
+    "cta_setup": "Cài đặt & Hỗ trợ",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "copy_failed": "Sao chép thất bại",
+    "cmd_host": "Tạo khóa dùng một lần (5 phút) trên máy chủ",
+    "cmd_posix": "Kết nối terminal không cần cài đặt trên macOS (arm64) & Linux (x86_64)",
+    "cmd_win": "Kết nối terminal không cần cài đặt trên Windows (PowerShell)",
+    "cmd_ssh": "Kết nối SSH một dòng + chế độ tiết kiệm dữ liệu"
+  },
+  "home": {
+    "title": "DeskPort — Remote Desktop Mã Nguồn Mở & Màn Hình Ảo (Thay Thế Moonlight/Sunshine)",
+    "desc": "Remote desktop mã nguồn mở độ trễ thấp cho macOS, Linux Wayland và Windows (v2.9.8) với màn hình ảo 5K/Wayland/Windows tích hợp, terminal TUI không cần cài đặt (Kitty/Sixel), trình duyệt HTTPS WebRTC và ứng dụng iPhone/iPad/Android. Không cần tài khoản đám mây.",
+    "guides_eyebrow": "So Sánh & Hướng Dẫn Chuyên Sâu",
+    "guides_title": "Đang tìm giải pháp thay thế Moonlight, Sunshine, Apollo, Parsec hay RustDesk?",
+    "guides_lead": "Khám phá cách DeskPort kết hợp màn hình ảo đa nền tảng, truy cập không cần cài đặt qua terminal/trình duyệt và kết nối LAN/VPN trực tiếp không qua máy chủ đám mây.",
+    "cards": [
+      {
+        "slug": "vs-moonlight-sunshine.html",
+        "eyebrow": "So sánh",
+        "title": "DeskPort so với Moonlight + Sunshine, Apollo, Parsec & RustDesk",
+        "desc": "So sánh quy trình làm việc, hệ điều hành host, màn hình ảo, truy cập không cài đặt và giấy phép — cùng cách chạy song song với Sunshine.",
+        "cta": "Xem so sánh đầy đủ →"
+      },
+      {
+        "slug": "virtual-display.html",
+        "eyebrow": "Màn hình ảo",
+        "title": "Màn Hình Ảo 5K cho Mac mini Không Màn Hình, Linux Wayland & Windows",
+        "desc": "Tự động tạo màn hình ảo HiDPI trên macOS Apple Silicon, KDE KWin, GNOME Mutter, Hyprland và Windows không cần đầu cắm HDMI giả.",
+        "cta": "Xem hướng dẫn màn hình ảo →"
+      },
+      {
+        "slug": "terminal-browser.html",
+        "eyebrow": "Không cần cài đặt",
+        "title": "Terminal TUI (SSH / Kitty / Sixel) & Trình Duyệt HTTPS WebRTC",
+        "desc": "Điều khiển máy tính ngay trong terminal bằng deskport key + connect.sh/connect.ps1 hoặc qua trình duyệt trên Tailscale/LAN không cần cài ứng dụng.",
+        "cta": "Xem hướng dẫn không cài đặt →"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "DeskPort khác gì với Moonlight + Sunshine gốc?",
+        "a": "DeskPort là nhánh phát triển độc lập gộp trình xem và máy chủ Sunshine tùy chỉnh vào một ứng dụng duy nhất, tích hợp sẵn màn hình ảo trên macOS, Linux Wayland và Windows, giữ phiên chạy nền với phím tắt gọi lại tức thì, cùng trình duyệt HTTPS WebRTC và terminal TUI không cài đặt. Do dùng giao thức ghép nối riêng, DeskPort không tương thích với Sunshine hay Moonlight gốc."
+      },
+      {
+        "q": "DeskPort có chạy trên Mac mini không màn hình hay Linux Wayland mà không cần HDMI dummy plug không?",
+        "a": "Có. Trên Mac Apple Silicon, DeskPort tạo màn hình ảo Quartz tối đa 5K HiDPI và tự dọn sạch khi ngắt kết nối. Trên Linux, ứng dụng hỗ trợ đầu ra ảo trên KDE Wayland (KWin), GNOME (Mutter) và Hyprland tương thích; bản Windows tích hợp sẵn trình điều khiển VDD. Lưu ý khởi động cùng hệ thống vẫn cần phiên đăng nhập đồ họa và không tự mở khóa FileVault."
+      },
+      {
+        "q": "DeskPort có phải giải pháp thay thế Apollo cho macOS và Linux không?",
+        "a": "Apollo là nhánh Sunshine phổ biến chỉ dành cho Windows để tạo màn hình ảo. DeskPort mang trải nghiệm màn hình ảo tự động này lên cả macOS Apple Silicon, Linux Wayland và Windows, kèm gọi lại từ nền, trình duyệt WebRTC và terminal TUI."
+      },
+      {
+        "q": "DeskPort có cần tài khoản đám mây, gói đăng ký hay máy chủ relay không?",
+        "a": "Không. Bản desktop, terminal TUI và truy cập trình duyệt HTTPS đều miễn phí và mã nguồn mở GPL-3.0 (kèm điều khoản No Claude cho đóng góp gốc). Mọi kết nối chạy trực tiếp qua LAN hoặc VPN riêng như Tailscale/WireGuard. Ứng dụng di động được phát hành riêng."
+      }
+    ]
+  },
+  "vs": {
+    "title": "DeskPort so với Moonlight + Sunshine, Apollo, Parsec & RustDesk | DeskPort",
+    "desc": "So sánh khách quan DeskPort với Moonlight + Sunshine, Apollo, Parsec và RustDesk về macOS, Linux Wayland, Windows, màn hình ảo và truy cập không cài đặt.",
+    "breadcrumb": "So sánh: Moonlight, Sunshine, Apollo, Parsec & RustDesk",
+    "h1": "DeskPort so với Moonlight + Sunshine, Apollo, Parsec & RustDesk",
+    "lead": "DeskPort là không gian làm việc remote desktop độc lập phát triển từ Moonlight Qt và Sunshine tùy chỉnh. Bảng dưới đây so sánh quy trình làm việc, màn hình ảo và kiến trúc với các lựa chọn phổ biến.",
+    "table_caption": "So sánh quy trình và nền tảng: DeskPort, Moonlight + Sunshine, Apollo, Parsec và RustDesk (kiểm tra 2026-12-31)",
+    "cols": ["Tiêu chí", "DeskPort", "Moonlight + Sunshine", "Apollo (nhánh Sunshine)", "Parsec", "RustDesk"],
+    "rows": [
+      [
+        "Quy trình chính",
+        "Không gian làm việc bền bỉ, ẩn và gọi lại một phím, tự khớp kích thước và bàn giao an toàn",
+        "Stream game và màn hình độ trễ thấp qua hai ứng dụng client/host riêng",
+        "Stream từ Windows kèm màn hình ảo riêng từng thiết bị (Moonlight/Artemis)",
+        "Remote desktop tương tác và cộng tác nhóm",
+        "Điều khiển từ xa tổng quát và hỗ trợ IT"
+      ],
+      [
+        "Máy chủ desktop",
+        "macOS Apple Silicon, Linux x86_64, Windows x64 & ARM64 (chung một app; Flatpak chỉ xem)",
+        "Windows, macOS, Linux và FreeBSD tùy giới hạn từng hệ điều hành",
+        "Chỉ Windows (host)",
+        "Windows và macOS; Linux không thể làm host",
+        "Windows, macOS và Linux"
+      ],
+      [
+        "Màn hình ảo & tự động co giãn",
+        "Tích hợp sẵn trên macOS (5K Quartz), Linux Wayland (KWin/Mutter/Hyprland) & Windows VDD; tự khôi phục bố cục",
+        "Cần tự cài driver bên thứ ba, script hoặc đầu cắm HDMI giả theo từng OS",
+        "Driver màn hình ảo tích hợp sẵn cho Windows theo từng client",
+        "Màn hình ảo Windows/macOS (nhiều màn hình ảo ở gói trả phí)",
+        "Tùy chọn màn hình vật lý/riêng tư cơ bản, không có luồng màn hình ảo thống nhất"
+      ],
+      [
+        "Trình duyệt / terminal không cài đặt",
+        "Trình duyệt HTTPS WebRTC tích hợp (:48992) + Terminal TUI (Kitty/Sixel/24-bit qua connect.sh / connect.ps1)",
+        "Cần cài ứng dụng Moonlight",
+        "Cần ứng dụng Moonlight hoặc Artemis",
+        "Trình duyệt Chromium được hỗ trợ (cần tài khoản)",
+        "Tùy chọn web client tự host hoặc gói Pro"
+      ],
+      [
+        "Ứng dụng di động",
+        "iPhone/iPad gốc (App Store) & Android APK hỗ trợ chạm/trackpad + bàn phím PC",
+        "iOS/iPadOS và Android (Moonlight)",
+        "Android (Artemis) & client Moonlight",
+        "Chỉ Android; không có ứng dụng iOS/iPadOS",
+        "iOS/iPadOS và Android (iOS chỉ xem)"
+      ],
+      [
+        "Cài đặt & ghép nối",
+        "Cài một app duy nhất cho cả xem và chia sẻ; duyệt thiết bị tại chỗ và xác nhận tiếp quản",
+        "Cài và cấu hình Sunshine riêng rồi ghép nối Moonlight bằng PIN",
+        "Cài Apollo trên Windows rồi ghép nối Artemis/Moonlight",
+        "Tài khoản đám mây Parsec và ứng dụng",
+        "Máy chủ ID/relay công cộng hoặc tự dựng hbbs/hbbr"
+      ],
+      [
+        "Mạng & quyền riêng tư",
+        "LAN trực tiếp hoặc VPN riêng (Tailscale/WireGuard); không tài khoản đám mây hay relay",
+        "Tự host; dùng LAN/VPN riêng",
+        "Tự host; dùng LAN/VPN riêng",
+        "Tài khoản Parsec và hạ tầng tín hiệu đám mây",
+        "Relay công cộng hoặc máy chủ OSS/Pro tự host"
+      ],
+      [
+        "Mã nguồn & giấy phép",
+        "Miễn phí GPL-3.0 (+ No Claude cho mã gốc) bản desktop/TUI/Web; app di động trả phí riêng",
+        "Client và host mã nguồn mở",
+        "Host mã nguồn mở (GPL-3.0)",
+        "Phần mềm độc quyền và dịch vụ thương mại",
+        "Client và máy chủ OSS mở; có gói Pro thương mại"
+      ]
+    ],
+    "why_heading": "Vì sao tạo DeskPort bên cạnh Moonlight + Sunshine",
+    "why_points": [
+      "Một lần cài thay vì hai ứng dụng: cài DeskPort trên macOS, Linux hoặc Windows để vừa xem vừa chia sẻ kèm xác thực thiết bị cục bộ.",
+      "Màn hình ảo đa nền tảng tích hợp sẵn: không cần đầu cắm HDMI giả hay script thủ công trên Apple Silicon, Linux Wayland tương thích và Windows.",
+      "Tối ưu cho công việc hằng ngày: đóng cửa sổ vẫn giữ kết nối nền, gọi lại ngay bằng Meta + ', nhả phím chuột khi ẩn và đồng bộ bảng nhớ tạm theo nhu cầu.",
+      "Truy cập không cần cài đặt từ máy khác: chạy deskport key qua SSH để mở terminal TUI (Kitty/Sixel/24-bit) hoặc mở trình duyệt HTTPS WebRTC tại cổng 48992."
+    ],
+    "coexist_heading": "Chạy song song & giới hạn rõ ràng",
+    "coexist_body": "DeskPort dùng tệp chạy, thư mục cấu hình Qt, mã ứng dụng và cổng mặc định (48989) riêng biệt nên không chạm vào Moonlight hay Sunshine hiện có. Luôn ghép nối client DeskPort với host DeskPort. Ứng dụng không có máy chủ relay công cộng: hãy dùng LAN hoặc VPN riêng như Tailscale/WireGuard.",
+    "sources_note": "Kiểm tra theo tài liệu chính thức của Moonlight, Sunshine, Apollo, Parsec và RustDesk vào ngày 2026-12-31. Đây là so sánh quy trình và nền tảng, không phải bài đo độ trễ hay chất lượng hình ảnh.",
+    "faqs": [
+      {
+        "q": "Có thể dùng Moonlight gốc kết nối máy chủ DeskPort hoặc DeskPort kết nối Sunshine gốc không?",
+        "a": "Không. Ghép nối thiết bị, thông báo tiếp quản, thương lượng màn hình ảo, bảng nhớ tạm và truy cập trình duyệt đều yêu cầu DeskPort ở cả hai đầu."
+      },
+      {
+        "q": "Tôi đã dùng Apollo trên Windows — vì sao nên xem DeskPort?",
+        "a": "Nếu chỉ stream game từ Windows, Apollo rất tuyệt. Nếu bạn muốn trải nghiệm màn hình ảo tự động tương tự trên cả macOS Apple Silicon và Linux Wayland kèm gọi lại nền, trình duyệt và terminal TUI, DeskPort gom tất cả vào một."
+      },
+      {
+        "q": "Khi nào nên chọn RustDesk hoặc Parsec?",
+        "a": "Chọn RustDesk để hỗ trợ IT qua máy chủ relay công cộng không cần VPN, hoặc Parsec cho cộng tác nhóm có tài khoản đám mây. Chọn DeskPort khi muốn kết nối thẳng LAN/VPN không tài khoản kèm màn hình ảo."
+      },
+      {
+        "q": "Có thể cài DeskPort song song với Moonlight và Sunshine không?",
+        "a": "Có. Thư mục cấu hình, cổng mạng và định danh ứng dụng hoàn toàn tách biệt."
+      }
+    ]
+  },
+  "vd": {
+    "title": "Màn Hình Ảo Tự Thích Ứng cho Mac mini 5K, Linux Wayland & Windows | DeskPort",
+    "desc": "Tạo màn hình ảo 5K HiDPI trên Mac Apple Silicon không màn hình, Linux Wayland (KDE KWin, GNOME Mutter, Hyprland) và Windows x64/ARM64 không cần HDMI dummy plug.",
+    "breadcrumb": "Màn hình ảo thích ứng",
+    "h1": "Màn Hình Ảo Thích Ứng cho Mac mini, Linux Wayland & Windows",
+    "lead": "Không còn viền đen lệch tỷ lệ hay đầu cắm HDMI giả. DeskPort tạo màn hình ảo khớp với laptop, máy tính bảng, điện thoại, trình duyệt hoặc terminal rồi khôi phục bố cục màn hình khi ngắt kết nối.",
+    "table_caption": "Hỗ trợ màn hình ảo gốc trên các hệ điều hành máy chủ DeskPort",
+    "cols": ["HĐH Máy chủ", "Cơ chế màn hình ảo", "Tự khớp kích thước & HiDPI", "Yêu cầu & giới hạn"],
+    "rows": [
+      [
+        "macOS (Apple Silicon)",
+        "Màn hình ảo gốc Quartz / CoreGraphics (tối đa 5K HiDPI)",
+        "Khớp cửa sổ, tỷ lệ iPad/iPhone hoặc trình duyệt; tự xóa khi ngắt kết nối",
+        "Cần quyền Ghi màn hình, Trợ năng và phiên đăng nhập đồ họa đang mở; không mở khóa FileVault"
+      ],
+      [
+        "Linux KDE Wayland (KWin)",
+        "Đầu ra ảo gốc KWin (bao gồm cơ chế dự phòng KWin 6.8)",
+        "Tự điều chỉnh độ phân giải và tỷ lệ cho desktop, di động, trình duyệt và terminal",
+        "Gói gốc, Nix và AppImage tự đăng ký quyền; Flatpak chỉ xem"
+      ],
+      [
+        "Linux GNOME (Mutter) & Hyprland / X11",
+        "Đầu ra ảo/headless của compositor kèm khôi phục trạng thái",
+        "Không gian làm việc tự thích ứng trên compositor tương thích",
+        "Phụ thuộc quyền compositor, cổng ghi màn hình và trình điều khiển GPU"
+      ],
+      [
+        "Windows (x64 & ARM64)",
+        "Trình điều khiển Virtual Display Driver (VDD) tích hợp trong bộ cài đầy đủ",
+        "Hỗ trợ tỷ lệ DPI hệ thống và khôi phục bố cục nhiều màn hình",
+        "Dùng bộ cài Setup đầy đủ để làm host (bản ZIP di động chỉ xem)"
+      ]
+    ],
+    "policies_heading": "Ba chính sách hiển thị trên máy chủ",
+    "policies": [
+      "Màn hình ảo chính + phản chiếu: hiển thị màn hình ảo khớp thiết bị khách đồng thời phản chiếu màn hình vật lý.",
+      "Màn hình ảo chính + tắt màn hình khác: cô lập phiên làm việc trên màn hình ảo sạch, tắt màn hình vật lý và tự khôi phục bố cục ban đầu khi thoát.",
+      "Không gian mở rộng: thêm màn hình ảo bên cạnh màn hình hiện có trên máy chủ hỗ trợ."
+    ],
+    "mobile_heading": "Tối ưu cho iPad, iPhone, Android và môi trường đa hệ điều hành",
+    "mobile_body": "Khi kết nối từ iPad, iPhone hoặc Android, DeskPort tự đàm phán tỷ lệ dọc hoặc ngang thay vì ép màn hình 16:9 vào khung viền đen, kết hợp chạm trực tiếp, trackpad, Quick Ball và bàn phím PC đầy đủ.",
+    "limits_heading": "Ghi chú kỹ thuật minh bạch",
+    "limits_body": "Thay đổi độ phân giải hoặc xoay màn hình sẽ kết nối lại luồng video trong giây lát thay vì đổi kích thước không ngắt. Tùy chọn khởi động khi đăng nhập cần phiên đồ họa hoạt động và không bỏ qua FileVault.",
+    "faqs": [
+      {
+        "q": "Mac mini không gắn màn hình có cần đầu cắm HDMI/DisplayPort giả không?",
+        "a": "Không. Trên Mac Apple Silicon, DeskPort tạo màn hình ảo bằng phần mềm lên tới 5K HiDPI và gỡ bỏ khi kết thúc phiên."
+      },
+      {
+        "q": "Màn hình ảo Linux Wayland có chạy trên NixOS, Arch, Ubuntu và Fedora không?",
+        "a": "Có, trên môi trường KDE Wayland (KWin), GNOME Mutter và Hyprland tương thích bằng gói DEB, RPM, Arch zst, Nix flake, bản di động hoặc AppImage (Flatpak chỉ hỗ trợ xem)."
+      },
+      {
+        "q": "Ngắt kết nối xong có bị rối thứ tự màn hình vật lý không?",
+        "a": "DeskPort lưu bố cục màn hình trước khi chuyển và tự động khôi phục khi đóng phiên."
+      }
+    ]
+  },
+  "tb": {
+    "title": "Terminal TUI Không Cài Đặt (SSH/Kitty/Sixel) & Trình Duyệt HTTPS WebRTC | DeskPort",
+    "desc": "Điều khiển máy tính từ xa ngay trong terminal Kitty, Sixel hoặc 24-bit bằng deskport key, hoặc qua trình duyệt HTTPS WebRTC và Tailscale không cần cài ứng dụng.",
+    "breadcrumb": "Terminal TUI & Trình duyệt",
+    "h1": "Remote Desktop Không Cài Đặt: Terminal TUI & Trình Duyệt HTTPS WebRTC",
+    "lead": "Chỉ cần cài DeskPort trên máy chủ. Từ bất kỳ máy tính nào khác, bạn có thể kết nối trực tiếp trong terminal SSH hoặc trình duyệt hiện đại mà không qua máy chủ đám mây.",
+    "tui_heading": "1. Kết nối nhanh trong Terminal (SSH + Kitty / Sixel / 24-bit)",
+    "tui_body": "Tạo khóa dùng một lần 5 phút trên bất kỳ máy chủ DeskPort nào (macOS, Linux hoặc Windows) rồi điều khiển desktop ngay trong terminal. Script tự động xác minh SHA256SUMS.txt, lưu bộ nhớ đệm cục bộ, co giãn màn hình ảo theo terminal và chuyển tiếp chuột/bàn phím.",
+    "tui_points": [
+      "Tự động chọn giao thức: Kitty Graphics (bộ nhớ dùng chung hoặc nén), Sixel (đã kiểm chứng trên Windows Terminal 1.25+), hoặc khối nửa Unicode 24-bit phổ quát.",
+      "Chế độ tiết kiệm dữ liệu (--data-saver hoặc Ctrl+] s): giới hạn ~8 fps và tắt âm thanh cho mạng di động hoặc độ trễ cao.",
+      "Thêm --window để mở cửa sổ GUI gốc; thoát gọn bất cứ lúc nào bằng Ctrl+] Ctrl+]."
+    ],
+    "web_heading": "2. Trình duyệt HTTPS WebRTC tích hợp (cổng 48992)",
+    "web_body": "Mọi máy chủ DeskPort đều tích hợp sẵn máy chủ web HTTPS WebRTC — không cần cổng trung gian ngoài, tài khoản đám mây hay tiện ích mở rộng.",
+    "web_points": [
+      "Đăng nhập không cần mã qua Tailscale cho thiết bị cùng tailnet (macOS, Linux, Windows); trong LAN dùng mã TOTP 30 giây và tùy chọn ghi nhớ 7 ngày.",
+      "Đổi chất lượng trực tiếp (Tiết kiệm / Cân bằng / Sắc nét) và thu phóng 50%–200% không rớt kết nối, kèm thông số độ phân giải, FPS, Mbps và RTT.",
+      "Ngăn phụ không che khuất cho bảng nhớ tạm UTF-8 hai chiều (tối đa 128 KiB, không thăm dò nền), phím bổ trợ dính, khung IME cục bộ, khóa bàn phím toàn màn hình và 22 ngôn ngữ."
+    ],
+    "cli_heading": "3. Quản trị SSH & chẩn đoán CLI",
+    "cli_body": "Quản lý máy chủ không màn hình hoàn toàn qua SSH: chạy deskport doctor để kiểm tra quyền ghi hình và nhập liệu, deskport status --json để xem trạng thái trực tiếp.",
+    "faqs": [
+      {
+        "q": "Dùng connect.sh hay connect.ps1 có cần cài DeskPort trên máy khách không?",
+        "a": "Không. Chỉ máy chủ cần cài DeskPort. Script sẽ tải tệp thực thi chính thức, đối chiếu SHA-256 trong SHA256SUMS.txt và chạy từ bộ nhớ đệm cục bộ."
+      },
+      {
+        "q": "Terminal nào hiển thị TUI sắc nét nhất?",
+        "a": "Terminal hỗ trợ Kitty Graphics (Kitty, Ghostty, WezTerm) cho hình ảnh nét nhất, tiếp theo là Sixel (như Windows Terminal 1.25+), còn các terminal truecolor khác tự động dùng chế độ 24-bit."
+      },
+      {
+        "q": "Truy cập trình duyệt HTTPS có đi qua máy chủ đám mây của DeskPort không?",
+        "a": "Không. Trình duyệt kết nối trực tiếp tới máy chủ qua LAN hoặc VPN riêng (Tailscale/WireGuard) bằng HTTPS cục bộ và WebRTC."
+      }
+    ]
+  },
+  "readme": {
+    "quick_label": "Trang web & hướng dẫn",
+    "site": "Trang web chính thức",
+    "vs": "so với Moonlight + Sunshine / Apollo / Parsec / RustDesk",
+    "vd": "Hướng dẫn màn hình ảo (macOS 5K / Linux Wayland / Windows)",
+    "tb": "Terminal TUI không cài đặt & trình duyệt HTTPS",
+    "cmp_intro": "Đây là bảng so sánh quy trình làm việc và nền tảng được đối chiếu với tài liệu chính thức vào ngày **2026-12-31**, không phải bài đo độ trễ hay chất lượng hình ảnh. Tính năng và giới hạn có thể thay đổi.",
+    "cmp_more": "Xem so sánh đầy đủ và câu hỏi thường gặp trên trang web:"
+  }
+}

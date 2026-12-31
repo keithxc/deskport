@@ -1,0 +1,281 @@
+{
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "ui": {
+    "home": "DeskPort",
+    "breadcrumb_aria": "面包屑导航",
+    "nav_compare": "产品对比",
+    "expand_all": "全部展开",
+    "collapse_all": "全部收起",
+    "faq_heading": "常见问题",
+    "other_guides": "更多专题指南",
+    "cta_download": "下载桌面版 v2.9.8",
+    "cta_ios": "iPad / iPhone App Store",
+    "cta_android": "Android APK (v2.9.8)",
+    "cta_github": "访问 GitHub 仓库",
+    "cta_setup": "设置与支持",
+    "copy": "复制",
+    "copied": "已复制",
+    "copy_failed": "复制失败",
+    "cmd_host": "在主机端生成一次性 5 分钟连接密钥",
+    "cmd_posix": "macOS (arm64) 与 Linux (x86_64) 零安装终端直连",
+    "cmd_win": "Windows (PowerShell) 零安装终端直连",
+    "cmd_ssh": "SSH 管道一键直连 + 低带宽省流模式"
+  },
+  "home": {
+    "title": "DeskPort — 开源低延迟远程桌面与自适应虚拟显示器（Moonlight/Sunshine 替代）",
+    "desc": "面向 macOS、Linux Wayland 与 Windows 的开源低延迟远程桌面（v2.9.8），内置 5K/Wayland/Windows 虚拟显示器、零安装终端 TUI（Kitty/Sixel）与 HTTPS WebRTC 浏览器访问，并支持原生 iPhone/iPad/Android 客户端，无需云账号。",
+    "guides_eyebrow": "产品对比与深度指南",
+    "guides_title": "正在寻找 Moonlight、Sunshine、Apollo、Parsec 或 RustDesk 替代方案？",
+    "guides_lead": "了解 DeskPort 如何在不依赖云账号和中转服务器的前提下，提供跨平台原生虚拟屏、终端 TUI 与浏览器零安装访问。",
+    "cards": [
+      {
+        "slug": "vs-moonlight-sunshine.html",
+        "eyebrow": "同类对比",
+        "title": "DeskPort 对比 Moonlight + Sunshine、Apollo、Parsec 与 RustDesk",
+        "desc": "从工作流、主机系统、虚拟显示器、零安装访问、网络隐私与开源协议逐项对比，并说明如何与现有 Sunshine 共存。",
+        "cta": "查看完整对比 →"
+      },
+      {
+        "slug": "virtual-display.html",
+        "eyebrow": "虚拟显示器",
+        "title": "无头 Mac mini 5K、Linux Wayland 与 Windows 自适应虚拟屏",
+        "desc": "无需 HDMI 显卡欺骗器，在 macOS Apple Silicon、KDE KWin、GNOME Mutter、Hyprland 与 Windows 上按客户端自动创建并回收虚拟屏。",
+        "cta": "查看虚拟屏指南 →"
+      },
+      {
+        "slug": "terminal-browser.html",
+        "eyebrow": "零安装访问",
+        "title": "终端 TUI（SSH / Kitty / Sixel）与 HTTPS WebRTC 浏览器远程桌面",
+        "desc": "客户端免装应用：通过 deskport key + connect.sh/connect.ps1 在终端里直接操作远程桌面，或通过 Tailscale / 局域网浏览器直连。",
+        "cta": "查看零安装指南 →"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "DeskPort 和原版 Moonlight + Sunshine 有什么区别？",
+        "a": "DeskPort 是基于 Moonlight Qt 与修补版 Sunshine 的独立衍生项目：把客户端与主机端整合为一个桌面应用，原生内置 macOS / Linux Wayland / Windows 自适应虚拟显示器，支持关闭窗口后台常驻与一键唤回，并自带 HTTPS WebRTC 浏览器访问和零安装终端 TUI。由于使用独立设备绑定协议，DeskPort 不兼容原版 Sunshine 主机或原版 Moonlight 客户端。"
+      },
+      {
+        "q": "无头 Mac mini 或 Linux Wayland 不插 HDMI 诱骗器能用虚拟屏吗？",
+        "a": "可以。在 Apple Silicon Mac 上，DeskPort 通过原生 Quartz 接口动态创建最高 5K HiDPI 虚拟屏，断开后自动清理；Linux 端支持 KDE Wayland (KWin)、GNOME (Mutter) 与 Hyprland 等合成器的自适应输出；Windows 完整安装包内置虚拟显示器驱动（VDD）。注意：登录自启仍需活动的图形登录会话，不会自动解锁 FileVault。"
+      },
+      {
+        "q": "DeskPort 能作为 Apollo 的 macOS / Linux 跨平台替代品吗？",
+        "a": "Apollo 是 Windows 平台上非常优秀的带虚拟屏 Sunshine 分支。如果你希望在 macOS Apple Silicon、Linux Wayland 与 Windows 上获得同样开箱即用的自适应虚拟屏，同时拥有桌面常驻唤回、浏览器访问和终端 TUI，DeskPort 正是为此设计。"
+      },
+      {
+        "q": "DeskPort 需要注册云账号、订阅付费或依赖第三方中转服务器吗？",
+        "a": "不需要。桌面端、终端 TUI 与 HTTPS 浏览器访问均免费开源（GPL-3.0，原创贡献含 No Claude 附加条款），连接完全走你自己的局域网或 Tailscale / WireGuard 等私有 VPN，无云账号、无中转。原生 iPhone/iPad 与 Android 客户端单独分发，用于支持证书签名与持续开发。"
+      }
+    ]
+  },
+  "vs": {
+    "title": "DeskPort 对比 Moonlight + Sunshine、Apollo、Parsec 与 RustDesk | DeskPort",
+    "desc": "客观对比 DeskPort 与 Moonlight + Sunshine、Apollo、Parsec、RustDesk 在 macOS、Linux Wayland、Windows 虚拟屏、零安装访问与网络架构上的差异。",
+    "breadcrumb": "对比：Moonlight、Sunshine、Apollo、Parsec 与 RustDesk",
+    "h1": "DeskPort 对比 Moonlight + Sunshine、Apollo、Parsec 与 RustDesk",
+    "lead": "DeskPort 是继承自 Moonlight Qt 并整合修补版 Sunshine 的独立远程桌面工作区。下表客观梳理它在工作流、跨平台虚拟显示器、零安装入口和网络隐私方面与同类工具的差异。",
+    "table_caption": "DeskPort 与 Moonlight + Sunshine、Apollo、Parsec、RustDesk 工作流与平台对比（核对日期：2026-12-31）",
+    "cols": ["对比维度", "DeskPort", "Moonlight + Sunshine", "Apollo（Sunshine 分支）", "Parsec", "RustDesk"],
+    "rows": [
+      [
+        "主要工作流",
+        "常驻远程桌面工作区、隐藏与一键唤回、自适应分辨率、跨设备安全接管",
+        "通过独立的客户端与主机端进行低延迟游戏/桌面串流",
+        "面向 Windows 的游戏/桌面串流与每客户端虚拟显示器（配合 Moonlight/Artemis）",
+        "交互式远程桌面、创意办公与团队协作",
+        "通用远程控制与 IT 技术支持"
+      ],
+      [
+        "桌面主机平台",
+        "macOS Apple Silicon、Linux x86_64、Windows x64 与 ARM64（单应用内置主机；Flatpak 仅查看）",
+        "Windows、macOS、Linux 与 FreeBSD（受各平台能力限制）",
+        "仅 Windows 主机端",
+        "Windows 与 macOS；Linux 不能作为主机",
+        "Windows、macOS 与 Linux"
+      ],
+      [
+        "虚拟屏与自适应缩放",
+        "内置跨平台方案：macOS 5K Quartz、Linux Wayland (KWin/Mutter/Hyprland) 与 Windows VDD，断开自动恢复布局",
+        "需按系统自行折腾虚拟屏驱动、脚本或 HDMI 诱骗器",
+        "Windows 内置虚拟显示器驱动并按客户端匹配分辨率",
+        "Windows/macOS 支持虚拟屏（多虚拟屏需付费版）",
+        "侧重物理屏控制与隐私屏，缺少统一的自适应虚拟屏工作流"
+      ],
+      [
+        "零安装浏览器 / 终端",
+        "内置 HTTPS WebRTC 浏览器（:48992）+ 终端 TUI（Kitty/Sixel/真彩半块，支持 connect.sh / connect.ps1）",
+        "客户端需安装 Moonlight 应用",
+        "客户端需安装 Moonlight 或 Artemis",
+        "支持受限 Chromium 网页端（需登录账号）",
+        "支持自建或 Pro 网页端"
+      ],
+      [
+        "移动客户端",
+        "原生 iPhone/iPad（App Store）与 Android APK，支持直触/触控板与完整 PC 键盘",
+        "iOS/iPadOS 与 Android（Moonlight）",
+        "Android（Artemis）与 Moonlight 客户端",
+        "仅 Android；无 iOS/iPadOS 客户端",
+        "iOS/iPadOS 与 Android（iOS 仅查看）"
+      ],
+      [
+        "安装与配对",
+        "桌面端装一个应用即含查看与共享；主机本机批准授权与接管确认",
+        "需分别安装配置 Sunshine 与 Moonlight，再通过 PIN 配对",
+        "在 Windows 安装 Apollo 主机，再配对 Artemis/Moonlight",
+        "需注册 Parsec 云账号并安装应用",
+        "公共 ID/中继服务器，或自建 hbbs/hbbr 服务器"
+      ],
+      [
+        "网络与隐私",
+        "直连局域网或自备 VPN（Tailscale/WireGuard）；无云账号、无中转服务器",
+        "自建串流；自行打通局域网或 VPN",
+        "自建串流；自行打通局域网或 VPN",
+        "依赖 Parsec 账号与云端信令服务",
+        "公共中继基础设施或自建 OSS/Pro 服务器"
+      ],
+      [
+        "源码与授权",
+        "桌面/TUI/网页端开源免费（GPL-3.0，原创代码含 No Claude 条款）；移动端付费独立分发",
+        "客户端与主机端均开源",
+        "主机端开源（GPL-3.0）",
+        "闭源专有应用与商业服务",
+        "客户端与 OSS 服务端开源；另有商业 Pro 版"
+      ]
+    ],
+    "why_heading": "为什么在 Moonlight + Sunshine 之外单独做 DeskPort？",
+    "why_points": [
+      "一个桌面包解决查看与共享：在 macOS、Linux 或 Windows 上只需装一个 DeskPort，无需分别维护 Sunshine WebUI 与 Moonlight，并自带主机端设备授权和接管确认。",
+      "跨平台原生虚拟显示器：无需买 HDMI 欺骗器或手写分辨率切换脚本，在 macOS Apple Silicon、兼容的 Linux Wayland 合成器和 Windows 上自动创建、适配并清理虚拟屏。",
+      "为日常办公而非纯游戏手柄设计：关闭窗口后会话常驻后台，全局快捷键（Meta + '）一键唤回，隐藏时自动释放远程输入，按需同步文本/图片/文件剪贴板。",
+      "临时借用电脑也能零安装接入：通过 SSH 运行 deskport key 即可在终端里直接显示远程桌面（Kitty / Sixel / 24-bit），或用任意现代浏览器打开 48992 端口的 HTTPS WebRTC 入口。"
+    ],
+    "coexist_heading": "共存说明与清晰边界",
+    "coexist_body": "DeskPort 使用独立的可执行文件、Qt 配置目录、应用 ID 与默认端口（48989），绝不会读取或修改你原有的 Moonlight / Sunshine 配置与凭据。请注意：DeskPort 客户端必须连接 DeskPort 主机，不兼容原版 Sunshine 或原版 Moonlight；此外 DeskPort 不提供公网中转服务器，异地访问请配合 Tailscale、WireGuard 等你自己的 VPN。",
+    "sources_note": "对照 Moonlight、Sunshine、Apollo、Parsec 与 RustDesk 官方文档于 2026-12-31 核对。本表聚焦工作流与平台架构，并非延迟或画质跑分评测。",
+    "faqs": [
+      {
+        "q": "可以用原版 Moonlight 连接 DeskPort 主机，或者用 DeskPort 连接原版 Sunshine 吗？",
+        "a": "不行。DeskPort 的设备绑定、接管提示、自适应虚拟屏协商、剪贴板与浏览器访问都需要 DeskPort 客户端配对支持主机功能的 DeskPort 桌面端。"
+      },
+      {
+        "q": "我已经在 Windows 上用 Apollo 了，DeskPort 的优势在哪？",
+        "a": "如果你只远程 Windows 游戏主机，Apollo 非常合适。如果你需要同时在 macOS Apple Silicon、Linux Wayland（KDE/GNOME/Hyprland）和 Windows 上使用自动虚拟屏，并且需要后台常驻一键唤回、HTTPS 浏览器访问和终端 TUI，DeskPort 提供的是全平台一体化体验。"
+      },
+      {
+        "q": "什么情况下更适合选 RustDesk 或 Parsec？",
+        "a": "如果你需要帮陌生人或无 VPN 环境穿过复杂 NAT 做远程协助，RustDesk 的中继架构更合适；如果需要多人协作或云端账号管理，可以考虑 Parsec；如果你追求零云账号、直连局域网/Tailscale 且带跨平台虚拟屏的高帧率工作区，选 DeskPort。"
+      },
+      {
+        "q": "DeskPort 可以和电脑上已装的 Moonlight / Sunshine 同时存在吗？",
+        "a": "可以。DeskPort 拥有完全独立的配置目录、端口与应用标识，互不干扰。"
+      }
+    ]
+  },
+  "vd": {
+    "title": "无头 Mac mini 5K、Linux Wayland 与 Windows 自适应虚拟显示器远程桌面 | DeskPort",
+    "desc": "无需 HDMI 显卡欺骗器，使用 DeskPort 在 Apple Silicon Mac、Linux Wayland（KDE KWin / GNOME Mutter / Hyprland）与 Windows x64/ARM64 上自动创建 5K HiDPI 虚拟屏。",
+    "breadcrumb": "自适应虚拟显示器",
+    "h1": "无头 Mac mini 5K、Linux Wayland 与 Windows 自适应虚拟显示器",
+    "lead": "不再为远程屏幕比例错位、字太小或插 HDMI 欺骗器发愁。DeskPort 会按你的笔记本窗口、iPad、手机、浏览器或终端尺寸动态创建原生虚拟屏，断开连接时自动恢复原有屏幕布局。",
+    "table_caption": "DeskPort 桌面主机在各操作系统上的原生虚拟显示器能力",
+    "cols": ["主机系统", "虚拟显示器机制", "自适应尺寸与 HiDPI", "前提与边界说明"],
+    "rows": [
+      [
+        "macOS（Apple Silicon）",
+        "原生 Quartz / CoreGraphics 虚拟显示器（最高 5K HiDPI）",
+        "自动匹配桌面窗口、iPad/iPhone 比例或浏览器尺寸，断开即清理",
+        "需授予屏幕录制与辅助功能权限，并处于已登录的图形会话；不解锁 FileVault"
+      ],
+      [
+        "Linux KDE Wayland (KWin)",
+        "原生 KWin 虚拟输出（含 KWin 6.8 回退兼容路径）",
+        "面向桌面、移动端、浏览器与终端客户端自动调整分辨率与缩放",
+        "原生包、Nix 与 AppImage 会配置所需合成器权限；Flatpak 仅支持查看"
+      ],
+      [
+        "Linux GNOME (Mutter) / Hyprland / X11",
+        "合成器虚拟/无头输出与受保护的显示租约机制",
+        "在支持的合成器上实现自适应工作区并恢复原有显示状态",
+        "实际能力取决于当前合成器权限、采集 portal 与显卡驱动支持"
+      ],
+      [
+        "Windows（x64 与 ARM64）",
+        "完整安装程序内置虚拟显示器驱动（VDD）",
+        "支持系统 DPI 缩放自适应，并在会话结束时恢复多屏布局",
+        "作为主机需安装完整 Setup 安装包（便携 ZIP 仅提供查看端）"
+      ]
+    ],
+    "policies_heading": "三种主机显示策略",
+    "policies": [
+      "虚拟主屏 + 镜像物理屏：生成匹配客户端尺寸的虚拟主屏，同时让物理显示器保持镜像。",
+      "虚拟主屏 + 关闭其他屏幕：远程会话独占干净的虚拟画布并暂时关闭物理屏幕，断开连接后自动还原原有显示器排列。",
+      "扩展工作区：在支持的主机上将虚拟屏作为扩展显示器使用，为现有桌面增加一块独立远程屏幕。"
+    ],
+    "mobile_heading": "为 iPad、iPhone、Android 与多系统协同而生",
+    "mobile_body": "用 iPad、iPhone 或 Android 手机连接电脑时，DeskPort 会自动协商横屏或竖屏原生分辨率，不再把 16:9 桌面硬塞进带大黑边的平板或竖屏手机里，并搭配直触/触控板模式、悬浮快捷球与完整 5/6 行 PC 键盘。",
+    "limits_heading": "客观技术说明",
+    "limits_body": "调整分辨率或横竖屏切换时，视频流会进行短暂重连，并非无缝编码器热切换。可选的登录自启与 macOS 恢复功能依赖活动的图形用户会话及系统授权，不会绕过 FileVault 或替你自动登录系统。",
+    "faqs": [
+      {
+        "q": "无头 Mac mini 远程办公还需要买 HDMI / DP 显卡欺骗器吗？",
+        "a": "不需要。在 Apple Silicon Mac 上，DeskPort 会通过系统原生接口按需创建最高 5K HiDPI 虚拟显示器，并在断开后清理。只需保持图形会话已登录并授予屏幕录制与辅助功能权限。"
+      },
+      {
+        "q": "Linux Wayland 虚拟屏支持 NixOS、Arch、Ubuntu 和 Fedora 吗？",
+        "a": "支持。在兼容的 KDE Wayland (KWin)、GNOME Mutter 与 Hyprland 环境下，安装 DeskPort 的 DEB、RPM、Arch zst、Nix Flake、便携包或 AppImage 即可启用主机功能；Flatpak 仅提供查看功能。"
+      },
+      {
+        "q": "远程断开后，我原来的多显示器排列会被打乱吗？",
+        "a": "DeskPort 会在切换显示策略前记录原始布局，会话结束后自动恢复保存的显示器排列。"
+      }
+    ]
+  },
+  "tb": {
+    "title": "零安装终端 TUI（SSH / Kitty / Sixel）与 HTTPS WebRTC 浏览器远程桌面 | DeskPort",
+    "desc": "客户端无需安装软件：通过 deskport key 在 Kitty、Sixel 或 24 位真彩终端中直接操作远程桌面，或通过局域网 / Tailscale 浏览器 HTTPS WebRTC 直连。",
+    "breadcrumb": "终端 TUI 与浏览器访问",
+    "h1": "零安装远程桌面：终端 TUI 与 HTTPS WebRTC 浏览器直连",
+    "lead": "只需在主机端安装 DeskPort。外出或临时借用其他电脑时，直接在 SSH 终端或任意现代浏览器中连接远程桌面——全程局域网或私有 VPN 直连，无云端中转。",
+    "tui_heading": "1. 终端快速连接（SSH + Kitty / Sixel / 24-bit 真彩半块）",
+    "tui_body": "在任意 DeskPort 桌面主机（macOS、Linux 或 Windows）上生成一次性 5 分钟连接密钥，即可在本地终端窗口内直接渲染并交互远程桌面。零安装启动脚本会自动核验 SHA256SUMS.txt 校验和并本地缓存，按终端尺寸自动调整远端虚拟屏分辨率，完整转发鼠标与键盘输入。",
+    "tui_points": [
+      "自动选择最佳终端图形协议：Kitty Graphics（共享内存或压缩直传）、Sixel（已实测 Windows Terminal 1.25+）或通用 24-bit Unicode 半块字符。",
+      "低带宽省流模式（--data-saver 或 Ctrl+] s）：帧率限制在约 8 fps 并关闭音频，适合蜂窝移动网络或高延迟跨地域链路。",
+      "加上 --window 参数可弹出原生 GUI 窗口；随时按 Ctrl+] Ctrl+] 干净退出终端会话。"
+    ],
+    "web_heading": "2. 内置 HTTPS 浏览器访问（48992 端口 WebRTC）",
+    "web_body": "每一台开启共享的 DeskPort 桌面主机都原生内置 HTTPS WebRTC 网页服务——无需单独部署网关、无需云账号，也不用装浏览器插件。",
+    "web_points": [
+      "Tailscale 同账号设备在 macOS、Linux、Windows 主机上均支持免码直连；局域网使用 30 秒 TOTP 动态码，并支持记住受信任浏览器 7 天。",
+      "会话中可随时在线切换画质（省流 / 均衡 / 清晰）与 50%–200% 缩放且不断流，底栏实时显示分辨率、帧率、Mbps 码率与 RTT 延迟。",
+      "非破坏式抽屉面板：支持双向 UTF-8 文本剪贴板（最大 128 KiB，无后台轮询）、粘滞修饰键栏（Shift/Ctrl/Alt/Meta）、本地 IME 输入面板、全屏键盘锁定与 22 种界面语言切换。"
+    ],
+    "cli_heading": "3. SSH 主机运维与 CLI 诊断",
+    "cli_body": "无显示器主机可完全通过 SSH 管理：运行 deskport doctor 检查采集、合成器与输入权限前提，运行 deskport status --json 获取实时状态，全程无需外接物理显示器。",
+    "faqs": [
+      {
+        "q": "使用 connect.sh 或 connect.ps1 时，客户端电脑需要预先安装 DeskPort 吗？",
+        "a": "不需要。只有被控主机需要安装 DeskPort。启动脚本会自动下载对应平台的官方二进制，核对发布页 SHA256SUMS.txt 校验和后缓存运行。"
+      },
+      {
+        "q": "哪些终端运行终端 TUI 画面最清晰？",
+        "a": "支持 Kitty Graphics 协议的终端（如 Kitty、Ghostty、WezTerm）画面最锐利，其次是支持 Sixel 的终端（如 Windows Terminal 1.25+）；其他任意支持真彩色的终端会自动回退到 24-bit Unicode 半块模式。"
+      },
+      {
+        "q": "HTTPS 浏览器访问会经过 DeskPort 云服务器中转吗？",
+        "a": "不会。浏览器通过局域网或你自己搭建的私有 VPN（如 Tailscale / WireGuard）直接与主机建立本地 HTTPS 和 WebRTC 连接。"
+      }
+    ]
+  },
+  "readme": {
+    "quick_label": "官网与专题指南",
+    "site": "官方网站",
+    "vs": "对比 Moonlight + Sunshine / Apollo / Parsec / RustDesk",
+    "vd": "虚拟显示器指南（macOS 5K / Linux Wayland / Windows）",
+    "tb": "零安装终端 TUI 与浏览器访问",
+    "cmp_intro": "这是工作流程与平台的对比，依据所链接的官方文档于 **2026-12-31** 核对，并非延迟或画质跑分测试。各产品的功能与平台限制可能会变化。",
+    "cmp_more": "官网完整对比与常见问题："
+  }
+}
